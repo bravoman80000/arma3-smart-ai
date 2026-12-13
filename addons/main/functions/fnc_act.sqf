@@ -124,5 +124,6 @@ _u set ["mode", "STAND"];
 _u set ["anim", ""];
 _unit enableAI "ANIM";
 private _stop = [_unit, "STOP"] call FUNC(moveAnim);
-if (_stop != "" && {_kind != KIND_AVS}) then {[_unit, _stop] remoteExec ["switchMove", 0]};
+// Always end in a plain standing pose; some climb animations have no way back to walking.
+if (_stop != "") then {[_unit, _stop] remoteExec ["switchMove", 0]};
 true

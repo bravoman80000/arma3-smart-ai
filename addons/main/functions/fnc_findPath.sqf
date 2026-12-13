@@ -8,11 +8,13 @@
  * 1: Start node <NUMBER>
  * 2: Goal node, or a hashmap of goal nodes (then the nearest by route is found) <NUMBER, HASHMAP>
  * 3: Link types not to use <ARRAY> (default: [])
+ * 4: If the goal can't be reached, go as close as possible to this position ASL instead,
+ *    preferring a spot with a line of sight to it (goal may then be -1) <ARRAY> (default: [])
  *
  * Return Value:
  * [[node, link type, extra], ...] from start to goal, [] if no route <ARRAY>
  */
-params ["_area", "_start", "_goal", ["_skipTypes", []]];
+params ["_area", "_start", "_goal", ["_skipTypes", []], ["_closestTo", []]];
 
 private _multi = _goal isEqualType createHashMap;
 if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, []]]};
@@ -20,7 +22,11 @@ if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, []]]};
 private _pos = _area get "pos";
 private _edges = _area get "edges";
 private _blocked = _area get "blocked";
-private _goalPos = if (_multi) then {[0, 0, 0]} else {_pos select _goal};
+private _goalPos = switch (true) do {
+    case (_closestTo isNotEqualTo []): {_closestTo};
+    case (_multi): {[0, 0, 0]};
+    default {_pos select _goal};
+};
 private _hw = [1.2, 0] select _multi; // several goals: plain Dijkstra
 
 private _g = createHashMapFromArray [[_start, 0]];
@@ -88,7 +94,24 @@ while {_hf isNotEqualTo [] && {!_found} && {_iter < 30000}} do {
     };
 };
 
+if (!_found && {_closestTo isNotEqualTo []}) then {
+    // No way there: the reachable spot nearest to it, with a line of sight if one is close.
+    private _cands = [];
+    {_cands pushBack [(_pos select _x) distance _closestTo, _x]} forEach (keys _closed);
+    _cands sort true;
+    private _eye = _closestTo vectorAdd [0, 0, 1.4];
+    private _best = -1;
+    {
+        if (_best < 0 && {_forEachIndex < 40}) then {
+            private _p = (_pos select (_x select 1)) vectorAdd [0, 0, 1.5];
+            if (([_p, _eye] call FUNC(rayHits)) isEqualTo []) then {_best = _x select 1};
+        };
+    } forEach _cands;
+    if (_best < 0 && {_cands isNotEqualTo []}) then {_best = (_cands select 0) select 1};
+    if (_best >= 0) then {_goal = _best; _found = true};
+};
 if (!_found) exitWith {[]};
+if (_goal == _start) exitWith {[[_start, EDGE_WALK, []]]};
 
 private _path = [];
 private _n = _goal;

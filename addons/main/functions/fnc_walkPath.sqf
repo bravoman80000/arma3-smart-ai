@@ -52,7 +52,7 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
     if ([_bld, _n] call FUNC(openDoor)) then {
         [_unit, _u] call FUNC(stand);
         _unit doWatch (ASLToAGL (_tp vectorAdd [0, 0, 1.5]));
-        _u set ["pauseUntil", _now + (GVAR(pieTime) max 0.6)];
+        _u set ["pauseUntil", _now + (GVAR(pieTime) max 1.2)]; // sliding doors take a moment
         "WAIT"
     } else {
         "BLOCKED"

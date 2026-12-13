@@ -2,7 +2,8 @@
 /*
  * Author: Smart AI
  * Adds the Smart AI entries to the Zeus right-click menu.
- * Select AI units or groups, right-click a spot, and give the order there.
+ * Select AI and right-click the spot for the order, or right-click the AI themselves
+ * and then left-click the spot.
  */
 private _root = QGVAR(root);
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
@@ -14,16 +15,15 @@ private _root = QGVAR(root);
 
 private _any = {([_objects, _groups] call FUNC(getGroups)) isNotEqualTo []};
 private _smart = {([_objects, _groups, true] call FUNC(getGroups)) isNotEqualTo []};
+
+// Orders with no spot
 private _order = {
-    _args params ["_task", "_send"];
-    private _position = [_position] call FUNC(clickPos);
-    private _all = [_objects, _groups] call FUNC(getGroups);
-    private _orderArgs = switch (_send) do {
-        case "walk": {[_position, "WALK"]};
-        case "run": {[_position, "RUN"]};
-        default {[]};
-    };
-    [_all, _task, _orderArgs] call EFUNC(main,sendOrder);
+    [[_objects, _groups] call FUNC(getGroups), _args select 0, []] call EFUNC(main,sendOrder);
+};
+// Orders at a spot: [label prompt, code [groups, spot, args]]
+private _atSpot = {
+    _args params ["_prompt", "_code", ["_codeArgs", []]];
+    [[_objects, _groups] call FUNC(getGroups), _hoveredEntity, _position, _code, _codeArgs, _prompt] call FUNC(withSpot);
 };
 
 private _priority = 100;
@@ -39,38 +39,54 @@ private _fnc_add = {
 [QGVAR(makeSmart), "Make smart", _order, {
     private _all = [_objects, _groups] call FUNC(getGroups);
     _all findIf {!(_x getVariable [QEGVAR(main,smart), false])} != -1
-}, ["SMART", "none"]] call _fnc_add;
-[QGVAR(move), "Move here", _order, _any, ["MOVE", "walk"]] call _fnc_add;
-[QGVAR(run), "Run here", _order, _any, ["MOVE", "run"]] call _fnc_add;
-[QGVAR(clearBuilding), "Clear this building", {
-    private _all = [_objects, _groups] call FUNC(getGroups);
-    private _position = [_position] call FUNC(clickPos);
-    private _b = [_position] call FUNC(buildingAt);
+}, ["SMART"]] call _fnc_add;
+
+[QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
+    params ["_groups", "_spot"];
+    [_groups, "MOVE", [_spot, "WALK"]] call EFUNC(main,sendOrder);
+}]] call _fnc_add;
+[QGVAR(run), "Run here", _atSpot, _any, ["Click where to run", {
+    params ["_groups", "_spot"];
+    [_groups, "MOVE", [_spot, "RUN"]] call EFUNC(main,sendOrder);
+}]] call _fnc_add;
+[QGVAR(clearBuilding), "Clear this building", _atSpot, _any, ["Click the building", {
+    params ["_groups", "_spot"];
+    private _b = [_spot] call FUNC(buildingAt);
     // Compositions aren't one building: ask for the radius instead.
-    if (_b isEqualTo []) exitWith {[_all, _position] call FUNC(clearDialog)};
-    [_all, "CLEAR", _b] call EFUNC(main,sendOrder);
-}, _any, []] call _fnc_add;
-[QGVAR(clearArea), "Clear area...", {
-    [[_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos)] call FUNC(clearDialog);
-}, _any, []] call _fnc_add;
-[QGVAR(patrol), "Patrol area...", {
-    ["Patrol area", "The group keeps sweeping rooms inside this radius at random, and reacts to contact.", 25,
-        [_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos), "PATROL"] call FUNC(radiusDialog);
-}, _any, []] call _fnc_add;
-[QGVAR(hunt), "Hunt nearest enemy", _order, _any, ["HUNT", "none"]] call _fnc_add;
-[QGVAR(leash), "Leash here...", {
-    ["Leash", "The group won't chase or search beyond this radius. Your own orders can still send it anywhere.", 30,
-        [_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos), "LEASH"] call FUNC(radiusDialog);
-}, _any, []] call _fnc_add;
+    if (_b isEqualTo []) exitWith {[_groups, _spot] call FUNC(clearDialog)};
+    [_groups, "CLEAR", _b] call EFUNC(main,sendOrder);
+}]] call _fnc_add;
+[QGVAR(clearArea), "Clear area...", _atSpot, _any, ["Click the middle of the area", {
+    params ["_groups", "_spot"];
+    [_groups, _spot] call FUNC(clearDialog);
+}]] call _fnc_add;
+[QGVAR(patrol), "Patrol area...", _atSpot, _any, ["Click the middle of the patrol area", {
+    params ["_groups", "_spot"];
+    ["Patrol area", "The group keeps sweeping rooms inside this radius at random, and reacts to contact.", 25, _groups, _spot, "PATROL"] call FUNC(radiusDialog);
+}]] call _fnc_add;
+[QGVAR(hunt), "Hunt nearest enemy", _order, _any, ["HUNT"]] call _fnc_add;
+[QGVAR(hold), "Hold", _order, _smart, ["HOLD"]] call _fnc_add;
+[QGVAR(leash), "Leash here...", _atSpot, _any, ["Click the middle of the leash", {
+    params ["_groups", "_spot"];
+    ["Leash", "The group won't chase or search beyond this radius. Your own orders can still send it anywhere.", 30, _groups, _spot, "LEASH"] call FUNC(radiusDialog);
+}]] call _fnc_add;
 [QGVAR(unleash), "Remove leash", _order, {
     ([_objects, _groups, true] call FUNC(getGroups)) findIf {
         ((_x getVariable [QEGVAR(main,leash), []]) isNotEqualTo [])
     } != -1
-}, ["UNLEASH", "none"]] call _fnc_add;
-[QGVAR(hold), "Hold", _order, _smart, ["HOLD", "none"]] call _fnc_add;
-[QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL", "none"]] call _fnc_add;
+}, ["UNLEASH"]] call _fnc_add;
+[QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL"]] call _fnc_add;
 
 [QGVAR(scan), "Scan area here...", {[[_position] call FUNC(clickPos)] call FUNC(scanDialog)}, {true}, []] call _fnc_add;
+[QGVAR(link), "Link from here to... (manual path)", {
+    // For openings the scan missed (odd modded doors, hatches): right-click one side,
+    // then left-click the other. The AI may then walk (and open any door) between them.
+    GVAR(pick) = [[], {
+        params ["", "_spot", "_from"];
+        [QEGVAR(main,addLink), [_from, _spot]] call CBA_fnc_serverEvent;
+    }, [_position] call FUNC(clickPos)];
+    [objNull, "Click the other end of the link (right-click to cancel)"] call BIS_fnc_showCuratorFeedbackMessage;
+}, {true}, []] call _fnc_add;
 [QGVAR(forget), "Forget walk network here", {
     [QEGVAR(main,forget), [[_position] call FUNC(clickPos)]] call CBA_fnc_serverEvent;
 }, {true}, []] call _fnc_add;

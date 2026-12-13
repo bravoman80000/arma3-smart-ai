@@ -221,7 +221,7 @@ switch (true) do {
                     _state set ["lastTarget", _now];
                     if (_last isEqualTo [] || {_tp distance _last > 3} || {(_state get "wp") >= count (_state get "path")}) then {
                         _state set ["huntPos", _tp];
-                        [_state, getPosASL _leader, _tp, _state get "skip", true] call FUNC(planPath);
+                        [_state, getPosASL _leader, _tp, _state get "skip", true, true] call FUNC(planPath);
                     };
                 };
             };

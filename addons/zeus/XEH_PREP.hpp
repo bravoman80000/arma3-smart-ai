@@ -9,3 +9,4 @@ PREP(receiveNetwork);
 PREP(scanDialog);
 PREP(surfaceUnderCursor);
 PREP(toggleNetwork);
+PREP(withSpot);

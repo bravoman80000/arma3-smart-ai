@@ -2,6 +2,9 @@
 /*
  * Author: Smart AI
  * Opens a building door. Locked doors (as set by Zeus or the mission) stay shut.
+ * Works with modded doors (OPTRE etc.): every animation or animation source of the
+ * object named after that door number is opened, and if there is none, the door's
+ * own "Open" action is run.
  *
  * Arguments:
  * 0: Building <OBJECT>
@@ -16,6 +19,61 @@ if (isNull _bld) exitWith {true};
 if ((_bld getVariable [format ["bis_disabled_Door_%1", _n], 0]) == 1) exitWith {false};
 if (!GVAR(openDoors)) exitWith {false};
 
-_bld animateSource [format ["Door_%1_source", _n], 1];
-_bld animate [format ["Door_%1_rot", _n], 1];
+// Door number in a name like "Door_2_rot", "door2_slide", "dvere_1" ("" if none)
+private _fnc_doorNum = {
+    params ["_name"];
+    private _s = toLowerANSI _name;
+    private _at = _s find "door";
+    if (_at < 0) then {_at = _s find "dvere"};
+    if (_at < 0) exitWith {-1};
+    private _digits = "";
+    private _stop = false;
+    {
+        if (!_stop) then {
+            if (_x >= 48 && {_x <= 57}) then {_digits = _digits + toString [_x]} else {
+                if (_digits != "") then {_stop = true};
+            };
+        };
+    } forEach toArray (_s select [_at]);
+    [-1, parseNumber _digits] select (_digits != "")
+};
+
+private _opened = false;
+private _cfg = configOf _bld;
+{
+    if (([configName _x] call _fnc_doorNum) == _n) then {
+        _bld animateSource [configName _x, 1];
+        _opened = true;
+    };
+} forEach configProperties [_cfg >> "AnimationSources", "isClass _x"];
+{
+    if (([_x] call _fnc_doorNum) == _n) then {
+        _bld animate [_x, 1];
+        _opened = true;
+    };
+} forEach animationNames _bld;
+
+if (!_opened) then {
+    // Doors named without a number (single-door objects): open any door animation.
+    {
+        if ((toLowerANSI configName _x) find "door" >= 0) then {_bld animateSource [configName _x, 1]; _opened = true};
+    } forEach configProperties [_cfg >> "AnimationSources", "isClass _x"];
+    {
+        if ((toLowerANSI _x) find "door" >= 0) then {_bld animate [_x, 1]; _opened = true};
+    } forEach animationNames _bld;
+};
+
+if (!_opened) then {
+    // Last resort: the door's own open action from its config.
+    {
+        private _statement = getText (_x >> "statement");
+        private _label = toLowerANSI (getText (_x >> "displayName") + " " + configName _x);
+        private _num = [_statement] call _fnc_doorNum;
+        if (!_opened && {_label find "open" >= 0} && {_num == _n || {_num < 0}}) then {
+            // Config statements use "this" for the object.
+            _bld call compile (_statement regexReplace ["\bthis\b", "_this"]);
+            _opened = true;
+        };
+    } forEach configProperties [_cfg >> "UserActions", "isClass _x"];
+};
 true

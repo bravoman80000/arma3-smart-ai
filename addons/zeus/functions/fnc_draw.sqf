@@ -23,6 +23,18 @@ if (EGVAR(main,zeusLabels)) then {
     } forEach GVAR(groups);
 };
 
+// Picking a spot: a line from each group to the cursor.
+if (GVAR(pick) isNotEqualTo []) then {
+    private _spot = call FUNC(surfaceUnderCursor);
+    if (_spot isNotEqualTo []) then {
+        private _to = ASLToAGL _spot;
+        drawIcon3D ["\a3\ui_f\data\igui\cfg\cursors\select_target_ca.paa", [1, 0.85, 0.3, 1], _to, 1, 1, 0, "", 0];
+        {
+            drawLine3D [ASLToAGL (getPosASL leader _x) vectorAdd [0, 0, 1], _to, [1, 0.85, 0.3, 1]];
+        } forEach (GVAR(pick) select 0);
+    };
+};
+
 if (!GVAR(showNet)) exitWith {};
 private _r = EGVAR(main,drawRange);
 private _br = ceil (_r / 8);

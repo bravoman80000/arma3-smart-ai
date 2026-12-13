@@ -112,7 +112,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         };
 
         case "LINKS": {
-            if (_i >= count _pos) exitWith {_phase = "DONE"};
+            if (_i >= count _pos) exitWith {_phase = "SEEDS"; _i = 0};
             if (_i in _dead) exitWith {_i = _i + 1};
             private _a = _pos select _i;
             (_col select _i) params ["_ix", "_iy"];
@@ -186,6 +186,50 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             _i = _i + 1;
         };
+        // Keep only what can be reached from where people are (or the scan centre):
+        // rooftops and the outsides of walls nobody can get to are dropped.
+        case "SEEDS": {
+            private _seeds = [];
+            private _radius = _area get "radius";
+            {
+                private _n = [_area, getPosASL _x, 3] call FUNC(nearestNode);
+                if (_n >= 0) then {_seeds pushBackUnique _n};
+            } forEach (allUnits select {alive _x && {_x distance2D _center < _radius}});
+            private _c = [_area, _center, 4] call FUNC(nearestNode);
+            if (_c >= 0) then {_seeds pushBackUnique _c};
+            if (_seeds isEqualTo []) exitWith {_phase = "DONE"};
+            private _reached = createHashMap;
+            {_reached set [_x, true]} forEach _seeds;
+            _area set ["reached", _reached];
+            _area set ["queue", _seeds];
+            _phase = "FLOOD";
+            _i = 0;
+        };
+        case "FLOOD": {
+            private _queue = _area get "queue";
+            if (_i >= count _queue) exitWith {_phase = "PRUNE"; _i = 0};
+            private _reached = _area get "reached";
+            {
+                private _to = _x select 0;
+                if !(_to in _reached) then {
+                    _reached set [_to, true];
+                    _queue pushBack _to;
+                };
+            } forEach (_edges select (_queue select _i));
+            _i = _i + 1;
+        };
+        case "PRUNE": {
+            if (_i >= count _pos) exitWith {
+                _area deleteAt "queue";
+                _area deleteAt "reached";
+                _phase = "DONE";
+            };
+            if !(_i in (_area get "reached")) then {
+                _dead set [_i, true];
+                _edges set [_i, []];
+            };
+            _i = _i + 1;
+        };
     };
 };
 
@@ -199,6 +243,6 @@ if (_phase == "DONE") then {
     private _links = 0;
     {_links = _links + count _x} forEach _edges;
     _area set ["links", _links];
-    [format ["Area scanned: %1 points, %2 links, %3 s", count _pos, _links, (diag_tickTime - (_area get "started")) toFixed 1]] call FUNC(feedback);
+    [format ["Area scanned: %1 usable points, %2 links, %3 s", count _pos - count _dead, _links, (diag_tickTime - (_area get "started")) toFixed 1]] call FUNC(feedback);
     [_area] call FUNC(sendNetwork);
 };

@@ -78,10 +78,23 @@ if (_direct) then {
     // Turn on the spot first if the point is well off to the side.
     private _anim = [_unit, [_pace, "STOP"] select (abs _diff > 75)] call FUNC(moveAnim);
     // Ask once, and again only if the unit still isn't in it a second later (transitions take a moment).
-    if ((_u getOrDefault ["anim", ""]) != _anim || {animationState _unit != _anim && {_now > (_u getOrDefault ["animT", 0])}}) then {
+    if ((_u getOrDefault ["anim", ""]) != _anim) then {
         _unit playMoveNow _anim;
         _u set ["anim", _anim];
         _u set ["animT", _now + 1];
+        _u set ["animTries", 0];
+    } else {
+        if (animationState _unit != _anim && {_now > (_u getOrDefault ["animT", 0])}) then {
+            // Still not in it a second later: the current pose has no way into it. Force it.
+            private _tries = (_u getOrDefault ["animTries", 0]) + 1;
+            _u set ["animTries", _tries];
+            _u set ["animT", _now + 1];
+            if (_tries >= 2) then {
+                [_unit, _anim] remoteExec ["switchMove", 0];
+            } else {
+                _unit playMoveNow _anim;
+            };
+        };
     };
 };
 0

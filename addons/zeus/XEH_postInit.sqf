@@ -22,10 +22,17 @@ call FUNC(addActions);
 // Remember the surface under the cursor at each click in the Zeus view, so orders and
 // modules work on floors inside compositions, not just on the terrain below them.
 GVAR(clicks) = [[], []]; // [left [pos, time], right [pos, time]]
+GVAR(pick) = [];      // waiting for a left-click: [groups, code, args]
 private _fnc_onClick = {
     params ["", "_button"];
     if (_button in [0, 1]) then {
-        GVAR(clicks) set [[0, 1] find _button, [call FUNC(surfaceUnderCursor), diag_tickTime]];
+        private _spot = call FUNC(surfaceUnderCursor);
+        GVAR(clicks) set [[0, 1] find _button, [_spot, diag_tickTime]];
+        if (GVAR(pick) isNotEqualTo []) then {
+            GVAR(pick) params ["_groups", "_code", "_args"];
+            GVAR(pick) = [];
+            if (_button == 0 && {_spot isNotEqualTo []}) then {[_groups, _spot, _args] call _code};
+        };
     };
     false
 };
