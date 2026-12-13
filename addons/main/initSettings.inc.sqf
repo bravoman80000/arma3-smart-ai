@@ -222,6 +222,6 @@ _category = [SETTINGS_CATEGORY, "Zeus"];
 
 [
     QGVAR(drawRange), "SLIDER",
-    ["Network draw range (m)", "When the walk network is shown, it is drawn this far around the camera (Zeus camera, or your own view outside Zeus)."],
+    ["Network draw range (m)", "When the walk network is shown, it is drawn this far around the spot the Zeus camera is looking at."],
     _category, [5, 300, 80, 0], 0
 ] call CBA_fnc_addSetting;
