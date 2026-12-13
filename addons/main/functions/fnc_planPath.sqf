@@ -107,6 +107,17 @@ _holder set ["planFail", ""];
         if !(call _fnc_wait) exitWith {_fail = ["scan timed out", ""] select ((_holder get "planId") != _id)};
         private _s = [_area, _from] call FUNC(nearestNode);
         private _g = [_area, _to, 5] call FUNC(nearestNode);
+        // That was someone else's scan and it doesn't reach: scan what's needed now.
+        if (_s < 0 || {_g < 0}) then {
+            private _again = [_from, _to] call FUNC(requestArea);
+            if (count _again > 0 && {_again isNotEqualTo _area}) then {
+                _area = _again;
+                if (call _fnc_wait) then {
+                    _s = [_area, _from] call FUNC(nearestNode);
+                    _g = [_area, _to, 5] call FUNC(nearestNode);
+                };
+            };
+        };
         if (_s < 0 || {_g < 0 && {!_closest}}) exitWith {_fail = "no walkable spot there"};
         private _nodes = [_area, _s, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
         if (_nodes isEqualTo []) exitWith {_fail = "no route"};
