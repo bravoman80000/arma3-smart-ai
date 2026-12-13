@@ -73,6 +73,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 };
             } forEach (nearestObjects [ASLToAGL _center, [], (_area get "radius") + 5, true]);
             _area set ["doors", _doors];
+            if (is3DEN) then {GVAR(bakeHidden) = _doors};
             _phase = "FLOORS";
             _i = 0;
         };
@@ -152,6 +153,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         case "LINKS": {
             if (_i >= count _pos) exitWith {
                 {_x hideObject false} forEach (_area getOrDefault ["doors", []]);
+                if (is3DEN) then {GVAR(bakeHidden) = []};
                 _phase = ["DOORLINKS", "SEEDS"] select ((_area getOrDefault ["doors", []]) isEqualTo []);
                 _i = 0;
             };
@@ -236,7 +238,8 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             private _near = (_area get "doors") select {(_x distance2D _a) < 10};
             if (_near isNotEqualTo []) then {
                 {
-                    _x params ["_j", "_cost", "_type"];
+                    private _edge = _x;
+                    _edge params ["_j", "_cost", "_type"];
                     if (_type == EDGE_WALK) then {
                         private _b = _pos select _j;
                         {
@@ -244,7 +247,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                                 + (lineIntersectsSurfaces [_a vectorAdd [0, 0, 0.5], _b vectorAdd [0, 0, 0.5], objNull, objNull, true, 1, "GEOM", "NONE"]);
                             private _door = _x;
                             if (_hit findIf {(_x select 2) == _door || {(_x select 3) == _door}} != -1) exitWith {
-                                _x set [2, EDGE_DOOR];
+                                _edge set [2, EDGE_DOOR];
                             };
                         } forEach _near;
                     };

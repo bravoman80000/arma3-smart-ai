@@ -7,7 +7,13 @@
  * Several logics can cover one big structure: overlapping ones are joined at mission start.
  */
 if (!is3DEN) exitWith {};
-if (!isNil QGVAR(baking)) exitWith {["Already baking, please wait"] call FUNC(feedback)};
+// A bake that stopped (a script error) doesn't block the next one forever.
+if (!isNil QGVAR(baking) && {diag_tickTime - (missionNamespace getVariable [QGVAR(bakeBeat), 0]) < 15}) exitWith {
+    ["Already baking, please wait"] call FUNC(feedback);
+};
+{_x hideObject false} forEach (missionNamespace getVariable [QGVAR(bakeHidden), []]);
+GVAR(bakeHidden) = [];
+GVAR(bakeBeat) = diag_tickTime;
 
 GVAR(baking) = true;
 [] spawn {
@@ -36,6 +42,7 @@ GVAR(baking) = true;
             ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
         ];
         waitUntil {
+            GVAR(bakeBeat) = diag_tickTime;
             [[_area], -1] call FUNC(scanStep);
             if (diag_tickTime > _note && {!(_area get "ready")}) then {
                 _note = diag_tickTime + 3;
