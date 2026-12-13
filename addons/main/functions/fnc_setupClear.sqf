@@ -30,7 +30,7 @@ _state set ["planFail", ""];
         waitUntil {sleep 0.2; (_area get "ready") || {(_state get "planId") != _id} || {time > _timeout}};
         if ((_state get "planId") != _id) exitWith {};
         if !(_area get "ready") exitWith {_fail = "scan timed out"};
-        private _start = [_area, _from, 3] call FUNC(nearestNode);
+        private _start = [_area, _from] call FUNC(nearestNode);
         if (_start < 0) exitWith {_fail = "no walkable spot there"};
 
         // Flood fill: what can be reached at all

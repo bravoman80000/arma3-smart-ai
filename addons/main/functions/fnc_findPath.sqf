@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * A* over an area's walk network. Run it scheduled (it can take a moment on big areas).
+ * A* over an area's light walk network (room spots). Run it scheduled (it can take a moment on big areas).
  *
  * Arguments:
  * 0: Area <HASHMAP>
@@ -12,12 +12,13 @@
  *    preferring a spot with a line of sight to it (goal may then be -1) <ARRAY> (default: [])
  *
  * Return Value:
- * [[node, link type, extra], ...] from start to goal, [] if no route <ARRAY>
+ * [[spot, link type, extra, via], ...] from start to goal, [] if no route.
+ *   via: [from ASL, to ASL] where the link crosses (doorway, ledge...), or [] <ARRAY>
  */
 params ["_area", "_start", "_goal", ["_skipTypes", []], ["_closestTo", []]];
 
 private _multi = _goal isEqualType createHashMap;
-if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, []]]};
+if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, [], []]]};
 
 private _pos = _area get "pos";
 private _edges = _area get "edges";
@@ -111,16 +112,16 @@ if (!_found && {_closestTo isNotEqualTo []}) then {
     if (_best >= 0) then {_goal = _best; _found = true};
 };
 if (!_found) exitWith {[]};
-if (_goal == _start) exitWith {[[_start, EDGE_WALK, []]]};
+if (_goal == _start) exitWith {[[_start, EDGE_WALK, [], []]]};
 
 private _path = [];
 private _n = _goal;
 while {_n != _start} do {
     (_came get _n) params ["_prev", "_edgeIdx"];
     private _edge = (_edges select _prev) select _edgeIdx;
-    _path pushBack [_n, _edge select 2, _edge select 3];
+    _path pushBack [_n, _edge select 2, _edge select 3, _edge param [4, []]];
     _n = _prev;
 };
-_path pushBack [_start, EDGE_WALK, []];
+_path pushBack [_start, EDGE_WALK, [], []];
 reverse _path;
 _path

@@ -1,16 +1,26 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * One frame of an area scan. Three passes:
- *  FLOORS: a vertical line down each grid column finds every floor with headroom
- *          (ground, storeys, roofs, tunnels under the terrain).
- *  NUDGE:  points hugging a wall are pushed off it so men don't scrape corners.
- *  LINKS:  neighbouring points are joined where a man can walk, open a door,
- *          climb, drop or vault between them.
+ * One frame of an area scan. A dense pass finds every bit of floor, then it is
+ * dissolved into a light network of room spots:
+ *  FLOORS:  a vertical line down each grid column finds every floor with headroom
+ *           (ground, storeys, roofs, tunnels under the terrain).
+ *  NUDGE:   points hugging a wall are pushed off it so men don't scrape corners;
+ *           wall tops and thin ledges are dropped.
+ *  LINKS:   neighbouring points are joined where a man can walk, open a door,
+ *           climb, drop or vault between them.
+ *  SEEDS, FLOOD, PRUNE: only what can be reached from the ground, people or the
+ *           scan centre is kept (no rooftops or wall outsides nobody can get to).
+ *  CLUSTER: points are grouped into patches of floor a few metres across that can be
+ *           crossed in a straight line from their middle (the "room spots").
+ *  PORTALS: the best crossing between each pair of neighbouring spots (a doorway,
+ *           a gap, a climb...) becomes one link of the light network.
+ *  INFO:    each spot learns whether it is on the ground, open, and under a roof.
+ *  The dense points are thrown away at the end.
  *
  * Arguments:
  * 0: PFH arguments [area] <ARRAY>
- * 1: PFH handle <NUMBER>
+ * 1: PFH handle, -1 when stepped by an editor bake <NUMBER>
  */
 params ["_args", "_handle"];
 _args params ["_area"];
@@ -23,7 +33,8 @@ private _s = _area get "spacing";
 private _pos = _area get "pos";
 private _col = _area get "col";
 private _edges = _area get "edges";
-private _cells = _area get "cells";
+private _cells = _area get "fcells";
+private _ter = _area get "ter";
 private _i = _area get "i";
 private _phase = _area get "phase";
 private _headroom = GVAR(headroom);
@@ -70,6 +81,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     private _idx = count _pos;
                     _pos pushBack _p;
                     _col pushBack [_ix, _iy];
+                    _ter pushBack isNull _obj;
                     _edges pushBack [];
                     private _list = _cells getOrDefault [[_ix, _iy], []];
                     if (_list isEqualTo []) then {_cells set [[_ix, _iy], _list]};
@@ -186,23 +198,41 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             _i = _i + 1;
         };
-        // Keep only what can be reached from where people are (or the scan centre):
-        // rooftops and the outsides of walls nobody can get to are dropped.
+        // Keep only what can be reached from the ground, from where people are, or from the
+        // scan centre: rooftops and the outsides of walls nobody can get to are dropped.
         case "SEEDS": {
             private _seeds = [];
+            {if (_x && {!(_forEachIndex in _dead)}) then {_seeds pushBack _forEachIndex}} forEach _ter;
             private _radius = _area get "radius";
+            private _fnc_near = {
+                params ["_p"];
+                private _ix = round (((_p select 0) - _cx) / _s);
+                private _iy = round (((_p select 1) - _cy) / _s);
+                private _best = -1;
+                private _bd = 3;
+                for "_dx" from -3 to 3 do {
+                    for "_dy" from -3 to 3 do {
+                        {
+                            private _q = _pos select _x;
+                            private _dz = (_q select 2) - (_p select 2);
+                            private _d = (_q distance2D _p) + abs _dz;
+                            if (_dz > -2 && {_dz < 1} && {_d < _bd} && {!(_x in _dead)}) then {_bd = _d; _best = _x};
+                        } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
+                    };
+                };
+                _best
+            };
             {
-                private _n = [_area, getPosASL _x, 3] call FUNC(nearestNode);
+                private _n = [getPosASL _x] call _fnc_near;
                 if (_n >= 0) then {_seeds pushBackUnique _n};
             } forEach (allUnits select {alive _x && {_x distance2D _center < _radius}});
-            private _c = [_area, _center, 4] call FUNC(nearestNode);
+            private _c = [_center] call _fnc_near;
             if (_c >= 0) then {_seeds pushBackUnique _c};
-            if (_seeds isEqualTo []) exitWith {_phase = "DONE"};
             private _reached = createHashMap;
             {_reached set [_x, true]} forEach _seeds;
             _area set ["reached", _reached];
             _area set ["queue", _seeds];
-            _phase = "FLOOD";
+            _phase = ["FLOOD", "PRUNE"] select (_seeds isEqualTo []);
             _i = 0;
         };
         case "FLOOD": {
@@ -222,12 +252,158 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             if (_i >= count _pos) exitWith {
                 _area deleteAt "queue";
                 _area deleteAt "reached";
-                _phase = "DONE";
+                _area set ["cl", createHashMap];   // point -> spot
+                _area set ["cPos", []];
+                _area set ["cSize", []];           // [points, points on terrain]
+                _area set ["mCells", createHashMap];
+                _phase = "CLUSTER";
+                _i = 0;
             };
-            if !(_i in (_area get "reached")) then {
+            private _reached = _area get "reached";
+            if (count _reached > 0 && {!(_i in _reached)}) then {
                 _dead set [_i, true];
                 _edges set [_i, []];
             };
+            _i = _i + 1;
+        };
+
+        case "CLUSTER": {
+            if (_i >= count _pos) exitWith {_phase = "PORTALS"; _i = 0; _area set ["best", createHashMap]};
+            private _cl = _area get "cl";
+            if (_i in _dead || {_i in _cl}) exitWith {_i = _i + 1};
+            private _cPos = _area get "cPos";
+            private _R = CLUSTER_RADIUS;
+
+            // Rough patch around this point (no rays), to find its middle.
+            private _seedP = _pos select _i;
+            private _blob = [_i];
+            private _inBlob = createHashMapFromArray [[_i, true]];
+            private _q = 0;
+            while {_q < count _blob} do {
+                private _n = _blob select _q;
+                _q = _q + 1;
+                {
+                    _x params ["_to", "", "_type"];
+                    if (_type == EDGE_WALK && {!(_to in _inBlob)} && {!(_to in _cl)}) then {
+                        private _p = _pos select _to;
+                        if (_p distance2D _seedP <= _R && {abs ((_p select 2) - (_seedP select 2)) <= 1}) then {
+                            _inBlob set [_to, true];
+                            _blob pushBack _to;
+                        };
+                    };
+                } forEach (_edges select _n);
+            };
+            private _sum = [0, 0, 0];
+            {_sum = _sum vectorAdd (_pos select _x)} forEach _blob;
+            private _mid = _sum vectorMultiply (1 / count _blob);
+            private _centre = _i;
+            private _bd = 1e9;
+            {
+                private _d = (_pos select _x) distance _mid;
+                if (_d < _bd) then {_bd = _d; _centre = _x};
+            } forEach _blob;
+
+            // The real patch: points walkable from the middle in a straight line.
+            private _c = count _cPos;
+            private _cp = _pos select _centre;
+            _cPos pushBack _cp;
+            _cl set [_centre, _c];
+            private _members = [_centre];
+            private _rejected = createHashMap;
+            private _knee = _cp vectorAdd [0, 0, 0.6];
+            private _chest = _cp vectorAdd [0, 0, 1.4];
+            _q = 0;
+            while {_q < count _members} do {
+                private _n = _members select _q;
+                _q = _q + 1;
+                {
+                    _x params ["_to", "", "_type"];
+                    if (_type == EDGE_WALK && {!(_to in _cl)} && {!(_to in _rejected)}) then {
+                        private _p = _pos select _to;
+                        if (_p distance2D _cp <= _R && {abs ((_p select 2) - (_cp select 2)) <= 1}
+                            && {([_knee, _p vectorAdd [0, 0, 0.6]] call FUNC(rayHits)) isEqualTo []}
+                            && {([_chest, _p vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
+                        ) then {
+                            _cl set [_to, _c];
+                            _members pushBack _to;
+                        } else {
+                            _rejected set [_to, true];
+                        };
+                    };
+                } forEach (_edges select _n);
+            };
+
+            // Floor index: which spot each square metre of floor belongs to.
+            private _mCells = _area get "mCells";
+            private _onTerrain = 0;
+            {
+                private _p = _pos select _x;
+                if (_ter select _x) then {_onTerrain = _onTerrain + 1};
+                private _key = [floor (_p select 0), floor (_p select 1)];
+                private _list = _mCells getOrDefault [_key, []];
+                if (_list isEqualTo []) then {_mCells set [_key, _list]};
+                if (_list findIf {(_x select 3) == _c && {abs ((_x select 2) - (_p select 2)) < 0.5}} == -1) then {
+                    _list pushBack [_p select 0, _p select 1, _p select 2, _c];
+                };
+            } forEach _members;
+            (_area get "cSize") pushBack [count _members, _onTerrain];
+            if (_i in _cl) then {_i = _i + 1};
+        };
+
+        case "PORTALS": {
+            if (_i >= count _pos) exitWith {_phase = "COARSE"; _i = 0};
+            private _cl = _area get "cl";
+            private _ci = _cl getOrDefault [_i, -1];
+            if (_ci >= 0) then {
+                private _cPos = _area get "cPos";
+                private _best = _area get "best";
+                private _a = _pos select _i;
+                private _ca = _cPos select _ci;
+                {
+                    _x params ["_j", "_cost", "_type", "_extra"];
+                    private _cj = _cl getOrDefault [_j, -1];
+                    if (_cj >= 0 && {_cj != _ci}) then {
+                        private _b = _pos select _j;
+                        private _score = (_ca distance _a) + _cost + (_b distance (_cPos select _cj));
+                        private _key = [_ci, _cj, _type];
+                        private _old = _best getOrDefault [_key, []];
+                        if (_old isEqualTo [] || {_score < (_old select 0)}) then {
+                            _best set [_key, [_score, _a, _b, _extra]];
+                        };
+                    };
+                } forEach (_edges select _i);
+            };
+            _i = _i + 1;
+        };
+
+        case "COARSE": {
+            // Swap the dense points for the light network.
+            private _cPos = _area get "cPos";
+            private _cEdges = _cPos apply {[]};
+            {
+                _x params ["_ci", "_cj", "_type"];
+                _y params ["_score", "_a", "_b", "_extra"];
+                (_cEdges select _ci) pushBack [_cj, _score, _type, _extra, [_a, _b]];
+            } forEach (_area get "best");
+            _area set ["fine", count _pos - count _dead];
+            _area set ["pos", _cPos];
+            _area set ["edges", _cEdges];
+            _area set ["cells", _area get "mCells"];
+            _area set ["dead", createHashMap];
+            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells"];
+            _pos = _cPos;
+            _edges = _cEdges;
+            _phase = "INFO";
+            _i = 0;
+        };
+
+        case "INFO": {
+            if (_i >= count _pos) exitWith {_area deleteAt "cSize"; _phase = "DONE"};
+            private _p = _pos select _i;
+            ((_area get "cSize") select _i) params ["_n", "_onTerrain"];
+            private _roof = ([_p vectorAdd [0, 0, 2], _p vectorAdd [0, 0, 40]] call FUNC(rayHits)) isNotEqualTo [];
+            // Open: a patch of at least ~12 square metres (a room or yard, not a corridor).
+            (_area get "info") pushBack [_onTerrain * 2 > _n, _n * _s * _s >= 12, _roof];
             _i = _i + 1;
         };
     };
@@ -237,12 +413,13 @@ _area set ["i", _i];
 _area set ["phase", _phase];
 
 if (_phase == "DONE") then {
-    [_handle] call CBA_fnc_removePerFrameHandler;
+    if (_handle >= 0) then {[_handle] call CBA_fnc_removePerFrameHandler};
     _area deleteAt "columns";
     _area set ["ready", true];
     private _links = 0;
     {_links = _links + count _x} forEach _edges;
     _area set ["links", _links];
-    [format ["Area scanned: %1 usable points, %2 links, %3 s", count _pos - count _dead, _links, (diag_tickTime - (_area get "started")) toFixed 1]] call FUNC(feedback);
-    [_area] call FUNC(sendNetwork);
+    [format ["Area scanned: %1 floor points became %2 spots, %3 links, %4 s",
+        _area get "fine", count _pos, _links, (diag_tickTime - (_area get "started")) toFixed 1]] call FUNC(feedback);
+    if !(_area get "eden") then {[_area] call FUNC(sendNetwork)};
 };

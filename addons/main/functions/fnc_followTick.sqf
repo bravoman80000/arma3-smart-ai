@@ -108,16 +108,16 @@ if (_idx >= 0 && {_now >= (_u getOrDefault ["nextFan", 0])}) then {
     _u set ["nextFan", _now + 0.5];
     private _fan = [];
     (_trail select _idx) params ["_p", "_type"];
-    private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
-    if (_type == EDGE_WALK && {count _area > 0}) then {
+    if (_type == EDGE_WALK) then {
         private _ahead = if (_idx < _last) then {(_trail select (_idx + 1)) select 0} else {getPosASL _leader};
         private _dir = if (_p distance2D _ahead > 0.2) then {_p getDir _ahead} else {getDir _leader};
         private _side = [1, -1] select (_k % 2 == 0);
         private _off = 1.5 * ceil (_k / 2) * _side;
         private _cand = _p vectorAdd [_off * cos _dir, -_off * sin _dir, 0];
-        private _node = [_area, _cand, 1] call FUNC(nearestNode);
-        if (_node >= 0) then {
-            private _np = (_area get "pos") select _node;
+        // Floor right there?
+        private _floor = [_cand vectorAdd [0, 0, 0.7], _cand vectorAdd [0, 0, -0.9], 3] call FUNC(rayHits);
+        if (_floor isNotEqualTo [] && {((_floor select 0) select 1) select 2 > 0.6}) then {
+            private _np = (_floor select 0) select 0;
             if (abs ((_np select 2) - (_p select 2)) < 0.5
                 && {([_p vectorAdd [0, 0, 0.5], _np vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isEqualTo []}
                 && {([_p vectorAdd [0, 0, 1.4], _np vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}

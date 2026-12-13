@@ -124,6 +124,18 @@ _category = [SETTINGS_CATEGORY, "Movement"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(engineWalk), "LIST",
+    ["Game walks open stretches", "Where the game's own walking (smoother, natural) is used instead of Smart AI's scripted steering. Smart AI always steers through doorways, narrow spots, climbs and drops."],
+    _category, [["WIDE", "TERRAIN", "NEVER"], ["Any open floor (rooms, yards)", "Open ground outdoors only", "Never (always scripted)"], 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(normalOutside), "CHECKBOX",
+    ["Normal AI outside", "Out in the open, a smart group holding (or chasing an enemy who is also outside) is just normal Arma AI (and LAMBS). Smart AI takes over for orders and for anything inside structures."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Combat"];
 
 [

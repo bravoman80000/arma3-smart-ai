@@ -51,6 +51,52 @@ if (GVAR(followWaypoints) && {count waypoints _group > 1}) exitWith {
     true
 };
 
+// Out in the open with nothing special to do, the group is normal Arma AI.
+if (_now >= (_state getOrDefault ["nextOut", 0])) then {
+    _state set ["nextOut", _now + 1];
+    _state set ["leaderOut", [getPosASL _leader] call FUNC(outdoors)];
+};
+private _wantEngine = GVAR(normalOutside) && {_state getOrDefault ["leaderOut", false]} && {!(_state get "planning")} && {
+    ((_state get "task") == "HOLD" && {!(_state getOrDefault ["stayPut", false])})
+    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]}}
+};
+[_group, _state, _wantEngine] call FUNC(engineMode);
+
+if (_wantEngine) exitWith {
+    if ((_state get "task") == "HUNT") then {
+        if (_now >= (_state get "nextHunt")) then {
+            _state set ["nextHunt", _now + 2];
+            private _reacting = _state getOrDefault ["reacting", false];
+            ([_group, _leader, !_reacting] call FUNC(huntTarget)) params ["_target", "_tp"];
+            if (isNull _target || {!([_tp] call FUNC(outdoors))}) then {
+                // Gone, or gone inside: Smart AI takes the hunt back.
+                _state set ["huntOut", false];
+                _state set ["huntPos", []];
+            } else {
+                _state set ["lastTarget", _now];
+                private _last = _state getOrDefault ["engineDest", []];
+                if (_last isEqualTo [] || {_tp distance _last > 5}) then {
+                    _state set ["engineDest", _tp];
+                    _leader doMove ASLToAGL _tp;
+                };
+            };
+        };
+        [_group, ["Hunting (normal AI outside)", "Reacting to contact (normal AI outside)"] select (_state getOrDefault ["reacting", false])] call FUNC(setStatus);
+    } else {
+        // Holding outside: the game runs the fight, but an enemy inside a structure is ours.
+        if (GVAR(reactToContact) && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
+            _state set ["nextReact", _now + 2];
+            ([_group, _leader] call FUNC(huntTarget)) params ["_enemy", "_epos"];
+            if (!isNull _enemy && {!([_epos] call FUNC(outdoors))}) then {
+                [_group, "HUNT", [], true] call FUNC(order);
+                [format ["%1: enemy inside a structure, moving in", groupId _group]] call FUNC(feedback);
+            };
+        };
+        [_group, "Holding (normal AI outside)"] call FUNC(setStatus);
+    };
+    true
+};
+
 // Who is fighting right now
 private _fighting = [];
 {
@@ -84,8 +130,10 @@ private _fnc_walk = {
         private _wp = _state get "wp";
         if (count _area > 0 && {_wp < count _path}) then {
             (_path select _wp) params ["", "", "", "_node", "_prev"];
-            (_area get "blocked") set [[_prev, _node], true];
-            (_area get "blocked") set [[_node, _prev], true];
+            if (_node >= 0 && {_prev >= 0} && {_node != _prev}) then {
+                (_area get "blocked") set [[_prev, _node], true];
+                (_area get "blocked") set [[_node, _prev], true];
+            };
         };
         private _replans = (_state get "replans") + 1;
         _state set ["replans", _replans];
@@ -160,16 +208,22 @@ switch (true) do {
             [_state, getPosASL _leader, _state get "dest", _state get "skip"] call FUNC(planPath);
             _status = "Planning route";
         };
-        if (([] call _fnc_walk) == "DONE") then {
+        if (([] call _fnc_walk) == "DONE") exitWith {
+            // A long trip ends some way short: plan the last stretch from here.
+            private _hops = _state getOrDefault ["hops", 0];
+            if (_leader distance2D (_state get "dest") > 5 && {_hops < 8}) exitWith {
+                _state set ["hops", _hops + 1];
+                _state set ["needPlan", true];
+                _status = "Planning route";
+            };
             if (_reacting) then {
                 [_group] call FUNC(returnToBase);
             } else {
                 _state set ["task", "HOLD"];
             };
             _status = "Arrived";
-        } else {
-            _status = ["Moving", "Running"] select (_pace == "RUN");
         };
+        _status = ["Moving", "Running"] select (_pace == "RUN");
     };
 
     case (_task == "CLEAR"): {
@@ -217,6 +271,13 @@ switch (true) do {
                     _state set ["huntPos", []];
                     if (_reacting && {_now > (_state get "lastTarget") + 20}) then {[_group] call FUNC(returnToBase)};
                 };
+                // Both out in the open: let the game run the chase.
+                case (GVAR(normalOutside) && {_state getOrDefault ["leaderOut", false]} && {[_tp] call FUNC(outdoors)}): {
+                    _state set ["lastTarget", _now];
+                    _state set ["huntOut", true];
+                    _state set ["engineDest", []];
+                    _state set ["path", []];
+                };
                 default {
                     _state set ["lastTarget", _now];
                     if (_last isEqualTo [] || {_tp distance _last > 3} || {(_state get "wp") >= count (_state get "path")}) then {
@@ -247,7 +308,10 @@ switch (true) do {
 if ((_lu get "mode") == "MOVE") then {
     private _trail = _state get "trail";
     private _lp = getPosASL _leader;
-    if (_lp distance ((_trail select -1) select 0) > 0.8) then {_trail pushBack [_lp, EDGE_WALK, [], -1, -1]};
+    // Followers walk the footsteps the way the leader did: scripted, or by the game on open ground.
+    if (_lp distance ((_trail select -1) select 0) > 0.8) then {
+        _trail pushBack [_lp, EDGE_WALK, [], -1, -1, [0, 1] select (_lu getOrDefault ["direct", false])];
+    };
     if (count _trail > 600) then {
         _state set ["trailId", (_state get "trailId") + 1];
         _state set ["trail", [[_lp, EDGE_WALK, [], -1, -1]]];

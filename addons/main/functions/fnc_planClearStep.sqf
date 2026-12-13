@@ -25,7 +25,7 @@ _state set ["planFail", ""];
         _fail = "area was removed";
     } else {
         private _pending = _state get "pending";
-        private _s = [_area, _from, 3] call FUNC(nearestNode);
+        private _s = [_area, _from] call FUNC(nearestNode);
         if (_s < 0) exitWith {_fail = "lost the walk network"};
         private _nodes = [_area, _s, _pending, _state getOrDefault ["skip", []]] call FUNC(findPath);
         if (_nodes isEqualTo []) exitWith {
@@ -33,7 +33,7 @@ _state set ["planFail", ""];
             _state set ["pending", createHashMap];
         };
         _pending deleteAt ((_nodes select -1) select 0);
-        _route = [_area, _nodes] call FUNC(buildRoute);
+        _route = [_area, _nodes, _from] call FUNC(buildRoute);
     };
     if ((_state get "planId") == _id) then {
         _state set ["path", _route];

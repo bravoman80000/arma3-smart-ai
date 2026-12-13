@@ -8,11 +8,12 @@
  * Arguments:
  * 0: Centre ASL <ARRAY>
  * 1: Radius (m) <NUMBER> (default: setting)
+ * 2: Baking in the editor: no frame handler, the caller steps the scan <BOOL> (default: false)
  *
  * Return Value:
  * Area <HASHMAP>
  */
-params ["_center", ["_radius", GVAR(defaultRadius)]];
+params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false]];
 
 _radius = _radius min GVAR(maxRadius) max 5;
 private _spacing = GVAR(spacing);
@@ -33,17 +34,25 @@ private _area = createHashMapFromArray [
     ["radius", _radius],
     ["spacing", _spacing],
     ["ready", false],
-    ["pos", []],        // node positions ASL
-    ["col", []],        // node grid column [ix, iy]
-    ["edges", []],      // per node: [[to, cost, type, extra], ...]
-    ["cells", createHashMap], // [ix, iy] -> node indices
+    ["eden", _eden],
+    // While scanning these hold the dense sample points; when done they are replaced by
+    // the light network: one spot per open patch of floor ("room spot"), linked through
+    // doorways, gaps, climbs, drops and vaults.
+    ["pos", []],        // spot positions ASL
+    ["col", []],        // dense only: grid column [ix, iy]
+    ["ter", []],        // dense only: floor is the terrain
+    ["edges", []],      // per spot: [[to, cost, type, extra, via], ...]
+    ["fcells", createHashMap], // dense only: [ix, iy] -> point indices
+    ["cells", createHashMap],  // done: 1 m cell [x, y] -> [[x, y, z, spot], ...] floor under each spot
+    ["info", []],       // per spot: [on terrain, open floor, under a roof]
     ["blocked", createHashMap], // [from, to] -> true, found while moving (locked doors...)
-    ["dead", createHashMap],    // points dropped as unwalkable (wall tops, thin ledges)
+    ["dead", createHashMap],    // dense only: points dropped as unwalkable (wall tops, thin ledges)
     ["phase", "FLOORS"],
     ["columns", _columns],
     ["i", 0],
     ["started", diag_tickTime]
 ];
+if (_eden) exitWith {_area};
 GVAR(areas) set [_id, _area];
 
 [LINKFUNC(scanStep), 0, [_area]] call CBA_fnc_addPerFrameHandler;

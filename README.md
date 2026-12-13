@@ -14,13 +14,17 @@ Download `sai-latest.zip` from the Latest build release, unzip it, and load the 
 
 There's no special faction. **Any AI group can be made smart from Zeus**, and turned back to normal AI the same way.
 
-1. **Scan.** A vertical line is cast down every grid column of the area (0.75 m apart by default). Each surface facing up with enough headroom above it becomes a walk point. That includes ground, every storey, rooftops, and tunnels under the terrain. Points next to walls are nudged off them. Points with a drop on both sides, such as wall tops and thin ledges, are left out so nobody walks along them. Neighbouring points are then linked where a man can walk between them, pass a door, climb up, drop down or vault over. The scan spreads over frames (a few ms each) and takes a few seconds for a normal area.
-2. **Pooled.** Each area's network lives once on the server and **every smart group whose route lies inside it uses it**. You don't need to scan by hand. When a smart group is sent somewhere with no network, the area covering both ends is scanned automatically. You can also scan ahead of time so nobody waits. Each scan covers whatever is there at that moment, including furniture, barricades and objects Zeus placed. If you change things a lot, use **Forget walk network here** and it rescans on the next order.
-3. **Route.** A* over the network, then the grid zig-zag is smoothed into straight legs. Doors, climbs, drops and vaults stay as their own steps.
-4. **Move.** The leader walks the route: a walk loop and a scripted turn toward each point, so he goes exactly where the route says. He stops at doors to open them and look through, and pauses at sharp corners to check around them. Followers stack in single file on the leader's own footsteps, climbs included, and cover sectors when they stop.
-Doors: any door whose parts or animations are named "door" plus a number is found and opened by Smart AI. That covers vanilla, CUP, OPTRE and most mods. Doors named some other way can be linked by hand (below). After a scan, parts of the network nobody can reach, such as rooftops and the outsides of walls, are dropped.
+1. **Scan.** A vertical line is cast down every grid column of the area (0.75 m apart by default). Each surface facing up with enough headroom above it becomes a floor point. That includes ground, every storey, rooftops, and tunnels under the terrain. Points next to walls are nudged off them, and wall tops and thin ledges are left out. Neighbouring points are linked where a man can walk, pass a door, climb up, drop down or vault over. Anything that can't be reached from the ground, from people in the area or from the scan centre (rooftops, the outsides of walls) is dropped.
+2. **Dissolve.** The dense points are then melted down into a **light network of room spots**: patches of floor about 6 m across that can be crossed in a straight line from their middle. Each doorway, gap, climb, drop and vault between two spots becomes one link. That's 30 to 50 times fewer points than the raw scan, so planning is fast and the network view stays readable. The dense points are thrown away.
+3. **Pooled.** Each area's network lives once on the server and **every smart group whose route lies inside it uses it**. You don't need to scan by hand. When a smart group is sent somewhere with no network, a small area around the trip is scanned automatically. You can also scan ahead of time, or **bake** networks in the editor (below). Each scan covers whatever is there at that moment, including objects Zeus placed. If you change things a lot, use **Forget walk network here** and it rescans on the next order.
+4. **Route.** A* from spot to spot through the links, then the route is pulled tight: wherever a straight line is clear and has floor all the way, corners are cut, so men walk straight across rooms and only turn where the way bends.
+5. **Long trips.** Trips longer than about 70 m are walked by the game's own pathfinding (after Smart AI first takes the group out of the structure it's in). Near the destination, a small area is scanned and Smart AI takes over for the last stretch.
+6. **Move (hybrid).** Open stretches, such as a big room, a yard or open ground, are walked by the game itself, which looks natural. In doorways, corridors, tunnels and anywhere narrow, Smart AI steers each step with a scripted walk. It stops at doors to open them and look through, pauses at sharp corners, and handles climbs, drops and vaults.
+7. **Normal AI outside.** A smart group holding out in the open is just normal Arma AI (and LAMBS, if loaded): it takes cover, moves and fights on its own. So is a group chasing an enemy who is also outside. Smart AI takes over again for your orders, when the enemy is inside a structure, or when the group goes inside.
 
-5. **Fight.** A few times a second each man checks for enemies. Anyone in plain sight within 25 m is noticed at once, even behind him. Known enemies further out are engaged in sight. He stops, fights, and carries on when the enemy is down or gone.
+Doors: any door whose parts or animations are named "door" plus a number is found and opened by Smart AI. That covers vanilla, CUP, OPTRE and most mods. Doors named some other way can be linked by hand (below).
+
+8. **Fight.** A few times a second each man checks for enemies. Anyone in plain sight within 25 m is noticed at once, even behind him. Known enemies further out are engaged in sight. He stops, fights, and carries on when the enemy is down or gone.
 
 ## Using it in Zeus
 
@@ -43,9 +47,19 @@ Select AI units or groups, right-click a spot and open **Smart AI**. You can als
 - **Scan area here...** pre-scans an area with a radius you choose.
 - **Forget walk network here.**
 - **Link from here to... (manual path).** Right-click one side of an opening the scan missed, such as an odd modded door or a hatch, then left-click the other side. The AI can then use it, and open whatever door is in the way.
-- **Show / hide walk network** draws the network around your camera. Green is walk, yellow is door, cyan is climb, blue is drop and pink is vault. Use it to see what the AI think is walkable.
+- **Show / hide walk network** draws the light network around your camera (one line per link between room spots). Green is walk, yellow is door, cyan is climb, blue is drop and pink is vault. Use it to see what the AI think is walkable.
 
 Modules under **Smart AI**: Make Smart, Scan Area, Show / Hide Walk Network.
+
+## Baking networks in the editor
+
+For your own structures and compositions you can bake the network in Eden so nothing is scanned during the mission:
+
+1. Place **Systems > Modules > Smart AI > Walk Network (baked)** in the middle of the structure. Put it inside the composition if you save one.
+2. Set its **Radius** to cover the whole structure.
+3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is scanned and the result is stored in the logic itself, relative to it. Save the mission or composition.
+
+The network moves and turns with the logic, so a baked composition placed anywhere in Eden brings its network along. Bake again after changing the structure. A baked network is used before any scan.
 
 A label over each smart group's leader shows what it's doing ("Scanning area", "Moving", "Clearing 60%", "Engaging"...). Messages such as "area clear" or "no route" go to Zeus chat.
 
@@ -82,7 +96,7 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 ## Settings
 
-Everything is in **Addon Options > Smart AI**: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
+Everything is in **Addon Options > Smart AI**: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **normal AI outside**, pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
 
 ## Scripting
 

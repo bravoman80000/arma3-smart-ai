@@ -53,6 +53,8 @@ _state set ["planning", false];
 _state set ["planFail", ""];
 _state set ["needPlan", false];
 _state set ["replans", 0];
+_state set ["hops", 0];
+_state set ["huntOut", false];
 _state set ["trailId", (_state get "trailId") + 1];
 _state set ["trail", [[getPosASL _leader, EDGE_WALK, [], -1, -1]]];
 _state set ["lookUntil", 0];

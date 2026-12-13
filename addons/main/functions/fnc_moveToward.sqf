@@ -5,8 +5,9 @@
  *
  * Animation method: the engine's own walking is off; the unit plays a walk loop and is
  * turned toward the point each frame, so he goes exactly where the route says, indoors too.
- * Engine direct (also used for skeletons without an animation set): the engine walks the
- * leg in a straight line with no path planning of its own.
+ * Engine direct (open floor, the setting, or skeletons without an animation set): the
+ * game walks the leg in a straight line with no path planning of its own.
+ * Engine path (long trips): the game's own pathfinding takes him there.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -14,20 +15,28 @@
  * 2: Point ASL <ARRAY>
  * 3: Pace "WALK" or "RUN" <STRING>
  * 4: Frame time <NUMBER>
+ * 5: How: 0 scripted, 1 game walks straight, 2 game's pathfinding <NUMBER> (default: 0)
  *
  * Return Value:
  * 0 moving, 1 arrived, 2 stuck <NUMBER>
  */
-params ["_unit", "_u", "_target", "_pace", "_dt"];
+params ["_unit", "_u", "_target", "_pace", "_dt", ["_how", 0]];
 
 private _pos = getPosASL _unit;
 private _d = _pos distance2D _target;
+if (_how == 2 && {_d < 15}) exitWith {1};
 if (_d < 0.55 && {abs ((_target select 2) - (_pos select 2)) < 1.6}) exitWith {1};
 
 private _now = CBA_missionTime;
-private _direct = GVAR(moveMethod) == "DIRECT" || {([_unit, "STOP"] call FUNC(moveAnim)) == ""};
+private _direct = _how > 0 || {GVAR(moveMethod) == "DIRECT"} || {([_unit, "STOP"] call FUNC(moveAnim)) == ""};
+
+// Switching between scripted and game walking mid-move
+if ((_u get "mode") == "MOVE" && {(_u getOrDefault ["direct", false]) != _direct || {(_u getOrDefault ["how", 0]) != _how}}) then {
+    [_unit, _u] call FUNC(stand);
+};
 
 if ((_u get "mode") != "MOVE") then {
+    _u set ["how", _how];
     _u set ["mode", "MOVE"];
     _u set ["direct", _direct];
     _u set ["bestD", _d];
@@ -48,18 +57,18 @@ if (_d < (_u get "bestD") - 0.25) then {
     _u set ["bestD", _d];
     _u set ["progT", _now];
 } else {
-    if (_now - (_u get "progT") > 2.5) then {
+    if (_now - (_u get "progT") > ([2.5, 8] select (_how == 2))) then {
         private _nudges = (_u get "nudges") + 1;
         _u set ["nudges", _nudges];
         _u set ["progT", _now];
         _u set ["bestD", _d];
         if (_nudges > 2) then {
             _stuck = true;
-        } else {
+        } else { if (_how != 2) then {
             // A small hop forward frees most snags on furniture and door frames.
             _unit setDir (_pos getDir _target);
             _unit setVelocityModelSpace [0, 2, 1.2];
-        };
+        }; };
     };
 };
 if (_stuck) exitWith {2};
@@ -68,7 +77,12 @@ if (_direct) then {
     if ((_u get "destPos") isNotEqualTo _target) then {
         _u set ["destPos", _target];
         _unit forceSpeed ([2, 4.5] select (_pace == "RUN"));
-        _unit setDestination [ASLToAGL _target, "LEADER DIRECT", true];
+        if (_how == 2) then {
+            _unit forceSpeed -1;
+            _unit doMove ASLToAGL _target;
+        } else {
+            _unit setDestination [ASLToAGL _target, "LEADER DIRECT", true];
+        };
     };
 } else {
     private _cur = getDir _unit;

@@ -29,7 +29,7 @@ if (_wp > _end) exitWith {
 private _now = CBA_missionTime;
 if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
 
-(_path select _wp) params ["_tp", "_type", "_extra"];
+(_path select _wp) params ["_tp", "_type", "_extra", "", "", ["_how", 0]];
 private _recordTrail = "trail" in _holder;
 
 // Climb, drop, vault
@@ -59,7 +59,7 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
     };
 };
 
-private _res = [_unit, _u, _tp, _pace, _dt] call FUNC(moveToward);
+private _res = [_unit, _u, _tp, _pace, _dt, _how] call FUNC(moveToward);
 if (_res == 2) exitWith {"STUCK"};
 
 if (_res == 1) then {

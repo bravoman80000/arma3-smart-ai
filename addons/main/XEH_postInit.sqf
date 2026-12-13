@@ -2,6 +2,15 @@
 
 if (!isServer) exitWith {};
 
+// Walk networks baked in the editor (Walk Network logics, also inside compositions)
+[{
+    private _n = 0;
+    {
+        if (count ([_x] call FUNC(loadBaked)) > 0) then {_n = _n + 1};
+    } forEach (allMissionObjects QGVAR(navData));
+    if (_n > 0) then {diag_log format ["[Smart AI] Loaded %1 baked walk network(s)", _n]};
+}, [], 1] call CBA_fnc_waitAndExecute;
+
 [QGVAR(order), LINKFUNC(order)] call CBA_fnc_addEventHandler;
 
 [QGVAR(scan), {
@@ -28,14 +37,11 @@ if (!isServer) exitWith {};
     params ["_from", "_to"];
     private _area = [[_from, _to]] call FUNC(findArea);
     if (count _area == 0 || {!(_area get "ready")}) exitWith {["Link: both ends must be inside one scanned area"] call FUNC(feedback)};
-    private _a = [_area, _from, 3] call FUNC(nearestNode);
-    private _b = [_area, _to, 3] call FUNC(nearestNode);
-    if (_a < 0 || {_b < 0} || {_a == _b}) exitWith {["Link: no walk network at one of the ends"] call FUNC(feedback)};
-    private _pos = _area get "pos";
-    private _pa = _pos select _a;
-    private _pb = _pos select _b;
+    private _a = [_area, _from] call FUNC(nearestNode);
+    private _b = [_area, _to] call FUNC(nearestNode);
+    if (_a < 0 || {_b < 0} || {_a == _b}) exitWith {["Link: no walk network at one of the ends (or both ends are in the same spot)"] call FUNC(feedback)};
     // A door in the way becomes a door link, so the AI open it.
-    private _hits = ([_pa vectorAdd [0, 0, 1], _pb vectorAdd [0, 0, 1], 8] call FUNC(rayHits));
+    private _hits = ([_from vectorAdd [0, 0, 1], _to vectorAdd [0, 0, 1], 8] call FUNC(rayHits));
     private _door = [_hits] call FUNC(doorFromHits);
     if (_door isEqualTo [] && {_hits isNotEqualTo []}) then {
         // Something else in the way (modded door with odd names): open whatever it is.
@@ -44,10 +50,10 @@ if (!isServer) exitWith {};
         if (!isNull _obj) then {_door = [_obj, 1]};
     };
     private _type = [EDGE_WALK, EDGE_DOOR] select (_door isNotEqualTo []);
-    private _cost = (_pa distance _pb) + 0.5;
-    ((_area get "edges") select _a) pushBack [_b, _cost, _type, _door];
-    ((_area get "edges") select _b) pushBack [_a, _cost, _type, _door];
-    {(_area get "dead") deleteAt _x} forEach [_a, _b];
+    private _pos = _area get "pos";
+    private _cost = ((_pos select _a) distance _from) + (_from distance _to) + (_to distance (_pos select _b)) + 0.5;
+    ((_area get "edges") select _a) pushBack [_b, _cost, _type, _door, [_from, _to]];
+    ((_area get "edges") select _b) pushBack [_a, _cost, _type, _door, [_to, _from]];
     (_area get "blocked") deleteAt [_a, _b];
     (_area get "blocked") deleteAt [_b, _a];
     [format ["Linked (%1)", ["walk", "door"] select (_type == EDGE_DOOR)]] call FUNC(feedback);

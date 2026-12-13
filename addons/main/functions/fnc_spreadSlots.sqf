@@ -16,33 +16,30 @@
 params ["_area", "_leader", "_count"];
 
 if (count _area == 0 || {_count < 1}) exitWith {[]};
-private _s = _area get "spacing";
-private _c = _area get "center";
-private _pos = _area get "pos";
-private _edges = _area get "edges";
 private _cells = _area get "cells";
-private _dead = _area get "dead";
 private _here = getPosASL _leader;
 private _eye = eyePos _leader;
-private _ix = round (((_here select 0) - (_c select 0)) / _s);
-private _iy = round (((_here select 1) - (_c select 1)) / _s);
-private _r = ceil (5 / _s);
+private _fx = floor (_here select 0);
+private _fy = floor (_here select 1);
 
-// Candidates: open floor (several walk links) the leader can see
+// Candidates: floor on his level a few metres off, that he can see
 private _cands = [];
-for "_dx" from -_r to _r step 2 do {
-    for "_dy" from -_r to _r step 2 do {
+for "_dx" from -5 to 5 do {
+    for "_dy" from -5 to 5 do {
         {
-            private _p = _pos select _x;
+            private _p = [_x select 0, _x select 1, _x select 2];
             private _d = _p distance2D _here;
-            if (_d >= 1.5 && {_d <= 5} && {abs ((_p select 2) - (_here select 2)) < 1} && {!(_x in _dead)}
-                && {({(_x select 2) == EDGE_WALK} count (_edges select _x)) >= 6}) then {
-                _cands pushBack _p;
-            };
-        } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
+            if (_d >= 1.5 && {_d <= 5} && {abs ((_p select 2) - (_here select 2)) < 1}) then {_cands pushBack _p};
+        } forEach (_cells getOrDefault [[_fx + _dx, _fy + _dy], []]);
     };
 };
-_cands = _cands select {([_eye, _x vectorAdd [0, 0, 1.2]] call FUNC(rayHits)) isEqualTo []};
+if (count _cands > 60) then {_cands = (_cands call BIS_fnc_arrayShuffle) select [0, 60]};
+_cands = _cands select {
+    ([_eye, _x vectorAdd [0, 0, 1.2]] call FUNC(rayHits)) isEqualTo []
+    // Not hugging a wall
+    && {([_x vectorAdd [-0.4, 0, 1], _x vectorAdd [0.4, 0, 1]] call FUNC(rayHits)) isEqualTo []}
+    && {([_x vectorAdd [0, -0.4, 1], _x vectorAdd [0, 0.4, 1]] call FUNC(rayHits)) isEqualTo []}
+};
 
 // Farthest-point picking: each spot as far as possible from the leader and the others
 private _chosen = [];

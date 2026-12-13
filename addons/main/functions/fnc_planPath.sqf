@@ -1,8 +1,12 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * Plans a route in the background (scanning the area first if needed) and stores it
- * in the holder as "path" with "wp" 0. A newer plan or order cancels an older one.
+ * Plans a route in the background and stores it in the holder as "path" with "wp" 0.
+ * A newer plan or order cancels an older one.
+ *
+ * Near: the area is scanned if needed (a small one) and the light network gives the way.
+ * Far: the game's own pathfinding takes him most of the way (after first finding the
+ * way out if he's inside a structure); the last stretch is planned again on arrival.
  *
  * Arguments:
  * 0: Route holder (group or unit state) <HASHMAP>
@@ -21,28 +25,51 @@ _holder set ["planFail", ""];
 
 [_holder, _from, _to, _skip, _id, _moving, _closest] spawn {
     params ["_holder", "_from", "_to", "_skip", "_id", "_moving", "_closest"];
-    private _area = [_from, _to] call FUNC(requestArea);
     private _fail = "";
     private _route = [];
-    if (count _area == 0) then {
-        _fail = "too far for one scan";
-    } else {
+    private _area = createHashMap;
+
+    private _fnc_wait = {
         private _timeout = time + 180;
         waitUntil {sleep 0.2; (_area get "ready") || {(_holder get "planId") != _id} || {time > _timeout}};
-        if ((_holder get "planId") == _id) then {
-            if !(_area get "ready") exitWith {_fail = "scan timed out"};
-            private _s = [_area, _from, 3] call FUNC(nearestNode);
-            private _g = [_area, _to, 5] call FUNC(nearestNode);
-            if (_s < 0 || {_g < 0 && {!_closest}}) exitWith {_fail = "no walkable spot there"};
-            private _nodes = [_area, _s, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
-            if (_nodes isEqualTo []) exitWith {_fail = "no route"};
-            _route = [_area, _nodes] call FUNC(buildRoute);
+        (_area get "ready") && {(_holder get "planId") == _id}
+    };
+
+    private _dist = _from distance2D _to;
+    if (_dist > FAR_TRIP || {_dist / 2 + 12 > GVAR(maxRadius)}) then {
+        // Far: inside a structure, first find the way out to open ground.
+        if !([_from] call FUNC(outdoors)) then {
+            _area = [_from, _from] call FUNC(requestArea);
+            if (count _area > 0 && {call _fnc_wait}) then {
+                private _s = [_area, _from] call FUNC(nearestNode);
+                if (_s < 0) exitWith {};
+                private _exits = createHashMap;
+                {
+                    _x params ["_t", "_o", "_r"];
+                    if (_t && {!_r}) then {_exits set [_forEachIndex, true]};
+                } forEach (_area get "info");
+                if (count _exits == 0) exitWith {};
+                private _nodes = [_area, _s, _exits, _skip] call FUNC(findPath);
+                if (_nodes isNotEqualTo []) then {_route = [_area, _nodes, _from] call FUNC(buildRoute)};
+            };
         };
+        // Then the game walks him to the destination's neighbourhood.
+        _route pushBack [_to, EDGE_WALK, [], -1, -1, 2];
+    } else {
+        _area = [_from, _to] call FUNC(requestArea);
+        if (count _area == 0) exitWith {_fail = "too far for one scan"};
+        if !(call _fnc_wait) exitWith {_fail = ["scan timed out", ""] select ((_holder get "planId") != _id)};
+        private _s = [_area, _from] call FUNC(nearestNode);
+        private _g = [_area, _to, 5] call FUNC(nearestNode);
+        if (_s < 0 || {_g < 0 && {!_closest}}) exitWith {_fail = "no walkable spot there"};
+        private _nodes = [_area, _s, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
+        if (_nodes isEqualTo []) exitWith {_fail = "no route"};
+        _route = [_area, _nodes, _from, _to] call FUNC(buildRoute);
     };
     if ((_holder get "planId") == _id) then {
         _holder set ["path", _route];
         _holder set ["wp", [0, 1 min (count _route - 1) max 0] select _moving];
-        _holder set ["areaId", _area getOrDefault ["id", -1]];
+        _holder set ["areaId", _area getOrDefault ["id", _holder getOrDefault ["areaId", -1]]];
         _holder set ["planFail", _fail];
         _holder set ["planning", false];
     };
