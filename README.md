@@ -88,7 +88,7 @@ When the mission starts, Zeus chat says how many baked networks loaded. A group 
 
 With **Advanced Vault System** (Webknight) loaded **on the server**, smart AI climb and vault with its animations. Smart AI faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, Smart AI does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
 
-Units run by Webknight's own scripted AI (Covenant, Zombies & Creatures) are left alone by default (*Leave Webknight AI alone*), since the two would fight over the unit.
+Units run by Webknight's own scripted AI (Covenant, Zombies & Creatures) are never made smart by default (*Leave Webknight AI alone*), since the two would fight over the unit. Instead they are **guided** (*Guide Webknight AI indoors*): their own AI keeps fighting, dodging and meleeing, but when their enemy is out of sight and either of them is in a walk network, Smart AI gives them the real way there as their move point (the next stretch they can walk straight) and opens doors for them. Their AI only uses the game's pathfinding toward the enemy, which gets lost inside compositions.
 
 Safety nets for scripted walking: a man who would walk into a wall stops and turns instead, and a man who falls more than 2.5 m below where he last stood (through a floor, off a ledge he shouldn't) is put back.
 

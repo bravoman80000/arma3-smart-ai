@@ -217,6 +217,12 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(guideWebknight), "CHECKBOX",
+    ["Guide Webknight AI indoors", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, Smart AI gives them the real way there as their move point and opens doors for them."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(skipWebknight), "CHECKBOX",
     ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) are never made smart, so the two don't fight over them."],
     _category, true, 1

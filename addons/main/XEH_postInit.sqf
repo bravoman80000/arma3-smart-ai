@@ -76,6 +76,8 @@ addMissionEventHandler ["EntityKilled", {
 
 // Auto smart AI
 [LINKFUNC(autoTick), 2] call CBA_fnc_addPerFrameHandler;
+// Webknight AI guided through walk networks
+[LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
 
 // Zeus links two spots by hand (an opening the scan missed).
 [QGVAR(addLink), {

@@ -20,6 +20,7 @@ PREP(findThreat);
 PREP(followTick);
 PREP(forgetAt);
 PREP(groupTick);
+PREP(guideTick);
 PREP(huntTarget);
 PREP(isDoorObject);
 PREP(isWebknight);
