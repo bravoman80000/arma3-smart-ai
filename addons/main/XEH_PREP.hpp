@@ -18,6 +18,7 @@ PREP(moveToward);
 PREP(nearestNode);
 PREP(openDoor);
 PREP(order);
+PREP(planClearStep);
 PREP(planPath);
 PREP(prepareUnit);
 PREP(rayHits);

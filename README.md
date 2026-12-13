@@ -26,9 +26,9 @@ Select AI units or groups, right-click a spot and open **Smart AI**. Orders go t
 
 - **Make smart.** The group holds and waits for orders.
 - **Move here / Run here.** Normal Zeus waypoints also work on a smart group ("Full" speed means run).
-- **Clear this building.** Right-click on a building. The group searches every spot it can reach in it until it has seen everywhere, then reports "area clear".
+- **Clear this building.** Right-click on a building. The group goes to the nearest unseen spot by actual route, so it finishes one room before the next. It looks around, and repeats until it has seen every spot it can reach on every floor, then reports "area clear". On compositions, which aren't one building, it asks for a radius.
 - **Clear area...** does the same with a radius you choose.
-- **Hunt nearest enemy.** The group chases the nearest enemy it knows about, re-routing as the target moves. With *Hunters always know where you are* in the settings it's creature-style and needs no spotting.
+- **Hunt nearest enemy.** The group chases the nearest enemy, re-routing as the target moves. A Zeus hunt order always knows where the enemy is. When a group starts hunting by itself after contact, it only chases enemies it knows about, unless *Hunters always know where you are* is on.
 - **Hold** keeps the group in place even under fire. Without a Hold order (after Make smart, or once a move is done) a smart group is *alert*. It goes after enemies it knows about but can't see, such as someone shooting at or near it, and settles back once nobody is left to chase. You can turn this off with *React to contact* in the settings.
 - **Back to normal AI.**
 - **Scan area here...** pre-scans an area with a radius you choose.

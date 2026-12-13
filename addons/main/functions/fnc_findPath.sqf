@@ -6,7 +6,7 @@
  * Arguments:
  * 0: Area <HASHMAP>
  * 1: Start node <NUMBER>
- * 2: Goal node <NUMBER>
+ * 2: Goal node, or a hashmap of goal nodes (then the nearest by route is found) <NUMBER, HASHMAP>
  * 3: Link types not to use <ARRAY> (default: [])
  *
  * Return Value:
@@ -14,12 +14,14 @@
  */
 params ["_area", "_start", "_goal", ["_skipTypes", []]];
 
-if (_start == _goal) exitWith {[[_start, EDGE_WALK, []]]};
+private _multi = _goal isEqualType createHashMap;
+if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, []]]};
 
 private _pos = _area get "pos";
 private _edges = _area get "edges";
 private _blocked = _area get "blocked";
-private _goalPos = _pos select _goal;
+private _goalPos = if (_multi) then {[0, 0, 0]} else {_pos select _goal};
+private _hw = [1.2, 0] select _multi; // several goals: plain Dijkstra
 
 private _g = createHashMapFromArray [[_start, 0]];
 private _came = createHashMap;
@@ -56,8 +58,9 @@ while {_hf isNotEqualTo [] && {!_found} && {_iter < 30000}} do {
 
     if !(_cur in _closed) then {
         _closed set [_cur, true];
-        if (_cur == _goal) then {
+        if (if (_multi) then {_cur in _goal} else {_cur == _goal}) then {
             _found = true;
+            _goal = _cur;
         } else {
             private _gCur = _g get _cur;
             {
@@ -68,7 +71,7 @@ while {_hf isNotEqualTo [] && {!_found} && {_iter < 30000}} do {
                         _g set [_n, _ng];
                         _came set [_n, [_cur, _forEachIndex]];
                         // Push, slightly greedy heuristic to search less
-                        _hf pushBack (_ng + 1.2 * ((_pos select _n) distance _goalPos));
+                        _hf pushBack (_ng + _hw * ((_pos select _n) distance _goalPos));
                         _hn pushBack _n;
                         private _k = count _hf - 1;
                         while {_k > 0} do {

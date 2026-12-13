@@ -95,12 +95,6 @@ private _fnc_walk = {
     _res
 };
 
-// During a clear order a failed spot is skipped instead of ending the order.
-if (_state getOrDefault ["softFail", false] && {!(_state get "planning")}) then {
-    _state set ["softFail", false];
-    if ((_state get "planFail") != "" && {(_state get "task") == "CLEAR"}) then {_state set ["planFail", ""]};
-};
-
 switch (true) do {
     // Hunters keep running their old route while a fresh one is worked out.
     case ((_state get "planning") && {_task != "HUNT" || {(_state get "wp") >= count (_state get "path")}}): {
@@ -151,22 +145,8 @@ switch (true) do {
                 [format ["%1: area clear", groupId _group]] call FUNC(feedback);
                 _status = "Area clear, holding";
             };
-            // Next: the nearest spot not seen yet.
-            private _area = GVAR(areas) getOrDefault [_state get "clearArea", createHashMap];
-            if (count _area == 0) exitWith {["area was removed"] call _fnc_failed};
-            private _pos = _area get "pos";
-            private _here = getPosASL _leader;
-            private _best = -1;
-            private _bestD = 1e9;
-            {
-                private _p = _pos select _x;
-                private _d = (_p distance2D _here) + 2 * abs ((_p select 2) - (_here select 2));
-                if (_d < _bestD) then {_best = _x; _bestD = _d};
-            } forEach keys _pending;
-            _pending deleteAt _best;
-            [_state, _here, _pos select _best, _state get "skip"] call FUNC(planPath);
-            // A spot with no route is dropped; planFail would stop the whole order.
-            _state set ["softFail", true];
+            // Next: the nearest unseen spot by route.
+            [_state, getPosASL _leader] call FUNC(planClearStep);
         } else {
             [] call _fnc_walk;
         };
@@ -175,7 +155,7 @@ switch (true) do {
     case (_task == "HUNT"): {
         if (_now >= (_state get "nextHunt")) then {
             _state set ["nextHunt", _now + 2];
-            private _target = [_group, _leader] call FUNC(huntTarget);
+            private _target = [_group, _leader, !(_state getOrDefault ["reacting", false])] call FUNC(huntTarget);
             if (isNull _target) exitWith {
                 _state set ["path", []];
                 _state set ["huntPos", []];
