@@ -18,6 +18,9 @@ jobs:
 
       - name: Set up HEMTT
         uses: arma-actions/hemtt@v1
+        env:
+          # Authenticated lookups of the HEMTT release (unauthenticated ones hit the rate limit)
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Check and build
         run: hemtt release
