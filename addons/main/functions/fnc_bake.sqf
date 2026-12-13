@@ -10,7 +10,7 @@
  * Arguments:
  * 0: Only the selected Walk Network logics <BOOL> (default: false)
  */
-params [["_selectedOnly", false]];
+params [["_selectedOnly", false, [false]]];
 if (!is3DEN) exitWith {};
 private _pick = [];
 if (_selectedOnly) then {

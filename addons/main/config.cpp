@@ -141,7 +141,7 @@ class Display3DEN {
                 };
                 class GVAR(bake) {
                     text = "Bake Smart AI walk networks";
-                    action = QUOTE(with missionNamespace do {call FUNC(bake)});
+                    action = QUOTE(with missionNamespace do {[false] call FUNC(bake)});
                 };
             };
         };
