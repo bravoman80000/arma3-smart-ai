@@ -27,6 +27,7 @@ _holder set ["planFail", ""];
     params ["_holder", "_from", "_to", "_skip", "_id", "_moving", "_closest"];
     private _fail = "";
     private _route = [];
+    private _partial = false;
     private _area = createHashMap;
 
     private _fnc_wait = {
@@ -64,13 +65,16 @@ _holder set ["planFail", ""];
         if (_s < 0 || {_g < 0 && {!_closest}}) exitWith {_fail = "no walkable spot there"};
         private _nodes = [_area, _s, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
         if (_nodes isEqualTo []) exitWith {_fail = "no route"};
-        _route = [_area, _nodes, _from, _to] call FUNC(buildRoute);
+        // Couldn't get all the way: only as close as possible.
+        _partial = _g < 0 || {((_nodes select -1) select 0) != _g};
+        _route = [_area, _nodes, _from, [_to, []] select _partial] call FUNC(buildRoute);
     };
     if ((_holder get "planId") == _id) then {
         _holder set ["path", _route];
         _holder set ["wp", [0, 1 min (count _route - 1) max 0] select _moving];
         _holder set ["areaId", _area getOrDefault ["id", _holder getOrDefault ["areaId", -1]]];
         _holder set ["planFail", _fail];
+        _holder set ["partial", _partial];
         _holder set ["planning", false];
     };
 };

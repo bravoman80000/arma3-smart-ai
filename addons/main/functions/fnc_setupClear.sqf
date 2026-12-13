@@ -13,6 +13,7 @@
  */
 params ["_state", "_leader", "_center", "_radius", ["_share", 1]];
 
+_state set ["sweepSpec", [_center, _radius, _share]];
 private _id = (_state getOrDefault ["planId", 0]) + 1;
 _state set ["planId", _id];
 _state set ["planning", true];

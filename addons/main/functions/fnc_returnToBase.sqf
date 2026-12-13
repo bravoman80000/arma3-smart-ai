@@ -13,6 +13,11 @@ private _state = _group getVariable QGVAR(state);
 private _leash = _state getOrDefault ["leash", []];
 private _base = _state getOrDefault ["base", []];
 
+// Made smart automatically: back to normal AI once the job is done.
+if (_state getOrDefault ["auto", false]) exitWith {
+    [_group] call FUNC(unmake);
+    _group setVariable [QGVAR(autoCooldown), CBA_missionTime + 30];
+};
 if (_leash isNotEqualTo [] && {(leader _group distance2D (_leash select 0)) > (_leash select 1)}) exitWith {
     [_group, "MOVE", [_leash select 0, "WALK"], true] call FUNC(order);
 };

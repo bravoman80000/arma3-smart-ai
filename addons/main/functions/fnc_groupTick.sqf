@@ -41,7 +41,7 @@ if (_state get "leader" != _leader) then {
 };
 
 // A Zeus waypoint becomes a smart move (waypoint 0 is the group's start point).
-if (GVAR(followWaypoints) && {count waypoints _group > 1}) exitWith {
+if (GVAR(followWaypoints) && {!(_state getOrDefault ["auto", false])} && {count waypoints _group > 1}) exitWith {
     // Zeus waypoints sit on the terrain; aim for the leader's own level (a floor in a composition).
     private _pos = AGLToASL waypointPosition [_group, 1];
     if (abs ((_pos select 2) - ((getPosASL _leader) select 2)) > 2) then {_pos set [2, (getPosASL _leader) select 2]};
@@ -94,6 +94,11 @@ if (_wantEngine) exitWith {
         };
         [_group, "Holding (normal AI outside)"] call FUNC(setStatus);
     };
+    // An automatic group with nothing left to do outside is normal AI again.
+    if ((_state get "task") == "HOLD" && {_state getOrDefault ["auto", false]}) exitWith {
+        _group setVariable [QGVAR(autoCooldown), CBA_missionTime + 30];
+        false
+    };
     true
 };
 
@@ -124,6 +129,19 @@ private _fnc_failed = {
 private _fnc_walk = {
     // Leader walks the group route. Returns the walkPath result.
     private _res = [_leader, _lu, _state, _pace, _dt] call FUNC(walkPath);
+    if (_res in ["STUCK", "BLOCKED"] && {_now > (_state getOrDefault ["lastRefresh", -1e9]) + 30}) then {
+        // Stuck: something new may be in the way (sandbags, a trench). Scan afresh,
+        // which also finds what can be vaulted or climbed now.
+        _state set ["lastRefresh", _now];
+        if ([getPosASL _leader] call FUNC(forgetAt) > 0) then {
+            [format ["%1: stuck, rescanning around", groupId _group]] call FUNC(feedback);
+            _res = "RESCAN";
+            _state set ["path", []];
+            _state set ["needPlan", true];
+            if ((_state get "task") in ["CLEAR", "PATROL"]) then {_state set ["needSetup", true]};
+            if ((_state get "task") == "HUNT") then {_state set ["huntPos", []]; _state set ["nextHunt", 0]};
+        };
+    };
     if (_res in ["STUCK", "BLOCKED"]) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         private _path = _state get "path";
@@ -150,6 +168,12 @@ private _fnc_walk = {
 // Sweep the spots of a clear, search or patrol: walk to the nearest unseen spot by
 // route, look around, repeat. Returns true when every spot has been seen.
 private _fnc_sweep = {
+    if (_state getOrDefault ["needSetup", false]) exitWith {
+        _state set ["needSetup", false];
+        (_state get "sweepSpec") params ["_c", "_r", "_share"];
+        [_state, _leader, _c, _r, _share] call FUNC(setupClear);
+        false
+    };
     private _pending = _state get "pending";
     if (_now >= (_state getOrDefault ["nextSeen", 0])) then {
         _state set ["nextSeen", _now + 0.5];
@@ -192,6 +216,10 @@ if (GVAR(reactToContact) && {!_stayPut} && {_task in ["HOLD", "PATROL"]} && {_fi
 
 switch (true) do {
     // Hunters keep running their old route while a fresh one is worked out.
+    case (_task == "BREACH"): {
+        _status = [_group, _state, _leader, _dt] call FUNC(breachTick);
+    };
+
     case ((_state get "planning") && {_task != "HUNT" || {(_state get "wp") >= count (_state get "path")}}): {
         if !(_leader in _fighting) then {[_leader, _lu] call FUNC(stand)};
         _status = ["Planning route", "Scanning area"] select ((values GVAR(areas)) findIf {!(_x get "ready")} != -1);
@@ -205,13 +233,17 @@ switch (true) do {
     case (_task == "MOVE"): {
         if (_state get "needPlan") exitWith {
             _state set ["needPlan", false];
-            [_state, getPosASL _leader, _state get "dest", _state get "skip"] call FUNC(planPath);
+            [_state, getPosASL _leader, _state get "dest", _state get "skip", false, GVAR(breach)] call FUNC(planPath);
             _status = "Planning route";
         };
         if (([] call _fnc_walk) == "DONE") exitWith {
             // A long trip ends some way short: plan the last stretch from here.
             private _hops = _state getOrDefault ["hops", 0];
-            if (_leader distance2D (_state get "dest") > 5 && {_hops < 8}) exitWith {
+            if (_leader distance2D (_state get "dest") > 5 && {_state getOrDefault ["partial", false]}
+                && {[_group, _state, _leader, _state get "dest"] call FUNC(startBreach)}) exitWith {
+                _status = "Breaching";
+            };
+            if (_leader distance2D (_state get "dest") > 5 && {!(_state getOrDefault ["partial", false])} && {_hops < 8}) exitWith {
                 _state set ["hops", _hops + 1];
                 _state set ["needPlan", true];
                 _status = "Planning route";
@@ -292,7 +324,11 @@ switch (true) do {
                 [_leader, _lu] call FUNC(stand);
                 _status = "Hunting: no enemies";
             } else {
-                [] call _fnc_walk;
+                if (([] call _fnc_walk) == "DONE" && {_state getOrDefault ["partial", false]} && {!(_state get "planning")}
+                    && {_fighting isEqualTo []} && {_now > (_state getOrDefault ["nextBreachTry", 0])}) then {
+                    _state set ["nextBreachTry", _now + 10];
+                    [_group, _state, _leader, _state get "huntPos"] call FUNC(startBreach);
+                };
                 _status = ["Hunting", "Reacting to contact"] select _reacting;
             };
         };
@@ -303,6 +339,9 @@ switch (true) do {
         _status = ["Holding (alert)", "Holding"] select _stayPut;
     };
 };
+
+// Handed back to normal AI during this frame (an automatic group finished its job)
+if (isNil {_group getVariable QGVAR(state)}) exitWith {true};
 
 // Leader's footsteps for the stack
 if ((_lu get "mode") == "MOVE") then {
@@ -337,7 +376,7 @@ if ((_lu get "mode") == "STAND" && {count _units > 1}) then {
 // Followers
 private _k = 0;
 {
-    if (_x != _leader) then {
+    if (_x != _leader && {_x != ((_state getOrDefault ["breach", createHashMap]) getOrDefault ["breacher", objNull])}) then {
         _k = _k + 1;
         if !(_x in _fighting) then {
             [_x, _x getVariable QGVAR(state), _state, _k, _leader, _dt] call FUNC(followTick);

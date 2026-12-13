@@ -11,7 +11,10 @@ params ["_group"];
 {[_x] call FUNC(restoreUnit)} forEach units _group;
 if (!isNull _group) then {
     private _state = _group getVariable QGVAR(state);
-    if (!isNil "_state") then {_state set ["planId", (_state getOrDefault ["planId", 0]) + 1]};
+    if (!isNil "_state") then {
+        _state set ["planId", (_state getOrDefault ["planId", 0]) + 1];
+        _state set ["task", "NONE"];
+    };
     _group setVariable [QGVAR(state), nil];
     _group setVariable [QGVAR(smart), nil, true];
     _group setVariable [QGVAR(status), nil, true];

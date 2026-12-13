@@ -21,16 +21,19 @@ if (!isServer) exitWith {};
 // Forget the networks at a spot (after Zeus moves things around), so the next order rescans.
 [QGVAR(forget), {
     params ["_posASL"];
-    private _ids = [];
-    {
-        if (_posASL distance2D (_y get "center") <= (_y get "radius")) then {_ids pushBack _x};
-    } forEach GVAR(areas);
-    {
-        GVAR(areas) deleteAt _x;
-        [QGVAR(netForget), [_x]] call CBA_fnc_globalEvent;
-    } forEach _ids;
-    [format ["Forgot %1 walk network(s)", count _ids]] call FUNC(feedback);
+    private _n = [_posASL, true] call FUNC(forgetAt);
+    [format ["Forgot %1 walk network(s)", _n]] call FUNC(feedback);
 }] call CBA_fnc_addEventHandler;
+
+// Zeus marks a prop as breachable (or not)
+[QGVAR(markBreach), {
+    params ["_objects", "_on"];
+    {_x setVariable [QGVAR(breachable), [nil, true] select _on, true]} forEach _objects;
+    [format ["%1 object(s) %2", count _objects, ["no longer breachable", "marked breachable"] select _on]] call FUNC(feedback);
+}] call CBA_fnc_addEventHandler;
+
+// Auto smart AI
+[LINKFUNC(autoTick), 2] call CBA_fnc_addPerFrameHandler;
 
 // Zeus links two spots by hand (an opening the scan missed).
 [QGVAR(addLink), {

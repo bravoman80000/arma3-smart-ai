@@ -168,6 +168,44 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, false, 1
 ] call CBA_fnc_addSetting;
 
+_category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
+
+[
+    QGVAR(autoSmart), "CHECKBOX",
+    ["Auto smart AI", "Any AI group nobody made smart goes smart by itself when its enemy is close and inside a structure, or when it's stuck on its way somewhere, and goes back to normal AI when that's done. Groups with pathing switched off (garrisons) are left alone."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(autoMax), "SLIDER",
+    ["Most automatic groups at once", "Cap on groups made smart automatically at the same time (each costs server CPU)."],
+    _category, [1, 20, 6, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(breach), "CHECKBOX",
+    ["Breaching", "When there's no way through, smart AI blow the obstacle in the way: someone plants a charge (a real ACE charge on a timer when ACE is loaded, so players can disarm it) and the group takes cover."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(breachMarkedOnly), "CHECKBOX",
+    ["Breach marked props only", "Only blow objects marked breachable (Zeus right-click > Smart AI > Mark breachable, or the Breachable module in Eden)."],
+    _category, false, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(breachAnyone), "CHECKBOX",
+    ["Anyone can breach", "If nobody in the group carries an explosive charge, the leader plants one anyway. Off: only men carrying charges breach."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(breachTimer), "SLIDER",
+    ["Breach charge timer (s)", "Seconds from planting to the blast."],
+    _category, [5, 60, 15, 0], 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Zeus"];
 
 [

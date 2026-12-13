@@ -51,6 +51,24 @@ Select AI units or groups, right-click a spot and open **Smart AI**. You can als
 
 Modules under **Smart AI**: Make Smart, Scan Area, Show / Hide Walk Network.
 
+- **Mark breachable / Unmark breachable** on props (see Breaching below).
+
+## Getting in: bunkers, sandbags and breaching
+
+- **Structures the normal AI can't get into.** Smart AI route through the walk network from the ground in, so they find the way in through doors, gaps, ladders of boxes and climbable walls by themselves. If there is truly no way to the target, they go to the closest spot they can reach, preferring one with a line of sight.
+- **New obstacles (trenches, sandbags).** A group that gets stuck rescans the area around it (at most every 30 s). That finds what changed, so it can vault or climb over new sandbags and walls with AVS.
+- **Breaching.** When there's still no way through, the obstacle in front of the group is blown. The man carrying a demo or satchel charge (or the leader, if *Anyone can breach* is on) moves up and plants it, and the group falls back at least 15 m along the way it came. With ACE it's a real ACE charge on a timer (15 s by default), so players can disarm it. Then the area is rescanned and the group carries on. Props that can't be destroyed are removed only if they're marked breachable.
+- **Marking props.** Zeus: right-click a prop > **Smart AI > Mark breachable** (or Unmark). Eden: place **Modules > Smart AI > Breachable** and sync it to the props. With *Breach marked props only* on, the AI blow nothing else. Any object with `this setVariable ["sai_main_noBreach", true]` is never blown.
+
+## Auto smart AI (groups nobody set up)
+
+On by default. Any AI group (not civilians, not in vehicles, not led by a player) goes smart by itself when:
+
+- its nearest known enemy is within 120 m and inside a structure (it hunts him), or
+- it's stuck for 20 s on its way somewhere (it finishes the trip as a smart group, breaching if it has to).
+
+When the job's done it goes back to normal AI and keeps its waypoints. Groups whose pathing is switched off (garrison scripts) are left alone, at most 6 groups are automatic at once (setting), and `group setVariable ["sai_main_noAuto", true]` keeps a group out of it. Giving an automatic group a Zeus order makes it a normal smart group.
+
 ## Baking networks in the editor
 
 For your own structures and compositions you can bake the network in Eden so nothing is scanned during the mission:
@@ -96,7 +114,7 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 ## Settings
 
-Everything is in **Addon Options > Smart AI**: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **normal AI outside**, pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
+Everything is in **Addon Options > Smart AI**: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **normal AI outside**, **auto smart AI** (and how many at once), **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
 
 ## Scripting
 

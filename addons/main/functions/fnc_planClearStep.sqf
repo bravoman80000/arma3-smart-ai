@@ -22,7 +22,8 @@ _state set ["planFail", ""];
     private _route = [];
     private _fail = "";
     if (count _area == 0) then {
-        _fail = "area was removed";
+        // The network was rescanned (something changed): list the spots again.
+        _state set ["needSetup", true];
     } else {
         private _pending = _state get "pending";
         private _s = [_area, _from] call FUNC(nearestNode);

@@ -13,7 +13,7 @@ params ["_unit", "_state", "_maxRays"];
 private _pending = _state get "pending";
 if (count _pending == 0) exitWith {};
 private _area = GVAR(areas) getOrDefault [_state getOrDefault ["clearArea", -1], createHashMap];
-if (count _area == 0) exitWith {_state set ["pending", createHashMap]};
+if (count _area == 0) exitWith {};
 
 private _pos = _area get "pos";
 private _eye = eyePos _unit;

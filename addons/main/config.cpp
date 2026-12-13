@@ -3,7 +3,7 @@
 class CfgPatches {
     class ADDON {
         name = "Smart AI - Main";
-        units[] = {QGVAR(navData)};
+        units[] = {QGVAR(navData), QGVAR(breachable)};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {"cba_main", "cba_xeh", "cba_settings", "A3_Modules_F", "3DEN"};
@@ -76,6 +76,20 @@ class CfgVehicles {
         class ModuleDescription: ModuleDescription {
             description = "Smart AI walk network baked into the mission. Place it in the middle of a structure or composition, set the radius, then use Tools > Bake Smart AI walk networks. Bake again after changing the structure.";
         };
+    };
+    // Sync props to it: smart AI may blow them when there's no other way through.
+    class GVAR(breachable): Module_F {
+        scope = 2;
+        scopeCurator = 0;
+        displayName = "Breachable";
+        category = QGVAR(category);
+        icon = "\a3\ui_f\data\igui\cfg\simpletasks\types\destroy_ca.paa";
+        function = QFUNC(breachModule);
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
     };
 };
 

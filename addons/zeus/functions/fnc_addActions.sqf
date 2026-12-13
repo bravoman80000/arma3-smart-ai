@@ -90,4 +90,18 @@ private _fnc_add = {
 [QGVAR(forget), "Forget walk network here", {
     [QEGVAR(main,forget), [[_position] call FUNC(clickPos)]] call CBA_fnc_serverEvent;
 }, {true}, []] call _fnc_add;
+// Props the AI may blow when there's no other way through
+private _fnc_props = {
+    private _list = _objects select {!(_x isKindOf "AllVehicles")};
+    if (_list isEqualTo [] && {!isNull _hoveredEntity} && {_hoveredEntity isEqualType objNull} && {!(_hoveredEntity isKindOf "AllVehicles")}) then {
+        _list = [_hoveredEntity];
+    };
+    _list
+};
+[QGVAR(markBreach), "Mark breachable", {
+    [QEGVAR(main,markBreach), [call _args, true]] call CBA_fnc_serverEvent;
+}, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
+[QGVAR(unmarkBreach), "Unmark breachable", {
+    [QEGVAR(main,markBreach), [call _args, false]] call CBA_fnc_serverEvent;
+}, {(call _args) findIf {_x getVariable [QEGVAR(main,breachable), false]} != -1}, _fnc_props] call _fnc_add;
 [QGVAR(showNet), "Show / hide walk network", {call FUNC(toggleNetwork)}, {true}, []] call _fnc_add;
