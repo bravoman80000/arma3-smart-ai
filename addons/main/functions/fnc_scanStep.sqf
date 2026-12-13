@@ -50,6 +50,21 @@ private _fnc_link = {
 
 while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
     switch (_phase) do {
+        // Door props are hidden while floors and links are found, so a closed door
+        // doesn't hide the floor under it or block the way; links through them are
+        // marked as door links afterwards.
+        case "DOORS": {
+            private _doors = [];
+            {
+                if (!isObjectHidden _x && {[_x] call FUNC(isDoorObject)}) then {
+                    _x hideObject true;
+                    _doors pushBack _x;
+                };
+            } forEach (nearestObjects [ASLToAGL _center, [], (_area get "radius") + 5, true]);
+            _area set ["doors", _doors];
+            _phase = "FLOORS";
+            _i = 0;
+        };
         case "FLOORS": {
             private _columns = _area get "columns";
             if (_i >= count _columns) exitWith {_phase = "NUDGE"; _i = 0};
@@ -124,7 +139,11 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         };
 
         case "LINKS": {
-            if (_i >= count _pos) exitWith {_phase = "SEEDS"; _i = 0};
+            if (_i >= count _pos) exitWith {
+                {_x hideObject false} forEach (_area getOrDefault ["doors", []]);
+                _phase = ["DOORLINKS", "SEEDS"] select ((_area getOrDefault ["doors", []]) isEqualTo []);
+                _i = 0;
+            };
             if (_i in _dead) exitWith {_i = _i + 1};
             private _a = _pos select _i;
             (_col select _i) params ["_ix", "_iy"];
@@ -198,6 +217,46 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             _i = _i + 1;
         };
+        // Walk links that pass through a (now shown again) door prop become door links.
+        case "DOORLINKS": {
+            if (_i >= count _pos) exitWith {_phase = "SEEDS"; _i = 0};
+            if (_i in _dead) exitWith {_i = _i + 1};
+            private _a = _pos select _i;
+            private _near = (_area get "doors") select {(_x distance2D _a) < 10};
+            if (_near isNotEqualTo []) then {
+                {
+                    _x params ["_j", "_cost", "_type"];
+                    if (_type == EDGE_WALK) then {
+                        private _b = _pos select _j;
+                        {
+                            private _hit = (lineIntersectsSurfaces [_a vectorAdd [0, 0, 1], _b vectorAdd [0, 0, 1], objNull, objNull, true, 1, "GEOM", "NONE"])
+                                + (lineIntersectsSurfaces [_a vectorAdd [0, 0, 0.5], _b vectorAdd [0, 0, 0.5], objNull, objNull, true, 1, "GEOM", "NONE"]);
+                            private _door = _x;
+                            if (_hit findIf {(_x select 2) == _door || {(_x select 3) == _door}} != -1) exitWith {
+                                _x set [2, EDGE_DOOR];
+                            };
+                        } forEach _near;
+                    };
+                } forEach (_edges select _i);
+                // Fill in which door, and its cost
+                {
+                    if ((_x select 2) == EDGE_DOOR && {(_x select 3) isEqualTo []}) then {
+                        private _b = _pos select (_x select 0);
+                        private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
+                        private _door = objNull;
+                        private _bd = 1e9;
+                        {
+                            private _d = (getPosASL _x) distance2D _mid;
+                            if (_d < _bd) then {_bd = _d; _door = _x};
+                        } forEach _near;
+                        _x set [3, [_door, 1]];
+                        _x set [1, (_x select 1) + 1.5];
+                    };
+                } forEach (_edges select _i);
+            };
+            _i = _i + 1;
+        };
+
         // Keep only what can be reached from the ground, from where people are, or from the
         // scan centre: rooftops and the outsides of walls nobody can get to are dropped.
         case "SEEDS": {
@@ -414,7 +473,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             _area set ["edges", _cEdges];
             _area set ["cells", _area get "mCells"];
             _area set ["dead", createHashMap];
-            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells"];
+            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells", "doors"];
             _pos = _cPos;
             _edges = _cEdges;
             _phase = "INFO";

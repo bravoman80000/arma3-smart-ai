@@ -19,6 +19,7 @@ PREP(followTick);
 PREP(forgetAt);
 PREP(groupTick);
 PREP(huntTarget);
+PREP(isDoorObject);
 PREP(joinBaked);
 PREP(loadBaked);
 PREP(makeSmart);

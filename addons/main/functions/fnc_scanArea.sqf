@@ -51,7 +51,7 @@ private _area = createHashMapFromArray [
     ["info", []],       // per spot: [on terrain, open floor, under a roof]
     ["blocked", createHashMap], // [from, to] -> true, found while moving (locked doors...)
     ["dead", createHashMap],    // dense only: points dropped as unwalkable (wall tops, thin ledges)
-    ["phase", "FLOORS"],
+    ["phase", "DOORS"],
     ["columns", _columns],
     ["i", 0],
     ["started", diag_tickTime]
