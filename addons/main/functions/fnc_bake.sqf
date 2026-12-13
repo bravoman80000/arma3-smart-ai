@@ -49,7 +49,7 @@ _pick spawn {
         private _note = diag_tickTime + 3;
         private _names = createHashMapFromArray [
             ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],
-            ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["PRUNE", "pruning"],
+            ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["ISLANDS", "finding closed-off rooms"], ["PRUNE", "pruning"],
             ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
         ];
         waitUntil {

@@ -332,7 +332,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         };
         case "FLOOD": {
             private _queue = _area get "queue";
-            if (_i >= count _queue) exitWith {_phase = "PRUNE"; _i = 0};
+            if (_i >= count _queue) exitWith {_phase = "ISLANDS"; _i = 0};
             private _reached = _area get "reached";
             {
                 private _to = _x select 0;
@@ -341,6 +341,40 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     _queue pushBack _to;
                 };
             } forEach (_edges select (_queue select _i));
+            _i = _i + 1;
+        };
+        case "ISLANDS": {
+            // Rooms nothing reached (behind doors the scan didn't recognise, floating
+            // compositions): keep any sizeable floor that has a roof over it, so a big
+            // structure isn't cut down to the room around the logic. Rooftops and wall
+            // tops (no roof) are still dropped.
+            private _reached = _area get "reached";
+            private _seen = _area getOrDefault ["seen", createHashMap];
+            _area set ["seen", _seen];
+            while {_i < count _pos && {(_i in _reached) || {_i in _dead} || {_i in _seen}}} do {_i = _i + 1};
+            if (_i >= count _pos) exitWith {_area deleteAt "seen"; _phase = "PRUNE"; _i = 0};
+            private _comp = [_i];
+            _seen set [_i, true];
+            private _k = 0;
+            while {_k < count _comp} do {
+                {
+                    private _to = _x select 0;
+                    if (!(_to in _seen) && {!(_to in _dead)}) then {_seen set [_to, true]; _comp pushBack _to};
+                } forEach (_edges select (_comp select _k));
+                _k = _k + 1;
+            };
+            if (count _comp >= 40) then {
+                private _step = ((count _comp) / 6) max 1;
+                private _roofed = 0;
+                for "_m" from 0 to 5 do {
+                    private _p = _pos select (_comp select (floor (_m * _step) min (count _comp - 1)));
+                    if ((lineIntersectsSurfaces [_p vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 40], objNull, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo []) then {_roofed = _roofed + 1};
+                };
+                if (_roofed >= 4) then {
+                    {_reached set [_x, true]} forEach _comp;
+                    _area set ["islands", (_area getOrDefault ["islands", 0]) + 1];
+                };
+            };
             _i = _i + 1;
         };
         case "PRUNE": {
@@ -531,7 +565,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", "];
+    diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     if !(_area get "eden") then {
         // Overlapping networks (baked or scanned) become one, linked across the seams.
