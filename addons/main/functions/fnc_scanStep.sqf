@@ -409,6 +409,14 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
     };
 };
 
+// Time spent per stage, reported when done (to see where a slow scan goes)
+private _was = _area get "phase";
+if (_phase != _was) then {
+    private _times = _area getOrDefault ["times", []];
+    _times pushBack [_was, diag_tickTime - (_area getOrDefault ["phaseT", _area get "started"])];
+    _area set ["times", _times];
+    _area set ["phaseT", diag_tickTime];
+};
 _area set ["i", _i];
 _area set ["phase", _phase];
 
@@ -421,5 +429,12 @@ if (_phase == "DONE") then {
     _area set ["links", _links];
     [format ["Area scanned: %1 floor points became %2 spots, %3 links, %4 s",
         _area get "fine", count _pos, _links, (diag_tickTime - (_area get "started")) toFixed 1]] call FUNC(feedback);
+    private _times = _area getOrDefault ["times", []];
+    private _sum = createHashMap;
+    {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
+    private _parts = [];
+    {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
+    diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", "];
+    if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     if !(_area get "eden") then {[_area] call FUNC(sendNetwork)};
 };
