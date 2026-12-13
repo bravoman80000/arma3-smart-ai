@@ -4,7 +4,7 @@ Scripted close-quarters AI for Arma 3, controlled from Zeus. Smart AI don't use 
 
 It's built for tunnels, bunkers and buildings with poor or missing AI paths, and for **a handful of smart groups per area**. Scanning and pathfinding cost host CPU.
 
-**Server and Zeus only.** Players don't need it. Load it on the host or dedicated server and on the Zeus's PC. Needs **CBA**. The Zeus controls need **Zeus Enhanced (ZEN)**.
+**Server and Zeus only.** Players don't need it. Load it on the host or dedicated server and on the Zeus's PC. Needs **CBA**. The Zeus controls need **Zeus Enhanced (ZEN)**. Optional: **Advanced Vault System** on the server for proper climbing animations.
 
 ## Install
 
@@ -38,30 +38,35 @@ Modules under **Smart AI**: Make Smart, Scan Area, Show / Hide Walk Network.
 
 A label over each smart group's leader shows what it's doing ("Scanning area", "Moving", "Clearing 60%", "Engaging"...). Messages such as "area clear" or "no route" go to Zeus chat.
 
-## Skeletons (OPTRE and other non-human units)
-
-The scripted walk and vault use the normal human animations. Each unit's skeleton is read from config (`moves`). Units on any other skeleton, such as OPTRE Spartans and Elites, IMS or creatures, are handled like this:
-
-- they move with the engine's own straight-line walking instead of scripted animations,
-- **their group never climbs, drops or vaults** and paths around instead.
-
-A skeleton can be taught its own animations later (see `addons/main/functions/fnc_skeleton.sqf`):
-
-```sqf
-sai_main_skeletons set ["CfgMovesSpartan", createHashMapFromArray [
-    ["WALK", "anim"], ["RUN", "anim"], ["STOP", "anim"], ["VAULT", "anim"], ["climb", true]
-]];
-```
-
 ## Climbing and Advanced Vault System
 
-Climbs, drops and vaults use the vanilla vault animation and carry the unit along an arc to the landing spot. Another mod can take the move over (for example, to play Advanced Vault System's climb animations) by setting a handler:
+With **Advanced Vault System** (Webknight) loaded **on the server**, smart AI climb and vault with its animations. Smart AI faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, Smart AI does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
+
+Without AVS, climbs, drops and vaults play the vanilla vault animation and carry the unit along an arc to the landing spot.
+
+Another mod can take the move over instead by setting a handler:
 
 ```sqf
 sai_main_climbHandler = {
     params ["_unit", "_fromASL", "_toASL", "_type"]; // type 2 climb, 3 drop, 4 vault
     // start your own climb, return its duration in seconds, or -1 to let Smart AI do it
 };
+```
+
+## Skeletons (OPTRE and other non-human units)
+
+The scripted walk uses the normal human animations. Each unit's skeleton is read from config (`moves`):
+
+- **Human:** scripted walk. Climbs use AVS if it's loaded, otherwise Smart AI's own.
+- **OPTRE Spartans (`CfgMovesMaleSevenFoot`) and Space Marines:** the game's own straight-line walking. They climb and vault with AVS when AVS **and its matching expansion** (Spartans Expansion / Space Marine Expansion) are loaded on the server. Without the expansion, their group paths around climbs instead.
+- **Anything else** (Elites, IMS, creatures...): the game's own walking, and the group never climbs, drops or vaults. It paths around instead.
+
+A skeleton can be taught its own walk animations later (see `addons/main/functions/fnc_skeleton.sqf`):
+
+```sqf
+sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
+    ["WALK", "anim"], ["RUN", "anim"], ["STOP", "anim"], ["VAULT", "anim"], ["climb", true]
+]];
 ```
 
 ## Settings

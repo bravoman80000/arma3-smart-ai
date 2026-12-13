@@ -1,10 +1,14 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * Climb up, drop down or vault, one frame at a time. The unit plays a vault
- * animation and is carried along an arc from the start to the landing spot.
+ * Climb up, drop down or vault, one frame at a time.
  *
- * Another mod can take the move over by setting sai_main_climbHandler:
+ * Climbs and vaults use Advanced Vault System when it's loaded and has animations for
+ * the unit's skeleton: the unit is faced at the obstacle and AVS does the move. If AVS
+ * doesn't get him to the landing spot, or for drops, Smart AI plays the vanilla vault
+ * and carries him along an arc instead.
+ *
+ * Another mod can also take the move over with sai_main_climbHandler:
  *   sai_main_climbHandler = {
  *       params ["_unit", "_fromASL", "_toASL", "_type"]; // type 2 climb, 3 drop, 4 vault
  *       // start your climb, return its duration in seconds, or -1 to let Smart AI do it
@@ -21,66 +25,104 @@
  */
 params ["_unit", "_u", "_to", "_type"];
 
+#define KIND_OWN 0
+#define KIND_HANDLER 1
+#define KIND_AVS 2
+
 private _now = CBA_missionTime;
 private _act = _u getOrDefault ["act", []];
 
 if (_act isEqualTo []) then {
     private _from = getPosASL _unit;
     private _dur = [0, 0, 1.3, 0.7, 1.0] select _type;
-    private _external = -1;
-    if (!isNil QGVAR(climbHandler)) then {
-        _external = [_unit, _from, _to, _type] call GVAR(climbHandler);
-        if !(_external isEqualType 0) then {_external = -1};
-    };
+    private _kind = KIND_OWN;
+
     if ((_u get "mode") == "MOVE" && {_u getOrDefault ["direct", false]}) then {_unit disableAI "PATH"};
     _unit disableAI "ANIM";
-    if (_external < 0) then {
-        [_unit, [_unit, "VAULT"] call FUNC(moveAnim)] remoteExec ["switchMove", 0];
-    } else {
-        _dur = _external;
-    };
     _unit setDir (_from getDir _to);
-    _act = [_from, _to, _type, _now, _dur, _external >= 0];
+
+    private _avs = "";
+    if (_type in [EDGE_CLIMB, EDGE_VAULT] && {!(_u getOrDefault ["avsFailed", false])}) then {
+        _avs = [_unit] call FUNC(avsFunction);
+    };
+    if (_avs != "") then {
+        _kind = KIND_AVS;
+        _dur = 6; // longest wait; finishes as soon as AVS's animation ends
+        _unit call (missionNamespace getVariable _avs);
+    } else {
+        if (!isNil QGVAR(climbHandler)) then {
+            private _external = [_unit, _from, _to, _type] call GVAR(climbHandler);
+            if (_external isEqualType 0 && {_external >= 0}) then {
+                _kind = KIND_HANDLER;
+                _dur = _external;
+            };
+        };
+    };
+    if (_kind == KIND_OWN) then {
+        private _anim = [_unit, "VAULT"] call FUNC(moveAnim);
+        if (_anim != "") then {[_unit, _anim] remoteExec ["switchMove", 0]};
+    };
+    _act = [_from, _to, _type, _now, _dur, _kind];
     _u set ["act", _act];
     _u set ["mode", "ACT"];
 };
 
-_act params ["_from", "_to", "_type", "_t0", "_dur", "_external"];
-private _t = ((_now - _t0) / (_dur max 0.1)) min 1;
+_act params ["_from", "_to", "_type", "_t0", "_dur", "_kind"];
+private _elapsed = _now - _t0;
+private _t = (_elapsed / (_dur max 0.1)) min 1;
 
-if (!_external) then {
-    private _dz = (_to select 2) - (_from select 2);
-    private _h = _t;
-    private _z = 0;
-    switch (_type) do {
-        case EDGE_CLIMB: {
-            // Rise first, then move over the edge.
-            _h = (_t * 1.7 - 0.7) max 0 min 1;
-            _z = (_from select 2) + _dz * ((_t * 1.6) min 1);
+switch (_kind) do {
+    case KIND_OWN: {
+        private _dz = (_to select 2) - (_from select 2);
+        private _h = _t;
+        private _z = 0;
+        switch (_type) do {
+            case EDGE_CLIMB: {
+                // Rise first, then move over the edge.
+                _h = (_t * 1.7 - 0.7) max 0 min 1;
+                _z = (_from select 2) + _dz * ((_t * 1.6) min 1);
+            };
+            case EDGE_DROP: {
+                _h = (_t * 2) min 1;
+                _z = (_from select 2) + _dz * _t * _t;
+            };
+            default {
+                _z = (_from select 2) + _dz * _t + 0.7 * sin (_t * 180);
+            };
         };
-        case EDGE_DROP: {
-            _h = (_t * 2) min 1;
-            _z = (_from select 2) + _dz * _t * _t;
-        };
-        default {
-            _z = (_from select 2) + _dz * _t + 0.7 * sin (_t * 180);
-        };
+        _unit setPosASL [
+            (_from select 0) + ((_to select 0) - (_from select 0)) * _h,
+            (_from select 1) + ((_to select 1) - (_from select 1)) * _h,
+            _z
+        ];
+        _unit setVelocity [0, 0, 0];
     };
-    _unit setPosASL [
-        (_from select 0) + ((_to select 0) - (_from select 0)) * _h,
-        (_from select 1) + ((_to select 1) - (_from select 1)) * _h,
-        _z
-    ];
-    _unit setVelocity [0, 0, 0];
+    case KIND_AVS: {
+        // Done once AVS's animation has ended (its animations start with these names).
+        private _state = animationState _unit;
+        private _inAvs = _state find "mainweapon_" == 0 || {_state find "pistol_" == 0} || {_state find "unarmed_" == 0};
+        if (_elapsed > 0.4 && {!_inAvs}) then {_t = 1};
+    };
 };
 
 if (_t < 1) exitWith {false};
 
-if (!_external || {(getPosASL _unit) distance _to > 1.5}) then {_unit setPosASL _to};
+private _pos = getPosASL _unit;
+private _landed = (_pos distance2D _to) < 1 && {abs ((_pos select 2) - (_to select 2)) < 0.8};
+
+if (_kind == KIND_AVS && {!_landed}) exitWith {
+    // AVS refused or went elsewhere: do it the Smart AI way from here.
+    _u set ["act", []];
+    _u set ["avsFailed", true];
+    false
+};
+
+if (!_landed) then {_unit setPosASL _to};
 _u set ["act", []];
+_u set ["avsFailed", false];
 _u set ["mode", "STAND"];
 _u set ["anim", ""];
 _unit enableAI "ANIM";
 private _stop = [_unit, "STOP"] call FUNC(moveAnim);
-if (_stop != "") then {[_unit, _stop] remoteExec ["switchMove", 0]};
+if (_stop != "" && {_kind != KIND_AVS}) then {[_unit, _stop] remoteExec ["switchMove", 0]};
 true

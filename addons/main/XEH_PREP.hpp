@@ -1,5 +1,7 @@
 PREP(act);
+PREP(avsFunction);
 PREP(buildRoute);
+PREP(canClimb);
 PREP(doorFromHits);
 PREP(engageTick);
 PREP(feedback);

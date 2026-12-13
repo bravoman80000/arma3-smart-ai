@@ -32,7 +32,7 @@ if (_state get "leader" != _leader) then {
     _state set ["trailId", (_state get "trailId") + 1];
     _state set ["trail", [[getPosASL _leader, EDGE_WALK, [], -1, -1]]];
     private _skip = [];
-    if (_units findIf {!(([_x] call FUNC(skeleton)) getOrDefault ["climb", false])} != -1) then {
+    if (_units findIf {!([_x] call FUNC(canClimb))} != -1) then {
         _skip = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT];
     };
     _state set ["skip", _skip];

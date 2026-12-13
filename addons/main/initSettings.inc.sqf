@@ -69,6 +69,12 @@ private _category = [SETTINGS_CATEGORY, "Area scan"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(useAVS), "CHECKBOX",
+    ["Use Advanced Vault System", "If Advanced Vault System is loaded (on the server), smart AI climb and vault with its animations. Its Spartans Expansion lets OPTRE Spartans climb too."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(scanBudget), "SLIDER",
     ["Scan time per frame (ms)", "Host time spent scanning each frame. Higher scans faster but costs more frame rate while it runs."],
     _category, [1, 20, 6, 0], 1
