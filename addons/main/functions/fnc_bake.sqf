@@ -26,8 +26,8 @@ GVAR(baking) = true;
         private _up = ((_logic get3DENAttribute QGVAR(up)) select 0) max 2;
         private _down = ((_logic get3DENAttribute QGVAR(down)) select 0) max 2;
         private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
-        // Nobody is playing in the editor: use most of each frame.
-        _area set ["budget", 40];
+        // Fast: most of each frame (the editor slows down). Background: keep editing while it bakes.
+        _area set ["budget", [GVAR(scanBudget), 40] select (GVAR(bakeSpeed) == "FAST")];
         private _note = diag_tickTime + 3;
         private _names = createHashMapFromArray [
             ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],

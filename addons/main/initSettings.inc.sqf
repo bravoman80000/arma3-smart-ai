@@ -80,6 +80,12 @@ private _category = [SETTINGS_CATEGORY, "Area scan"];
     _category, [1, 20, 6, 0], 1
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(bakeSpeed), "LIST",
+    ["Editor bake speed", "Fast bakes several times quicker but the editor stutters while it runs. Background keeps the editor smooth so you can keep working elsewhere."],
+    _category, [["FAST", "BACKGROUND"], ["Fast", "Background (smooth)"], 0], 0
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
