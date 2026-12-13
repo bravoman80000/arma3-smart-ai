@@ -13,7 +13,7 @@
 params ["_logic", "_text"];
 
 private _data = parseSimpleArray _text;
-if (count _data < 6 || {(_data select 0) != 1}) exitWith {[]};
+if (count _data < 6 || {!((_data select 0) in [1, 2])}) exitWith {[]};
 _data params ["", "", "_spots", "_edges"];
 private _origin = getPosASL _logic;
 private _dir = getDir _logic;

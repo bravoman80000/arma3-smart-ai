@@ -14,13 +14,18 @@ params ["_logic"];
 private _text = _logic getVariable [QGVAR(navData), ""];
 if (_text == "") exitWith {createHashMap};
 private _data = parseSimpleArray _text;
-if (count _data < 6 || {(_data select 0) != 1}) exitWith {
+if (count _data < 6 || {!((_data select 0) in [1, 2])}) exitWith {
     diag_log format ["[Smart AI] Walk Network %1: baked data unreadable (%2 characters)", _logic, count _text];
     createHashMap
 };
 _data params ["", "_radius", "_spots", "_edges", "_cellList", "_info"];
 
 private _origin = getPosASL _logic;
+if (count _data >= 7) then {
+    // Height above the terrain where it was baked (the logic itself may have been put on the ground)
+    _origin set [2, getTerrainHeightASL _origin + (_data select 6)];
+};
+diag_log format ["[Smart AI] Walk Network at %1 (height above terrain %2, baked at %3)", _origin, ((getPosATL _logic) select 2) toFixed 1, _data param [6, "unknown"]];
 private _dir = getDir _logic;
 private _c = cos _dir;
 private _s = sin _dir;

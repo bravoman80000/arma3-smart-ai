@@ -47,4 +47,7 @@ private _cells = [];
 } forEach (_area get "cells");
 private _info = (_area get "info") apply {_x apply {[0, 1] select _x}};
 
-str [1, _area get "radius", _spots, _edges, _cells, _info]
+// Also the origin's height above the terrain: at mission start a logic placed up in a
+// structure may be put down on the ground, so its own height can't be trusted.
+private _atl = (_origin select 2) - getTerrainHeightASL _origin;
+str [2, _area get "radius", _spots, _edges, _cells, _info, round (_atl * 100) / 100]
