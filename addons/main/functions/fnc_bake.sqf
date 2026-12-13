@@ -4,6 +4,7 @@
  * Editor: Tools > Bake Smart AI walk networks. Scans around every "Walk Network" logic
  * in the mission and stores the light network in the logic, relative to the logic, so
  * it moves and turns with a composition it is part of. Runs in the background.
+ * Several logics can cover one big structure: overlapping ones are joined at mission start.
  */
 if (!is3DEN) exitWith {};
 if (!isNil QGVAR(baking)) exitWith {["Already baking, please wait"] call FUNC(feedback)};
@@ -22,13 +23,25 @@ GVAR(baking) = true;
         private _origin = getPosASL _logic;
         private _dir = getDir _logic;
         [format ["Baking %1 of %2 (%3 m)...", _forEachIndex + 1, count _logics, round _radius]] call FUNC(feedback);
-        private _area = [_origin, _radius, true] call FUNC(scanArea);
+        private _up = ((_logic get3DENAttribute QGVAR(up)) select 0) max 2;
+        private _down = ((_logic get3DENAttribute QGVAR(down)) select 0) max 2;
+        private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
         waitUntil {
             [[_area], -1] call FUNC(scanStep);
             _area get "ready"
         };
         private _data = [_area, _origin, _dir] call FUNC(serializeArea);
         _logic set3DENAttribute [QGVAR(navData), _data];
+        // Show what was baked
+        private _lines = [];
+        {
+            private _i = _forEachIndex;
+            {
+                _x params ["_j", "", "_type"];
+                if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP]}) then {_lines append [_i, _j, _type]};
+            } forEach _x;
+        } forEach (_area get "edges");
+        _logic setVariable [QGVAR(preview), [_area get "pos", _lines]];
         _total = _total + count (_area get "pos");
     } forEach _logics;
     GVAR(baking) = nil;

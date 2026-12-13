@@ -4,11 +4,16 @@ if (!isServer) exitWith {};
 
 // Walk networks baked in the editor (Walk Network logics, also inside compositions)
 [{
-    private _n = 0;
+    private _loaded = [];
     {
-        if (count ([_x] call FUNC(loadBaked)) > 0) then {_n = _n + 1};
+        private _area = [_x] call FUNC(loadBaked);
+        if (count _area > 0) then {_loaded pushBack _area};
     } forEach (allMissionObjects QGVAR(navData));
-    if (_n > 0) then {diag_log format ["[Smart AI] Loaded %1 baked walk network(s)", _n]};
+    if (_loaded isNotEqualTo []) then {
+        diag_log format ["[Smart AI] Loaded %1 baked walk network(s)", count _loaded];
+        // Overlapping ones (one big structure) become one network.
+        _loaded spawn FUNC(joinBaked);
+    };
 }, [], 1] call CBA_fnc_waitAndExecute;
 
 [QGVAR(order), LINKFUNC(order)] call CBA_fnc_addEventHandler;

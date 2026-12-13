@@ -18,4 +18,9 @@ GVAR(skeletons) = createHashMapFromArray [
     ["CfgMovesMaleSdr", createHashMapFromArray [["climb", true]]]
 ];
 
+// Editor preview of Walk Network logics (the handler does nothing outside the editor)
+if (is3DEN && {isNil QGVAR(edenDraw)}) then {
+    GVAR(edenDraw) = addMissionEventHandler ["Draw3D", {call FUNC(drawEden)}];
+};
+
 ADDON = true;

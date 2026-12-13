@@ -56,8 +56,8 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             (_columns select _i) params ["_ix", "_iy"];
             private _x = _cx + _ix * _s;
             private _y = _cy + _iy * _s;
-            private _top = (_cz + GVAR(scanUp)) max (getTerrainHeightASL [_x, _y] + 2);
-            private _bottom = _cz - GVAR(scanDown);
+            private _top = (_cz + (_area getOrDefault ["up", GVAR(scanUp)])) max (getTerrainHeightASL [_x, _y] + 2);
+            private _bottom = _cz - (_area getOrDefault ["down", GVAR(scanDown)]);
 
             // Collect every surface top to bottom. Continue below the terrain for tunnels.
             private _hits = [];

@@ -19,7 +19,9 @@ private _bestR = 1e9;
     private _c = _area get "center";
     private _r = (_area get "radius") - 1;
     if (_area getOrDefault ["baked", false]) then {_r = _r - 1000};
-    if (_r < _bestR && {_points findIf {_x distance2D _c > (_area get "radius") - 1} == -1}) then {
+    // Joined baked networks are made of several circles: every point must be in one of them.
+    private _parts = _area getOrDefault ["parts", [[_c, _area get "radius"]]];
+    if (_r < _bestR && {_points findIf {private _p = _x; _parts findIf {_p distance2D (_x select 0) <= (_x select 1) - 1} == -1} == -1}) then {
         _best = _area;
         _bestR = _r;
     };

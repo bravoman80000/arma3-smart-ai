@@ -74,12 +74,13 @@ When the job's done it goes back to normal AI and keeps its waypoints. Groups wh
 For your own structures and compositions you can bake the network in Eden so nothing is scanned during the mission:
 
 1. Place **Systems > Modules > Smart AI > Walk Network (baked)** in the middle of the structure. Put it inside the composition if you save one.
-2. Set its **Radius** to cover the whole structure.
-3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is scanned and the result is stored in the logic itself, relative to it. Save the mission or composition.
+2. Open its attributes and set the **Radius** (up to 150 m), the **Height above** and the **Depth below** so they cover the whole structure. In Eden a ring shows the area: a bright ring at the logic's height, and dim rings at the top and bottom of what gets scanned. Yellow means not baked yet, green means baked.
+3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is baked; you don't need to select them. A note at the top shows progress. Afterwards the baked network is drawn near the camera (green walk, yellow door, cyan climb, blue drop, pink vault) so you can check it.
+4. Save the mission (or the composition, logics included).
+
+**Big structures: use several logics.** Place a Walk Network logic on each part with circles that overlap a bit (40 to 60 m each bakes quickly). At mission start, overlapping baked networks are joined into one, and spots on either side of the seams are linked wherever a man can walk across.
 
 The network moves and turns with the logic, so a baked composition placed anywhere in Eden brings its network along. Bake again after changing the structure. A baked network is used before any scan.
-
-A label over each smart group's leader shows what it's doing ("Scanning area", "Moving", "Clearing 60%", "Engaging"...). Messages such as "area clear" or "no route" go to Zeus chat.
 
 ## Climbing and Advanced Vault System
 

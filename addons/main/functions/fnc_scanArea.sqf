@@ -9,13 +9,15 @@
  * 0: Centre ASL <ARRAY>
  * 1: Radius (m) <NUMBER> (default: setting)
  * 2: Baking in the editor: no frame handler, the caller steps the scan <BOOL> (default: false)
+ * 3: Height above the centre to scan (m) <NUMBER> (default: setting)
+ * 4: Depth below the centre to scan (m) <NUMBER> (default: setting)
  *
  * Return Value:
  * Area <HASHMAP>
  */
-params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false]];
+params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false], ["_up", GVAR(scanUp)], ["_down", GVAR(scanDown)]];
 
-_radius = _radius min GVAR(maxRadius) max 5;
+_radius = _radius min ([GVAR(maxRadius), 150] select _eden) max 5;
 private _spacing = GVAR(spacing);
 private _n = ceil (_radius / _spacing);
 private _columns = [];
@@ -35,6 +37,8 @@ private _area = createHashMapFromArray [
     ["spacing", _spacing],
     ["ready", false],
     ["eden", _eden],
+    ["up", _up],
+    ["down", _down],
     // While scanning these hold the dense sample points; when done they are replaced by
     // the light network: one spot per open patch of floor ("room spot"), linked through
     // doorways, gaps, climbs, drops and vaults.

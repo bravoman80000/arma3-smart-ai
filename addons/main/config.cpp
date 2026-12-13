@@ -58,9 +58,25 @@ class CfgVehicles {
             class GVAR(radius): Edit {
                 property = QGVAR(radius);
                 displayName = "Radius (m)";
-                tooltip = "Area around the logic to bake. Cover the whole structure.";
+                tooltip = "Area around the logic to bake, up to 150 m. For a big structure, place several Walk Network logics with overlapping circles: they are joined into one network.";
                 typeName = "NUMBER";
                 defaultValue = "30";
+                expression = "_this setVariable ['%s', _value];";
+            };
+            class GVAR(up): Edit {
+                property = QGVAR(up);
+                displayName = "Height above (m)";
+                tooltip = "How far above the logic to look for floors. Cover the top of the structure.";
+                typeName = "NUMBER";
+                defaultValue = "25";
+                expression = "_this setVariable ['%s', _value];";
+            };
+            class GVAR(down): Edit {
+                property = QGVAR(down);
+                displayName = "Depth below (m)";
+                tooltip = "How far below the logic to look for floors (and the ground). Cover the bottom of the structure.";
+                typeName = "NUMBER";
+                defaultValue = "15";
                 expression = "_this setVariable ['%s', _value];";
             };
             class GVAR(navData): Edit {
@@ -106,6 +122,17 @@ class Display3DEN {
                     action = QUOTE(with missionNamespace do {call FUNC(bake)});
                 };
             };
+        };
+    };
+};
+
+// Make sure the editor preview is on whenever a mission is opened in Eden
+class Cfg3DEN {
+    class EventHandlers {
+        class ADDON {
+            init = QUOTE(with missionNamespace do {if (isNil QQGVAR(edenDraw) && {!isNil QQFUNC(drawEden)}) then {GVAR(edenDraw) = addMissionEventHandler [ARR_2('Draw3D',{call FUNC(drawEden)})]}});
+            onMissionLoad = QUOTE(with missionNamespace do {if (isNil QQGVAR(edenDraw) && {!isNil QQFUNC(drawEden)}) then {GVAR(edenDraw) = addMissionEventHandler [ARR_2('Draw3D',{call FUNC(drawEden)})]}});
+            onMissionNew = QUOTE(with missionNamespace do {if (isNil QQGVAR(edenDraw) && {!isNil QQFUNC(drawEden)}) then {GVAR(edenDraw) = addMissionEventHandler [ARR_2('Draw3D',{call FUNC(drawEden)})]}});
         };
     };
 };
