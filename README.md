@@ -49,7 +49,7 @@ Select AI units or groups, right-click a spot and open **Smart AI**. You can als
 - **Link from here to... (manual path).** Right-click one side of an opening the scan missed, such as an odd modded door or a hatch, then left-click the other side. The AI can then use it, and open whatever door is in the way.
 - **Show / hide walk network** draws the light network around your camera (one line per link between room spots). Green is walk, yellow is door, cyan is climb, blue is drop and pink is vault. Use it to see what the AI think is walkable.
 
-Modules under **Smart AI**: Make Smart, Scan Area, Show / Hide Walk Network.
+Modules under **Smart AI**: Make Smart, Make Smart (radius), Scan Area, Show / Hide Walk Network. The right-click menu also has **Make smart in radius...**: every AI group with a man inside the radius (optionally only one side) becomes smart.
 
 - **Mark breachable / Unmark breachable** on props (see Breaching below).
 

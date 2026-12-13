@@ -7,6 +7,7 @@ PREP(getGroups);
 PREP(radiusDialog);
 PREP(receiveNetwork);
 PREP(scanDialog);
+PREP(smartRadius);
 PREP(surfaceUnderCursor);
 PREP(toggleNetwork);
 PREP(withSpot);

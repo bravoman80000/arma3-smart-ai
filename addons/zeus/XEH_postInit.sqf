@@ -60,6 +60,11 @@ GVAR(onClick) = _fnc_onClick;
     [objNull, "Group is now smart"] call BIS_fnc_showCuratorFeedbackMessage;
 }, ICON] call zen_custom_modules_fnc_register;
 
+[CATEGORY, "Make Smart (radius)", {
+    params ["_position"];
+    [[_position, 0] call FUNC(clickPos)] call FUNC(smartRadius);
+}, ICON] call zen_custom_modules_fnc_register;
+
 [CATEGORY, "Scan Area", {
     params ["_position"];
     [[_position, 0] call FUNC(clickPos)] call FUNC(scanDialog);

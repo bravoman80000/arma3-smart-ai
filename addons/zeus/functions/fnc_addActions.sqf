@@ -41,6 +41,7 @@ private _fnc_add = {
     _all findIf {!(_x getVariable [QEGVAR(main,smart), false])} != -1
 }, ["SMART"]] call _fnc_add;
 
+[QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];
     [_groups, "MOVE", [_spot, "WALK"]] call EFUNC(main,sendOrder);
