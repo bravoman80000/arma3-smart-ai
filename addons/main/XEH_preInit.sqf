@@ -10,7 +10,8 @@ GVAR(nextAreaId) = 0;
 GVAR(groups) = [];             // smart groups run by this machine
 GVAR(pfh) = -1;
 GVAR(lastTick) = 0;
-GVAR(netClients) = [];         // Zeus clients watching the walk network
+GVAR(netClients) = [];
+GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop         // Zeus clients watching the walk network
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

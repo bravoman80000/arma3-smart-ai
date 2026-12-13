@@ -12,6 +12,31 @@
  */
 params ["_hits"];
 
+private _fnc_doorObject = {
+    params ["_o"];
+    private _cls = typeOf _o;
+    private _known = GVAR(doorClasses) getOrDefault [_cls, -1];
+    if (_known isEqualType true) exitWith {_known};
+    private _cfg = configOf _o;
+    private _anim = (configProperties [_cfg >> "AnimationSources", "isClass _x"]) findIf {
+        private _n = toLowerANSI configName _x;
+        _n find "door" >= 0 || {_n find "hatch" >= 0} || {_n find "gate" >= 0}
+    } != -1;
+    if (!_anim) then {
+        _anim = (animationNames _o) findIf {private _n = toLowerANSI _x; _n find "door" >= 0 || {_n find "hatch" >= 0}} != -1;
+    };
+    if (!_anim) then {
+        _anim = (configProperties [_cfg >> "UserActions", "isClass _x"]) findIf {
+            (toLowerANSI (getText (_x >> "displayName") + " " + configName _x)) find "open" >= 0
+        } != -1;
+    };
+    // Only standalone door props, not whole houses (their walls would count as doors).
+    private _small = ((boundingBoxReal _o) select 2) < 8;
+    private _res = _anim && {_small};
+    GVAR(doorClasses) set [_cls, _res];
+    _res
+};
+
 private _door = [];
 private _ok = _hits isNotEqualTo [];
 {
@@ -37,6 +62,9 @@ private _ok = _hits isNotEqualTo [];
             };
         } forEach _selections;
 
+        // Modded doors often have no "door" part names: a small object that has door
+        // animations or an "open" action is taken to be a door itself.
+        if (_num < 1 && {!isNull _bld} && {[_bld] call _fnc_doorObject}) then {_num = 1};
         if (isNull _bld || {_num < 1}) then {
             _ok = false;
         } else {

@@ -227,7 +227,31 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 if (_n >= 0) then {_seeds pushBackUnique _n};
             } forEach (allUnits select {alive _x && {_x distance2D _center < _radius}});
             private _c = [_center] call _fnc_near;
+            if (_c < 0) then {
+                // The centre is in mid-air: the floor below it (a floating composition
+                // isn't connected to the ground, so it needs a seed of its own).
+                private _bd = 1e9;
+                private _ix = round (((_center select 0) - _cx) / _s);
+                private _iy = round (((_center select 1) - _cy) / _s);
+                for "_dx" from -4 to 4 do {
+                    for "_dy" from -4 to 4 do {
+                        {
+                            private _dz = (_cz - ((_pos select _x) select 2));
+                            if (_dz > -1 && {_dz < 20} && {_dz < _bd} && {!(_x in _dead)}) then {_bd = _dz; _c = _x};
+                        } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
+                    };
+                };
+            };
             if (_c >= 0) then {_seeds pushBackUnique _c};
+            // In the editor, placed men count as people in the area too.
+            if (is3DEN) then {
+                {
+                    if (_x isKindOf "CAManBase" && {_x distance2D _center < _radius}) then {
+                        private _n = [getPosASL _x] call _fnc_near;
+                        if (_n >= 0) then {_seeds pushBackUnique _n};
+                    };
+                } forEach (all3DENEntities select 0);
+            };
             private _reached = createHashMap;
             {_reached set [_x, true]} forEach _seeds;
             _area set ["reached", _reached];

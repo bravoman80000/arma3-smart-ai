@@ -56,10 +56,12 @@ private _cfg = configOf _bld;
 if (!_opened) then {
     // Doors named without a number (single-door objects): open any door animation.
     {
-        if ((toLowerANSI configName _x) find "door" >= 0) then {_bld animateSource [configName _x, 1]; _opened = true};
+        private _a = toLowerANSI configName _x;
+        if (_a find "door" >= 0 || {_a find "hatch" >= 0} || {_a find "gate" >= 0}) then {_bld animateSource [configName _x, 1]; _opened = true};
     } forEach configProperties [_cfg >> "AnimationSources", "isClass _x"];
     {
-        if ((toLowerANSI _x) find "door" >= 0) then {_bld animate [_x, 1]; _opened = true};
+        private _a = toLowerANSI _x;
+        if (_a find "door" >= 0 || {_a find "hatch" >= 0}) then {_bld animate [_x, 1]; _opened = true};
     } forEach animationNames _bld;
 };
 

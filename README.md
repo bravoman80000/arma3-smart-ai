@@ -22,7 +22,7 @@ There's no special faction. **Any AI group can be made smart from Zeus**, and tu
 6. **Move (hybrid).** Open stretches, such as a big room, a yard or open ground, are walked by the game itself, which looks natural. In doorways, corridors, tunnels and anywhere narrow, Smart AI steers each step with a scripted walk. It stops at doors to open them and look through, pauses at sharp corners, and handles climbs, drops and vaults.
 7. **Normal AI outside.** A smart group holding out in the open is just normal Arma AI (and LAMBS, if loaded): it takes cover, moves and fights on its own. So is a group chasing an enemy who is also outside. Smart AI takes over again for your orders, when the enemy is inside a structure, or when the group goes inside.
 
-Doors: any door whose parts or animations are named "door" plus a number is found and opened by Smart AI. That covers vanilla, CUP, OPTRE and most mods. Doors named some other way can be linked by hand (below).
+Doors: any door whose parts or animations are named "door" plus a number is found and opened by Smart AI. That covers vanilla, CUP and most mods. Standalone door props (smaller than 8 m) that have a door, hatch or gate animation, or an "Open" action, count as doors too, which covers most modded sliding doors. Doors named some other way can be linked by hand (below).
 
 8. **Fight.** A few times a second each man checks for enemies. Anyone in plain sight within 25 m is noticed at once, even behind him. Known enemies further out are engaged in sight. He stops, fights, and carries on when the enemy is down or gone.
 
