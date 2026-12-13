@@ -33,10 +33,9 @@ private _fnc_resume = {
     _state set ["path", []];
     _state set ["wp", 0];
     if (_ok) then {
-        // Scanned networks there are redone; a baked one gets a link through the breach instead.
-        [_b get "hit"] call FUNC(forgetAt);
+        // The network there (baked or Zeus-scanned) gets a link through the breach.
         private _baked = [[_b get "spot"]] call FUNC(findArea);
-        if (_baked getOrDefault ["baked", false]) then {
+        if (count _baked > 0 && {_baked get "ready"}) then {
             private _spot = _b get "spot";
             private _hit = _b get "hit";
             private _beyond = _hit vectorAdd ((vectorNormalized ((_hit vectorDiff _spot) vectorMultiply 1)) vectorMultiply 1.5);

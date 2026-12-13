@@ -25,7 +25,7 @@ _state set ["planFail", ""];
     private _fail = "";
     private _pending = createHashMap;
     if (count _area == 0) then {
-        _fail = "too far for one scan";
+        _fail = ["no walk network here: scan it from Zeus (Smart AI > Scan area here)", "too far for one scan"] select GVAR(autoScan);
     } else {
         private _timeout = time + 180;
         waitUntil {sleep 0.2; (_area get "ready") || {(_state get "planId") != _id} || {time > _timeout}};

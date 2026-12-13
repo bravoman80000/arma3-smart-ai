@@ -23,6 +23,9 @@ private _running = (values GVAR(areas)) select {
 };
 if (_running isNotEqualTo []) exitWith {_running select 0};
 
+// By default only Zeus (and editor bakes) make walk networks; the AI don't scan by themselves.
+if (!GVAR(autoScan)) exitWith {createHashMap};
+
 private _needed = (_from distance2D _to) / 2 + 12;
 if (_needed > GVAR(maxRadius)) exitWith {createHashMap};
 

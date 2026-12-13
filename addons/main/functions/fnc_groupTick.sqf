@@ -129,7 +129,9 @@ private _fnc_failed = {
 private _fnc_walk = {
     // Leader walks the group route. Returns the walkPath result.
     private _res = [_leader, _lu, _state, _pace, _dt] call FUNC(walkPath);
-    if (_res in ["STUCK", "BLOCKED"] && {_now > (_state getOrDefault ["lastRefresh", -1e9]) + 30}) then {
+    // Only when AI may scan for themselves: otherwise a stuck group never throws away a
+    // network a Zeus scanned or baked, it just tries another way.
+    if (GVAR(autoScan) && {_res in ["STUCK", "BLOCKED"]} && {_now > (_state getOrDefault ["lastRefresh", -1e9]) + 30}) then {
         // Stuck: something new may be in the way (sandbags, a trench). Scan afresh,
         // which also finds what can be vaulted or climbed now.
         _state set ["lastRefresh", _now];

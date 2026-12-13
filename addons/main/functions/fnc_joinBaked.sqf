@@ -1,11 +1,12 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * Joins baked networks whose circles overlap into one network, linking spots across
+ * Joins walk networks whose circles overlap into one network, linking spots across
  * the seams where a man can walk straight between them. Server, scheduled.
+ * Used for baked networks at mission start and when a Zeus scan overlaps others.
  *
  * Arguments:
- * Baked areas <ARRAY>
+ * Areas <ARRAY>
  */
 private _areas = +_this;
 
@@ -21,8 +22,11 @@ while {_changed} do {
                     private _gi = _groups select _i;
                     private _gj = _groups select _j;
                     private _touch = _gi findIf {
-                        private _a = _x;
-                        _gj findIf {((_a get "center") distance2D (_x get "center")) < (_a get "radius") + (_x get "radius")} != -1
+                        private _pa = _x getOrDefault ["parts", [[_x get "center", _x get "radius"]]];
+                        _gj findIf {
+                            private _pb = _x getOrDefault ["parts", [[_x get "center", _x get "radius"]]];
+                            _pa findIf {private _p = _x; _pb findIf {((_p select 0) distance2D (_x select 0)) < (_p select 1) + (_x select 1)} != -1} != -1
+                        } != -1
                     } != -1;
                     if (_touch) then {
                         _gi append _gj;
@@ -44,7 +48,8 @@ while {_changed} do {
         private _info = _main get "info";
         private _cells = _main get "cells";
         private _part = _pos apply {0};
-        private _parts = [[_main get "center", _main get "radius"]];
+        private _parts = +(_main getOrDefault ["parts", [[_main get "center", _main get "radius"]]]);
+        private _gone = [];
         {
             if (_forEachIndex > 0) then {
                 private _a = _x;
@@ -66,8 +71,10 @@ while {_changed} do {
                 } forEach (_a get "cells");
                 private _k = _forEachIndex;
                 {_part pushBack _k} forEach (_a get "pos");
-                _parts pushBack [_a get "center", _a get "radius"];
+                _parts append (_a getOrDefault ["parts", [[_a get "center", _a get "radius"]]]);
+                if (_a getOrDefault ["baked", false]) then {_main set ["baked", true]};
                 GVAR(areas) deleteAt (_a get "id");
+                _gone pushBack (_a get "id");
             };
         } forEach _group;
 
@@ -117,6 +124,8 @@ while {_changed} do {
                 };
             } forEach _cands;
         } forEach _pos;
-        diag_log format ["[Smart AI] Joined %1 baked networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
+        {[QGVAR(netForget), [_x]] call CBA_fnc_globalEvent} forEach _gone;
+        [_main] call FUNC(sendNetwork);
+        diag_log format ["[Smart AI] Joined %1 networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
     };
 } forEach _groups;

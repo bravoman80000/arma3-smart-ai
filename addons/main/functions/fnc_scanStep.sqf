@@ -533,5 +533,19 @@ if (_phase == "DONE") then {
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
     diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", "];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
-    if !(_area get "eden") then {[_area] call FUNC(sendNetwork)};
+    if !(_area get "eden") then {
+        // Overlapping networks (baked or scanned) become one, linked across the seams.
+        private _c = _area get "center";
+        private _r = _area get "radius";
+        private _touch = (values GVAR(areas)) select {
+            (_x get "ready") && {(_x get "id") isNotEqualTo (_area get "id")}
+            && {((_x getOrDefault ["parts", [[_x get "center", _x get "radius"]]]) findIf {((_x select 0) distance2D _c) < (_x select 1) + _r}) != -1}
+        };
+        if (_touch isEqualTo []) then {
+            [_area] call FUNC(sendNetwork);
+        } else {
+            // The older (or baked) network first, so it keeps its id and stays preferred
+            (_touch + [_area]) spawn FUNC(joinBaked);
+        };
+    };
 };

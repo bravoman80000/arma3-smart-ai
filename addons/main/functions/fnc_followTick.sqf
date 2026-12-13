@@ -101,13 +101,29 @@ while {_idx > 0 && {_dist < _need}} do {
     _dist = _dist + (((_trail select _idx) select 0) distance ((_trail select (_idx - 1)) select 0));
     _idx = _idx - 1;
 };
-if (_dist < _need) then {_idx = -1};
+// Not enough trail yet (leader just set off, or stopped close by): hold my ground
+// rather than walking onto the leader.
+if (_dist < _need) exitWith {
+    [_unit, _u] call FUNC(stand);
+    [getPosASL _leader] call _fnc_watchOut;
+};
+// Never closer than half a gap to anyone in the group (no bunching on one spot).
+private _members = units group _unit;
+private _me = _members find _unit;
+private _crowd = _members findIf {
+    _x != _unit && {alive _x} && {(_x distance _unit) < ((GVAR(stackGap) * 0.5) max 0.9)}
+    && {(_x == _leader) || {(_members find _x) < _me}}
+};
+if (_crowd != -1 && {((_trail select _idx) select 1) == EDGE_WALK}) exitWith {
+    [_unit, _u] call FUNC(stand);
+};
 
 // Room to the side of the footsteps? Then walk there instead (loose wedge).
-if (_idx >= 0 && {_now >= (_u getOrDefault ["nextFan", 0])}) then {
+if (_now >= (_u getOrDefault ["nextFan", 0])) then {
     _u set ["nextFan", _now + 0.5];
     private _fan = [];
-    (_trail select _idx) params ["_p", "_type"];
+    (_trail select _idx) params ["_p", "_type", "", "", "", ["_how", 0]];
+    _u set ["fanHow", _how min 1];
     if (_type == EDGE_WALK) then {
         private _ahead = if (_idx < _last) then {(_trail select (_idx + 1)) select 0} else {getPosASL _leader};
         private _dir = if (_p distance2D _ahead > 0.2) then {_p getDir _ahead} else {getDir _leader};
@@ -129,9 +145,9 @@ if (_idx >= 0 && {_now >= (_u getOrDefault ["nextFan", 0])}) then {
 };
 
 private _fan = _u getOrDefault ["fan", []];
-if (_idx >= 0 && {_fan isNotEqualTo []}) exitWith {
+if (_fan isNotEqualTo []) exitWith {
     _u set ["wp", (_u get "wp") max _idx];
-    if (([_unit, _u, _fan, _pace, _dt] call FUNC(moveToward)) != 0) then {
+    if (([_unit, _u, _fan, _pace, _dt, _u getOrDefault ["fanHow", 0], 1.5] call FUNC(moveToward)) != 0) then {
         [_unit, _u] call FUNC(stand);
         [getPosASL _leader] call _fnc_watchOut;
     } else {

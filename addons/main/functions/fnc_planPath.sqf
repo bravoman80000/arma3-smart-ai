@@ -38,12 +38,12 @@ _holder set ["planFail", ""];
 
     private _dist = _from distance2D _to;
 
-    // A network baked in the editor at one end only: the game walks him to the
-    // structure's nearest way in (or from its nearest way out), the baked network does the rest.
+    // A walk network (baked or scanned) at one end only: the game walks him to the
+    // structure's nearest way in (or from its nearest way out), the network does the rest.
     private _fnc_baked = {
         params ["_p"];
         private _a = [[_p]] call FUNC(findArea);
-        [createHashMap, _a] select (_a getOrDefault ["baked", false])
+        [createHashMap, _a] select (count _a > 0 && {_a get "ready"})
     };
     private _fnc_door = {
         // Nearest spot on open ground (the way in or out), to a position
@@ -70,6 +70,10 @@ _holder set ["planFail", ""];
             _partial = ((_nodes select -1) select 0) != _g;
             _route = [[_inPos, EDGE_WALK, [], -1, -1, 2, 2.5]] + ([_bTo, _nodes, _inPos, [_to, []] select _partial] call FUNC(buildRoute));
             _area = _bTo;
+        };
+        // No network at either end, and the AI don't scan by themselves: plain game movement.
+        if (count _bFrom == 0 && {count _bTo == 0} && {!GVAR(autoScan)}) then {
+            _route = [[_to, EDGE_WALK, [], -1, -1, 2, 3]];
         };
         if (count _bFrom > 0 && {count _bTo == 0}) then {
             private _s = [_bFrom, _from] call FUNC(nearestNode);
@@ -103,14 +107,16 @@ _holder set ["planFail", ""];
         _route pushBack [_to, EDGE_WALK, [], -1, -1, 2];
     } else {
         _area = [_from, _to] call FUNC(requestArea);
-        if (count _area == 0) exitWith {_fail = "too far for one scan"};
+        if (count _area == 0) exitWith {
+            if (GVAR(autoScan)) then {_fail = "too far for one scan"} else {_route = [[_to, EDGE_WALK, [], -1, -1, 2, 3]]};
+        };
         if !(call _fnc_wait) exitWith {_fail = ["scan timed out", ""] select ((_holder get "planId") != _id)};
         private _s = [_area, _from] call FUNC(nearestNode);
         private _g = [_area, _to, 5] call FUNC(nearestNode);
         // That was someone else's scan and it doesn't reach: scan what's needed now.
         if (_s < 0 || {_g < 0}) then {
             private _again = [_from, _to] call FUNC(requestArea);
-            if (count _again > 0 && {_again isNotEqualTo _area}) then {
+            if (count _again > 0 && {(_again get "id") isNotEqualTo (_area get "id")}) then {
                 _area = _again;
                 if (call _fnc_wait) then {
                     _s = [_area, _from] call FUNC(nearestNode);

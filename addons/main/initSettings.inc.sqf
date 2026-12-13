@@ -9,6 +9,12 @@ private _category = [SETTINGS_CATEGORY, "Area scan"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(autoScan), "CHECKBOX",
+    ["AI scan by themselves", "Smart AI scan areas they need on their own. Off (default): only Zeus scans (Scan area here) and editor bakes make walk networks; where there's none, smart AI move like normal AI."],
+    _category, false, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(defaultRadius), "SLIDER",
     ["Default scan radius (m)", "Radius of an area scanned automatically when a smart group is sent somewhere with no network yet."],
     _category, [10, 100, 35, 0], 1
