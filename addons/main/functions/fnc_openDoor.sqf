@@ -78,4 +78,24 @@ if (!_opened) then {
         };
     } forEach configProperties [_cfg >> "UserActions", "isClass _x"];
 };
+
+if (!_opened) then {
+    // Doors whose open action is added by a script (addAction), as some modded doors do:
+    // run that action as if the nearest smart unit used it.
+    private _user = (_bld nearEntities [["CAManBase"], 6]) param [0, objNull];
+    {
+        if (!_opened) then {
+            private _p = _bld actionParams _x;
+            if (_p isNotEqualTo []) then {
+                _p params ["_title", "_script", ["_arguments", []]];
+                private _t = toLowerANSI _title;
+                if (_t find "open" >= 0 && {_t find "close" < 0}) then {
+                    if (_script isEqualType "") then {_script = compile _script};
+                    [_bld, _user, _x, _arguments] call _script;
+                    _opened = true;
+                };
+            };
+        };
+    } forEach (actionIDs _bld);
+};
 true

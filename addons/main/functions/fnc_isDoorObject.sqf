@@ -33,6 +33,13 @@ if (!_anim) then {
     private _name = toLowerANSI (_cls + " " + getText (_cfg >> "displayName"));
     _anim = _name find "door" >= 0 || {_name find "hatch" >= 0};
 };
+if (!_anim) then {
+    // An "open" action added by a script
+    _anim = (actionIDs _o) findIf {
+        private _p = _o actionParams _x;
+        _p isNotEqualTo [] && {(toLowerANSI (_p select 0)) find "open" >= 0}
+    } != -1;
+};
 // Not whole houses: their walls would count as doors.
 private _res = _anim && {((boundingBoxReal _o) select 2) < 12};
 GVAR(doorClasses) set [_cls, _res];
