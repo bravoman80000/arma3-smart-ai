@@ -30,7 +30,11 @@ private _ehs = [
         if (isNull _instigator) then {_instigator = _source};
         if (!isNull _instigator) then {
             _unit reveal [_instigator, 4];
-            [_unit, _instigator, 2.5] call FUNC(shareContact);
+            [_unit, _instigator, 2] call FUNC(shareContact);
+            if !(([_unit, "VIEW", _instigator] checkVisibility [eyePos _unit, eyePos _instigator]) > 0.3) then {
+                // Shot by someone he can't see: the group gets into cover facing him.
+                group _unit setVariable [QGVAR(hitBy), [getPosASL _instigator, CBA_missionTime]];
+            };
         };
     }]
 ];

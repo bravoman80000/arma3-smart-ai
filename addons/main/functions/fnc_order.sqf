@@ -82,6 +82,9 @@ _state set ["lookUntil", 0];
     };
 } forEach units _group;
 
+// Standing up again (crouched while defending)
+if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
+
 switch (_task) do {
     case "MOVE": {
         _args params ["_dest", ["_pace", GVAR(pace)]];
@@ -114,6 +117,22 @@ switch (_task) do {
         _state set ["nextHunt", 0];
         _state set ["lastTarget", CBA_missionTime];
         [_group, "Hunting"] call FUNC(setStatus);
+    };
+    case "DEFEND": {
+        _args params ["_threat", ["_fromLosses", false]];
+        _state set ["threat", _threat];
+        _state set ["defendLosses", _fromLosses];
+        _state set ["defendUntil", CBA_missionTime + GVAR(defendTime)];
+        _state set ["losses", ([side _group, getPosASL _leader] call FUNC(recentLosses)) select 0];
+        _state set ["pace", "RUN"];
+        private _area = [[getPosASL _leader]] call FUNC(findArea);
+        private _slots = [_area, _leader, count units _group, _threat] call FUNC(defendSlots);
+        if (_slots isEqualTo []) then {_slots = [getPosASL _leader]};
+        _state set ["dest", _slots select 0];
+        _state set ["defSlots", _slots select [1]];
+        _state set ["needPlan", true];
+        {_x setUnitPos "MIDDLE"} forEach units _group;
+        [_group, "Defending"] call FUNC(setStatus);
     };
     default {
         _state set ["task", "HOLD"];

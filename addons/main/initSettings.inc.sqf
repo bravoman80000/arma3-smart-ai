@@ -193,6 +193,30 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(defendReact), "CHECKBOX",
+    ["Defend when unsure or taking losses", "Instead of always charging off after a contact, a group that only heard where the enemy is, or has seen two or more friends die nearby, takes up positions facing the threat (corners, long views toward it, crouched). After a quiet spell it searches carefully (if it only heard) or goes back to what it was doing (if men died)."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendTime), "SLIDER",
+    ["Defend for (s)", "How long a defending group holds its positions after the last loss nearby."],
+    _category, [20, 600, 90, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendRange), "SLIDER",
+    ["Losses count within (m)", "Friendly deaths this close to a group make it defend instead of hunting."],
+    _category, [10, 200, 50, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendMemory), "SLIDER",
+    ["Losses remembered for (s)", "How long a friendly death keeps counting."],
+    _category, [20, 120, 90, 0], 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(skipWebknight), "CHECKBOX",
     ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) are never made smart, so the two don't fight over them."],
     _category, true, 1
