@@ -18,7 +18,7 @@ private _bestD = GVAR(huntRange);
 {
     private _d = _leader distance _x;
     if (_d < _bestD && {alive _x} && {!captive _x} && {(_side getFriend side group _x) < 0.6}
-        && {GVAR(huntKnows) || {(_leader knowsAbout _x) > 1.4}}) then {
+        && {GVAR(huntKnows) || {(_leader knowsAbout _x) > 1}}) then {
         _best = _x;
         _bestD = _d;
     };

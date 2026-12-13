@@ -13,8 +13,9 @@
  *    "CLEAR"  [centre ASL, radius]  search every spot in the area
  *    "HUNT"   [] chase the nearest enemy
  * 2: Arguments <ARRAY> (default: [])
+ * 3: Smart AI's own reaction to contact, not a Zeus order <BOOL> (default: false)
  */
-params ["_group", "_task", ["_args", []]];
+params ["_group", "_task", ["_args", []], ["_reacting", false]];
 
 if (isNull _group) exitWith {};
 if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
@@ -24,6 +25,9 @@ if (isNil "_state" || {_task == "SMART"}) exitWith {};
 
 private _leader = leader _group;
 _state set ["task", _task];
+// Zeus "Hold" means stay put even under fire; any other order leaves the group free to react.
+_state set ["stayPut", _task == "HOLD"];
+_state set ["reacting", _reacting];
 _state set ["path", []];
 _state set ["wp", 0];
 _state set ["planId", (_state getOrDefault ["planId", 0]) + 1];

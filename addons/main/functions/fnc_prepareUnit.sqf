@@ -14,6 +14,23 @@ _unit setVariable [QGVAR(state), createHashMapFromArray [["mode", "STAND"]]];
 _unit setVariable [QGVAR(smartUnit), true, true];
 {_unit disableAI _x} forEach ["PATH", "COVER", "AUTOCOMBAT", "SUPPRESSION"];
 _unit setUnitPos "UP";
+// Keep LAMBS Danger from moving smart units around.
+_unit setVariable ["lambs_danger_disableAI", true, true];
+// Gunfire nearby and hits tell him where the shooter is.
+private _ehs = [
+    _unit addEventHandler ["FiredNear", {
+        params ["_unit", "_firer"];
+        if ((side group _unit getFriend side group _firer) < 0.6 && {_unit knowsAbout _firer < 1.5}) then {
+            _unit reveal [_firer, 1.5];
+        };
+    }],
+    _unit addEventHandler ["Hit", {
+        params ["_unit", "_source", "", "_instigator"];
+        if (isNull _instigator) then {_instigator = _source};
+        if (!isNull _instigator) then {_unit reveal [_instigator, 4]};
+    }]
+];
+_unit setVariable [QGVAR(ehs), _ehs];
 if (currentWeapon _unit == secondaryWeapon _unit && {primaryWeapon _unit != ""}) then {
     _unit selectWeapon primaryWeapon _unit;
 };

@@ -17,6 +17,7 @@ private _s = _area get "spacing";
 private _c = _area get "center";
 private _pos = _area get "pos";
 private _cells = _area get "cells";
+private _dead = _area get "dead";
 private _ix = round (((_posASL select 0) - (_c select 0)) / _s);
 private _iy = round (((_posASL select 1) - (_c select 1)) / _s);
 private _r = ceil (_maxDist / _s);
@@ -27,7 +28,7 @@ for "_dx" from -_r to _r do {
         {
             private _p = _pos select _x;
             private _dz = (_p select 2) - (_posASL select 2);
-            if (_dz > -2.5 && {_dz < 1.2}) then {
+            if (_dz > -2.5 && {_dz < 1.2} && {!(_x in _dead)}) then {
                 private _d = (_p distance2D _posASL) + abs _dz * 2;
                 if (_d <= _maxDist + 2) then {_cands pushBack [_d, _x]};
             };

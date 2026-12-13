@@ -20,4 +20,7 @@ if (_houses isEqualTo []) exitWith {[]};
 private _b = _houses select 0;
 private _bb = boundingBoxReal _b;
 private _size = ((_bb select 1) vectorDiff (_bb select 0)) select [0, 2];
-[getPosWorld _b, (vectorMagnitude (_size + [0])) / 2 + 2]
+private _radius = (vectorMagnitude (_size + [0])) / 2 + 2;
+// Small pieces (composition parts, props) aren't a building to clear.
+if (_radius < 6) exitWith {[]};
+[getPosWorld _b, _radius]

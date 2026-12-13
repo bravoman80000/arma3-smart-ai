@@ -28,6 +28,7 @@ private _i = _area get "i";
 private _phase = _area get "phase";
 private _headroom = GVAR(headroom);
 private _maxStep = GVAR(maxStep);
+private _dead = _area get "dead";
 
 private _fnc_link = {
     params ["_from", "_to", "_type", ["_extra", []]];
@@ -92,12 +93,27 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     _push = _push vectorAdd (_x vectorMultiply (_dist - 0.45));
                 };
             } forEach [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
-            if (_push isNotEqualTo [0, 0, 0]) then {_pos set [_i, _p vectorAdd _push]};
+            if (_push isNotEqualTo [0, 0, 0]) then {
+                _p = _p vectorAdd _push;
+                _pos set [_i, _p];
+            };
+            // Is there floor (or a wall) a step to each side? A point with a drop on
+            // both sides is a wall top or thin ledge: nobody should walk there.
+            private _open = [];
+            {
+                private _o = _p vectorAdd _x;
+                private _wall = ([_p vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, 0.3]] call FUNC(rayHits)) isNotEqualTo [];
+                _open pushBack (!_wall && {([_o vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, -0.5]] call FUNC(rayHits)) isEqualTo []});
+            } forEach [[0.35, 0, 0], [-0.35, 0, 0], [0, 0.35, 0], [0, -0.35, 0]];
+            if ((_open select 0 && {_open select 1}) || {_open select 2 && {_open select 3}}) then {
+                (_area get "dead") set [_i, true];
+            };
             _i = _i + 1;
         };
 
         case "LINKS": {
             if (_i >= count _pos) exitWith {_phase = "DONE"};
+            if (_i in _dead) exitWith {_i = _i + 1};
             private _a = _pos select _i;
             (_col select _i) params ["_ix", "_iy"];
 
@@ -109,8 +125,12 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     private _j = _x;
                     private _b = _pos select _j;
                     private _dz = (_b select 2) - (_a select 2);
-                    if (abs _dz <= _maxStep) then {
-                        private _r1 = [_a vectorAdd [0, 0, 0.5], _b vectorAdd [0, 0, 0.5]] call FUNC(rayHits);
+                    if (_j in _dead) then {
+                    } else { if (abs _dz <= _maxStep) then {
+                        // Knee height checked at both shoulders, so men don't clip corners.
+                        private _side = vectorNormalized [(_a select 1) - (_b select 1), (_b select 0) - (_a select 0), 0] vectorMultiply 0.25;
+                        private _r1 = ([(_a vectorAdd _side) vectorAdd [0, 0, 0.5], (_b vectorAdd _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits))
+                            + ([(_a vectorDiff _side) vectorAdd [0, 0, 0.5], (_b vectorDiff _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits));
                         private _r2 = [_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits);
                         if (_r1 isEqualTo [] && {_r2 isEqualTo []}) then {
                             [_i, _j, EDGE_WALK] call _fnc_link;
@@ -140,7 +160,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                                 };
                             };
                         };
-                    };
+                    }; };
                 } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
             } forEach [[1, 0], [0, 1], [1, 1], [-1, 1]];
 
@@ -151,7 +171,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     {
                         private _j = _x;
                         private _b = _pos select _j;
-                        if (abs ((_b select 2) - (_a select 2)) <= 0.5) then {
+                        if (!(_j in _dead) && {abs ((_b select 2) - (_a select 2)) <= 0.5}) then {
                             private _knee = [_a vectorAdd [0, 0, 0.4], _b vectorAdd [0, 0, 0.4]] call FUNC(rayHits);
                             if (_knee isNotEqualTo [] && {([_knee] call FUNC(doorFromHits)) isEqualTo []}
                                 && {([_a vectorAdd [0, 0, 1.25], _b vectorAdd [0, 0, 1.25]] call FUNC(rayHits)) isEqualTo []}

@@ -42,7 +42,9 @@ if (_state get "leader" != _leader) then {
 
 // A Zeus waypoint becomes a smart move (waypoint 0 is the group's start point).
 if (GVAR(followWaypoints) && {count waypoints _group > 1}) exitWith {
+    // Zeus waypoints sit on the terrain; aim for the leader's own level (a floor in a composition).
     private _pos = AGLToASL waypointPosition [_group, 1];
+    if (abs ((_pos select 2) - ((getPosASL _leader) select 2)) > 2) then {_pos set [2, (getPosASL _leader) select 2]};
     private _run = waypointSpeed [_group, 1] == "FULL";
     for "_i" from (count waypoints _group - 1) to 1 step -1 do {deleteWaypoint [_group, _i]};
     [_group, "MOVE", [_pos, ["WALK", "RUN"] select _run]] call FUNC(order);
@@ -177,7 +179,13 @@ switch (true) do {
             if (isNull _target) exitWith {
                 _state set ["path", []];
                 _state set ["huntPos", []];
+                // A contact reaction ends after a while with nobody to chase.
+                if (_state getOrDefault ["reacting", false] && {_now > (_state getOrDefault ["lastTarget", _now]) + 20}) then {
+                    _state set ["task", "HOLD"];
+                    _state set ["reacting", false];
+                };
             };
+            _state set ["lastTarget", _now];
             private _tp = getPosASL _target;
             private _last = _state get "huntPos";
             if (_last isEqualTo [] || {_tp distance _last > 3} || {(_state get "wp") >= count (_state get "path")}) then {
@@ -197,7 +205,19 @@ switch (true) do {
 
     default {
         if !(_leader in _fighting) then {[_leader, _lu] call FUNC(stand)};
-        _status = "Holding";
+        _status = ["Holding (alert)", "Holding"] select (_state getOrDefault ["stayPut", false]);
+        // Not told to hold: go after enemies the group knows about but can't see.
+        if (GVAR(reactToContact) && {!(_state getOrDefault ["stayPut", false])} && {_fighting isEqualTo []}
+            && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
+            _state set ["nextReact", _now + 1];
+            private _enemy = _leader findNearestEnemy _leader;
+            if (!isNull _enemy && {alive _enemy} && {_leader distance _enemy < GVAR(huntRange)} && {_leader knowsAbout _enemy > 1}) then {
+                [_group, "HUNT", [], true] call FUNC(order);
+                _state set ["lastTarget", _now];
+                [format ["%1: contact, moving to engage", groupId _group]] call FUNC(feedback);
+                _status = "Reacting to contact";
+            };
+        };
     };
 };
 

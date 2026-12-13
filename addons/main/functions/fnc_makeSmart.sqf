@@ -36,6 +36,7 @@ _state = createHashMapFromArray [
 _group setVariable [QGVAR(state), _state];
 _group setVariable [QGVAR(smart), true, true];
 _group setBehaviour "AWARE";
+_group setVariable ["lambs_danger_disableGroupAI", true, true];
 
 {
     if (alive _x && {!isPlayer _x}) then {[_x] call FUNC(prepareUnit)};

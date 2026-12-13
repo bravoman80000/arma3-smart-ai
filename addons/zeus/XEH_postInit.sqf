@@ -19,6 +19,27 @@ GVAR(net) = createHashMap;
 
 call FUNC(addActions);
 
+// Remember the surface under the cursor at each click in the Zeus view, so orders and
+// modules work on floors inside compositions, not just on the terrain below them.
+GVAR(clicks) = [[], []]; // [left [pos, time], right [pos, time]]
+private _fnc_onClick = {
+    params ["", "_button"];
+    if (_button in [0, 1]) then {
+        GVAR(clicks) set [[0, 1] find _button, [call FUNC(surfaceUnderCursor), diag_tickTime]];
+    };
+    false
+};
+GVAR(onClick) = _fnc_onClick;
+[{
+    private _display = findDisplay 312;
+    if (!isNull _display && {!(_display getVariable [QGVAR(hooked), false])}) then {
+        _display setVariable [QGVAR(hooked), true];
+        _display displayAddEventHandler ["MouseButtonDown", GVAR(onClick)];
+        private _area = _display displayCtrl 53;
+        if (!isNull _area) then {_area ctrlAddEventHandler ["MouseButtonDown", GVAR(onClick)]};
+    };
+}, 0.5] call CBA_fnc_addPerFrameHandler;
+
 #define CATEGORY "Smart AI"
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
 
@@ -34,7 +55,7 @@ call FUNC(addActions);
 
 [CATEGORY, "Scan Area", {
     params ["_position"];
-    [_position] call FUNC(scanDialog);
+    [[_position, 0] call FUNC(clickPos)] call FUNC(scanDialog);
 }, ICON] call zen_custom_modules_fnc_register;
 
 [CATEGORY, "Show / Hide Walk Network", {

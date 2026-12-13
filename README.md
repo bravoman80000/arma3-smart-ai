@@ -14,7 +14,7 @@ Download `sai-latest.zip` from the Latest build release, unzip it, and load the 
 
 There's no special faction. **Any AI group can be made smart from Zeus**, and turned back to normal AI the same way.
 
-1. **Scan.** A vertical line is cast down every grid column of the area (0.75 m apart by default). Each surface facing up with enough headroom above it becomes a walk point. That includes ground, every storey, rooftops, and tunnels under the terrain. Points next to walls are nudged off them. Neighbouring points are then linked where a man can walk between them, pass a door, climb up, drop down or vault over. The scan spreads over frames (a few ms each) and takes a few seconds for a normal area.
+1. **Scan.** A vertical line is cast down every grid column of the area (0.75 m apart by default). Each surface facing up with enough headroom above it becomes a walk point. That includes ground, every storey, rooftops, and tunnels under the terrain. Points next to walls are nudged off them. Points with a drop on both sides, such as wall tops and thin ledges, are left out so nobody walks along them. Neighbouring points are then linked where a man can walk between them, pass a door, climb up, drop down or vault over. The scan spreads over frames (a few ms each) and takes a few seconds for a normal area.
 2. **Pooled.** Each area's network lives once on the server and **every smart group whose route lies inside it uses it**. You don't need to scan by hand. When a smart group is sent somewhere with no network, the area covering both ends is scanned automatically. You can also scan ahead of time so nobody waits. Each scan covers whatever is there at that moment, including furniture, barricades and objects Zeus placed. If you change things a lot, use **Forget walk network here** and it rescans on the next order.
 3. **Route.** A* over the network, then the grid zig-zag is smoothed into straight legs. Doors, climbs, drops and vaults stay as their own steps.
 4. **Move.** The leader walks the route: a walk loop and a scripted turn toward each point, so he goes exactly where the route says. He stops at doors to open them and look through, and pauses at sharp corners to check around them. Followers stack in single file on the leader's own footsteps, climbs included, and cover sectors when they stop.
@@ -22,14 +22,15 @@ There's no special faction. **Any AI group can be made smart from Zeus**, and tu
 
 ## Using it in Zeus
 
-Select AI units or groups, right-click a spot and open **Smart AI**:
+Select AI units or groups, right-click a spot and open **Smart AI**. Orders go to the surface under your cursor, so you can point at a floor inside a composition, a tunnel or a rooftop. A normal Zeus waypoint can only land on the terrain, so inside compositions use **Move here**. A waypoint over a composition is taken to mean the leader's own floor.
 
 - **Make smart.** The group holds and waits for orders.
 - **Move here / Run here.** Normal Zeus waypoints also work on a smart group ("Full" speed means run).
 - **Clear this building.** Right-click on a building. The group searches every spot it can reach in it until it has seen everywhere, then reports "area clear".
 - **Clear area...** does the same with a radius you choose.
 - **Hunt nearest enemy.** The group chases the nearest enemy it knows about, re-routing as the target moves. With *Hunters always know where you are* in the settings it's creature-style and needs no spotting.
-- **Hold** and **Back to normal AI.**
+- **Hold** keeps the group in place even under fire. Without a Hold order (after Make smart, or once a move is done) a smart group is *alert*. It goes after enemies it knows about but can't see, such as someone shooting at or near it, and settles back once nobody is left to chase. You can turn this off with *React to contact* in the settings.
+- **Back to normal AI.**
 - **Scan area here...** pre-scans an area with a radius you choose.
 - **Forget walk network here.**
 - **Show / hide walk network** draws the network around your camera. Green is walk, yellow is door, cyan is climb, blue is drop and pink is vault. Use it to see what the AI think is walkable.
@@ -85,6 +86,10 @@ Everything is in **Addon Options > Smart AI**: scan spacing, radius, height and 
 ```
 
 Run these on the server. From a client, use `[[group], "MOVE", [...]] call sai_main_fnc_sendOrder`.
+
+## Other mods
+
+Smart units opt out of LAMBS Danger so it doesn't move them around.
 
 ## Limits
 

@@ -17,6 +17,11 @@ if (alive _unit && {(_state get "mode") in ["MOVE", "ACT"]}) then {
     if (_stop != "") then {_unit playMoveNow _stop};
 };
 _unit setVariable [QGVAR(state), nil];
+_unit setVariable ["lambs_danger_disableAI", nil, true];
+(_unit getVariable [QGVAR(ehs), [-1, -1]]) params ["_firedNear", "_hit"];
+_unit removeEventHandler ["FiredNear", _firedNear];
+_unit removeEventHandler ["Hit", _hit];
+_unit setVariable [QGVAR(ehs), nil];
 _unit setVariable [QGVAR(smartUnit), nil, true];
 {_unit enableAI _x} forEach ["PATH", "COVER", "AUTOCOMBAT", "SUPPRESSION", "ANIM"];
 _unit setUnitPos "AUTO";

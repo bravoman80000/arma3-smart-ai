@@ -16,6 +16,7 @@ private _any = {([_objects, _groups] call FUNC(getGroups)) isNotEqualTo []};
 private _smart = {([_objects, _groups, true] call FUNC(getGroups)) isNotEqualTo []};
 private _order = {
     _args params ["_task", "_send"];
+    private _position = [_position] call FUNC(clickPos);
     private _all = [_objects, _groups] call FUNC(getGroups);
     private _orderArgs = switch (_send) do {
         case "walk": {[_position, "WALK"]};
@@ -43,19 +44,21 @@ private _fnc_add = {
 [QGVAR(run), "Run here", _order, _any, ["MOVE", "run"]] call _fnc_add;
 [QGVAR(clearBuilding), "Clear this building", {
     private _all = [_objects, _groups] call FUNC(getGroups);
+    private _position = [_position] call FUNC(clickPos);
     private _b = [_position] call FUNC(buildingAt);
-    if (_b isEqualTo []) exitWith {[objNull, "No building here"] call BIS_fnc_showCuratorFeedbackMessage};
+    // Compositions aren't one building: ask for the radius instead.
+    if (_b isEqualTo []) exitWith {[_all, _position] call FUNC(clearDialog)};
     [_all, "CLEAR", _b] call EFUNC(main,sendOrder);
 }, _any, []] call _fnc_add;
 [QGVAR(clearArea), "Clear area...", {
-    [[_objects, _groups] call FUNC(getGroups), _position] call FUNC(clearDialog);
+    [[_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos)] call FUNC(clearDialog);
 }, _any, []] call _fnc_add;
 [QGVAR(hunt), "Hunt nearest enemy", _order, _any, ["HUNT", "none"]] call _fnc_add;
 [QGVAR(hold), "Hold", _order, _smart, ["HOLD", "none"]] call _fnc_add;
 [QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL", "none"]] call _fnc_add;
 
-[QGVAR(scan), "Scan area here...", {[_position] call FUNC(scanDialog)}, {true}, []] call _fnc_add;
+[QGVAR(scan), "Scan area here...", {[[_position] call FUNC(clickPos)] call FUNC(scanDialog)}, {true}, []] call _fnc_add;
 [QGVAR(forget), "Forget walk network here", {
-    [QEGVAR(main,forget), [_position]] call CBA_fnc_serverEvent;
+    [QEGVAR(main,forget), [[_position] call FUNC(clickPos)]] call CBA_fnc_serverEvent;
 }, {true}, []] call _fnc_add;
 [QGVAR(showNet), "Show / hide walk network", {call FUNC(toggleNetwork)}, {true}, []] call _fnc_add;

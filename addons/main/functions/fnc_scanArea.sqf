@@ -38,6 +38,7 @@ private _area = createHashMapFromArray [
     ["edges", []],      // per node: [[to, cost, type, extra], ...]
     ["cells", createHashMap], // [ix, iy] -> node indices
     ["blocked", createHashMap], // [from, to] -> true, found while moving (locked doors...)
+    ["dead", createHashMap],    // points dropped as unwalkable (wall tops, thin ledges)
     ["phase", "FLOORS"],
     ["columns", _columns],
     ["i", 0],

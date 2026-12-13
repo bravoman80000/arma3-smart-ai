@@ -139,6 +139,12 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(reactToContact), "CHECKBOX",
+    ["React to contact", "Smart groups that aren't under a Zeus Hold order go after enemies they know about (shots fired at or near them) but can't see. Zeus Hold always holds."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(huntRange), "SLIDER",
     ["Hunt range (m)", "Hunting groups chase enemies within this distance."],
     _category, [20, 500, 150, 0], 1

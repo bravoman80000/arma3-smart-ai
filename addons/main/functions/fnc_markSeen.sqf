@@ -31,7 +31,8 @@ while {_k < _count && {_rays < _maxRays}} do {
     if (_d < 2) then {
         _done pushBack _node;
     } else {
-        if (_d < 16) then {
+        // Only spots on the unit's own level count as seen; other floors get visited.
+        if (_d < 16 && {abs ((_p select 2) - (_feet select 2)) < 2.5}) then {
             _rays = _rays + 1;
             if (([_eye, _p vectorAdd [0, 0, 1]] call FUNC(rayHits)) isEqualTo []) then {_done pushBack _node};
         };
