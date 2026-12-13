@@ -25,7 +25,9 @@ private _anim = (configProperties [_cfg >> "AnimationSources", "isClass _x"]) fi
     _n find "door" >= 0 || {_n find "hatch" >= 0} || {_n find "gate" >= 0}
 } != -1;
 if (!_anim) then {
-    _anim = (animationNames _o) findIf {private _n = toLowerANSI _x; _n find "door" >= 0 || {_n find "hatch" >= 0}} != -1;
+    private _names = animationNames _o;
+    if (isNil "_names") then {_names = []};
+    _anim = _names findIf {private _n = toLowerANSI _x; _n find "door" >= 0 || {_n find "hatch" >= 0}} != -1;
 };
 if (!_anim) then {
     _anim = (configProperties [_cfg >> "UserActions", "isClass _x"]) findIf {
@@ -40,11 +42,15 @@ if (!_anim) then {
 };
 if (!_anim) then {
     // An "open" action added by a script
-    _anim = (actionIDs _o) findIf {
+    private _ids = actionIDs _o;
+    if (isNil "_ids") then {_ids = []};
+    _anim = _ids findIf {
         private _p = _o actionParams _x;
-        _p isNotEqualTo [] && {(toLowerANSI (_p select 0)) find "open" >= 0}
+        !isNil "_p" && {_p isEqualType []} && {_p isNotEqualTo []} && {(_p select 0) isEqualType ""} && {(toLowerANSI (_p select 0)) find "open" >= 0}
     } != -1;
 };
+// Some objects (simple objects, odd terrain objects) answer nothing to these checks.
+if (isNil "_anim") then {_anim = false};
 // Not whole houses: their walls would count as doors.
 private _res = _anim && {((boundingBoxReal _o) select 2) < 12};
 GVAR(doorClasses) set [_cls, _res];
