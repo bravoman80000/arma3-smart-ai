@@ -118,36 +118,100 @@ if (_crowd != -1 && {((_trail select _idx) select 1) == EDGE_WALK}) exitWith {
     [_unit, _u] call FUNC(stand);
 };
 
-// Room to the side of the footsteps? Then walk there instead (loose wedge).
+// Formation goal (after "Company of Heroes Squad Formations Explained", AI Game
+// Programming Wisdom 4): aim for my slot next to where the leader will be ~2 s from now,
+// shaped by how much room there is, shrunk toward the leader wherever walls are in the
+// way (so the squad squeezes through chokepoints on its own), plus a little personal
+// drift. If I can't walk straight there, I follow his footsteps instead (single file).
 if (_now >= (_u getOrDefault ["nextFan", 0])) then {
     _u set ["nextFan", _now + 0.5];
     private _fan = [];
-    (_trail select _idx) params ["_p", "_type", "", "", "", ["_how", 0]];
-    _u set ["fanHow", _how min 1];
-    if (_type == EDGE_WALK) then {
-        private _ahead = if (_idx < _last) then {(_trail select (_idx + 1)) select 0} else {getPosASL _leader};
-        private _dir = if (_p distance2D _ahead > 0.2) then {_p getDir _ahead} else {getDir _leader};
+    private _lpos = getPosASL _leader;
+    private _route = _state get "path";
+    private _lwp = _state get "wp";
+    // 1. Leader's future spot and heading along his route (not past a climb or drop).
+    private _ahead = [2.5, 5.5] select (_pace == "RUN");
+    private _fut = _lpos;
+    private _dir = getDir _leader;
+    private _ok = true;
+    private _i = _lwp;
+    while {_ahead > 0 && {_i < count _route}} do {
+        (_route select _i) params ["_tp", "_type"];
+        if (_type != EDGE_WALK) then {_ahead = 0; _ok = _i > _lwp} else {
+            private _d = _fut distance _tp;
+            if (_d > 0.1) then {_dir = _fut getDir _tp};
+            if (_d >= _ahead) then {
+                _fut = _fut vectorAdd ((_tp vectorDiff _fut) vectorMultiply (_ahead / _d));
+                _ahead = 0;
+            } else {
+                _ahead = _ahead - _d;
+                _fut = _tp;
+            };
+        };
+        _i = _i + 1;
+    };
+    (_trail select _idx) params ["", "_ttype", "", "", "", ["_how", 0]];
+    if (_ok && {_ttype == EDGE_WALK}) then {
+        // 2. Room around the leader: wide wedge in the open, tight wedge inside,
+        //    single file in a corridor.
+        private _knee = _fut vectorAdd [0, 0, 0.6];
+        private _room = 99;
+        {
+            private _sd = _dir + _x;
+            private _h = [_knee, _knee vectorAdd [4 * sin _sd, 4 * cos _sd, 0], 1] call FUNC(rayHits);
+            if (_h isNotEqualTo []) then {_room = _room min (((_h select 0) select 0) distance _knee)};
+        } forEach [90, -90];
+        private _open = _how > 0;
+        private _row = ceil (_k / 2);
         private _side = [1, -1] select (_k % 2 == 0);
-        private _off = 1.5 * ceil (_k / 2) * _side;
-        private _cand = _p vectorAdd [_off * cos _dir, -_off * sin _dir, 0];
-        // Floor right there?
-        private _floor = [_cand vectorAdd [0, 0, 0.7], _cand vectorAdd [0, 0, -0.9], 3] call FUNC(rayHits);
+        private _wide = [[0, 1.1] select (_room > 1.6), 3] select (_open && {_room > 3.5});
+        private _back = [GVAR(stackGap), 2.5] select (_wide >= 3);
+        _u set ["fanBack", _back * _row];
+        // 3. Personal drift, wandering slowly inside half a metre.
+        private _drift = _u getOrDefault ["drift", [0, 0]];
+        _drift = [((_drift select 0) + random 0.2 - 0.1) max -0.5 min 0.5, ((_drift select 1) + random 0.2 - 0.1) max -0.5 min 0.5];
+        _u set ["drift", _drift];
+        private _rx = _side * _wide * _row + (_drift select 0);
+        private _ry = -_back * _row + (_drift select 1);
+        private _ideal = _fut vectorAdd [_rx * cos _dir + _ry * sin _dir, -_rx * sin _dir + _ry * cos _dir, 0];
+        // 4. Soften: from the leader's future spot toward the ideal slot, stop short of walls.
+        private _goal = _ideal;
+        private _h = [_knee, _ideal vectorAdd [0, 0, 0.6], 2] call FUNC(rayHits);
+        if (_h isNotEqualTo []) then {
+            private _hp = (_h select 0) select 0;
+            private _len = _knee distance2D _hp;
+            _goal = _fut vectorAdd ((_ideal vectorDiff _fut) vectorMultiply (((_len - 0.6) max 0) / ((_fut distance2D _ideal) max 0.01)));
+        };
+        // Floor there, at about the leader's level?
+        private _floor = [_goal vectorAdd [0, 0, 0.8], _goal vectorAdd [0, 0, -1], 3] call FUNC(rayHits);
         if (_floor isNotEqualTo [] && {((_floor select 0) select 1) select 2 > 0.6}) then {
             private _np = (_floor select 0) select 0;
-            if (abs ((_np select 2) - (_p select 2)) < 0.5
-                && {([_p vectorAdd [0, 0, 0.5], _np vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isEqualTo []}
-                && {([_p vectorAdd [0, 0, 1.4], _np vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
-                && {([_myPos vectorAdd [0, 0, 0.5], _np vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isEqualTo []}
+            if (abs ((_np select 2) - (_fut select 2)) < 0.6 && {(_np distance2D _fut) > 0.8}
+                && {[_myPos, _np] call FUNC(canWalk)}
             ) then {_fan = _np};
         };
     };
+    _u set ["fanHow", _how min 1];
     _u set ["fan", _fan];
+    // 5. Speed: compare with my slot next to where the leader is now, along his heading.
+    private _gap = 0;
+    if (_fan isNotEqualTo []) then {
+        private _hd = getDir _leader;
+        private _rel = _myPos vectorDiff _lpos;
+        private _along = (_rel select 0) * sin _hd + (_rel select 1) * cos _hd;
+        _gap = _along + (_u getOrDefault ["fanBack", GVAR(stackGap)]); // > 0: ahead of my place
+    };
+    _u set ["fanGap", _gap];
 };
 
 private _fan = _u getOrDefault ["fan", []];
 if (_fan isNotEqualTo []) exitWith {
     _u set ["wp", (_u get "wp") max _idx];
-    if (([_unit, _u, _fan, _pace, _dt, _u getOrDefault ["fanHow", 0], 1.5] call FUNC(moveToward)) != 0) then {
+    private _gap = _u getOrDefault ["fanGap", 0];
+    // Ahead of my place: let the leader come up. Well behind: hurry.
+    if (_gap > 1.5) exitWith {[_unit, _u] call FUNC(stand)};
+    private _p = [_pace, "RUN"] select (_gap < -4);
+    if (([_unit, _u, _fan, _p, _dt, _u getOrDefault ["fanHow", 0], 1.5] call FUNC(moveToward)) != 0) then {
         [_unit, _u] call FUNC(stand);
         [getPosASL _leader] call _fnc_watchOut;
     } else {
