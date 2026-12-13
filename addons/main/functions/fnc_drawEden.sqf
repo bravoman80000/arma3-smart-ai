@@ -18,7 +18,13 @@ private _cam = getPosASL get3DENCamera;
         private _r = ((_logic get3DENAttribute QGVAR(radius)) select 0) max 5 min 150;
         private _up = (_logic get3DENAttribute QGVAR(up)) select 0;
         private _down = (_logic get3DENAttribute QGVAR(down)) select 0;
-        private _baked = ((_logic get3DENAttribute QGVAR(navData)) select 0) != "";
+        // The stored network can be big: read it once a second, not every frame.
+        if (diag_tickTime > (_logic getVariable [QGVAR(textT), 0])) then {
+            _logic setVariable [QGVAR(textT), diag_tickTime + 1];
+            _logic setVariable [QGVAR(text), (_logic get3DENAttribute QGVAR(navData)) select 0];
+        };
+        private _text = _logic getVariable [QGVAR(text), ""];
+        private _baked = _text != "";
         private _col = [[1, 0.85, 0, 1], [0.2, 1, 0.2, 1]] select _baked;
         private _colDim = +_col;
         _colDim set [3, 0.4];
@@ -38,8 +44,18 @@ private _cam = getPosASL get3DENCamera;
         drawIcon3D ["", _col, ASLToAGL (_o vectorAdd [0, 0, 2]), 0, 0, 0,
             format ["Walk Network %1 m%2", round _r, ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
 
-        // The baked network near the camera (from this editing session's bake)
-        private _prev = _logic getVariable [QGVAR(preview), []];
+        // The baked network near the camera (Tools > Show / hide Smart AI walk networks)
+        private _prev = [];
+        if (_baked && {missionNamespace getVariable [QGVAR(edenShowNet), true]}) then {
+            // Rebuilt from the stored text when it changes or the logic is moved
+            private _key = [count _text, _o, getDir _logic];
+            private _cache = _logic getVariable [QGVAR(previewKey), []];
+            if (_cache isNotEqualTo _key) then {
+                _logic setVariable [QGVAR(previewKey), _key];
+                _logic setVariable [QGVAR(preview), [_logic, _text] call FUNC(previewBaked)];
+            };
+            _prev = _logic getVariable [QGVAR(preview), []];
+        };
         if (_prev isNotEqualTo [] && {_o distance _cam < _r + 150}) then {
             _prev params ["_pos", "_lines"];
             private _colors = [[0.2, 1, 0.2, 0.7], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1]];

@@ -32,16 +32,6 @@ GVAR(baking) = true;
         };
         private _data = [_area, _origin, _dir] call FUNC(serializeArea);
         _logic set3DENAttribute [QGVAR(navData), _data];
-        // Show what was baked
-        private _lines = [];
-        {
-            private _i = _forEachIndex;
-            {
-                _x params ["_j", "", "_type"];
-                if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP]}) then {_lines append [_i, _j, _type]};
-            } forEach _x;
-        } forEach (_area get "edges");
-        _logic setVariable [QGVAR(preview), [_area get "pos", _lines]];
         _total = _total + count (_area get "pos");
     } forEach _logics;
     GVAR(baking) = nil;
