@@ -1,0 +1,87 @@
+#include "..\script_component.hpp"
+/*
+ * Author: Smart AI
+ * Walks a smart unit one frame toward a point in a straight line.
+ *
+ * Animation method: the engine's own walking is off; the unit plays a walk loop and is
+ * turned toward the point each frame, so he goes exactly where the route says, indoors too.
+ * Engine direct (also used for skeletons without an animation set): the engine walks the
+ * leg in a straight line with no path planning of its own.
+ *
+ * Arguments:
+ * 0: Unit <OBJECT>
+ * 1: Unit state <HASHMAP>
+ * 2: Point ASL <ARRAY>
+ * 3: Pace "WALK" or "RUN" <STRING>
+ * 4: Frame time <NUMBER>
+ *
+ * Return Value:
+ * 0 moving, 1 arrived, 2 stuck <NUMBER>
+ */
+params ["_unit", "_u", "_target", "_pace", "_dt"];
+
+private _pos = getPosASL _unit;
+private _d = _pos distance2D _target;
+if (_d < 0.55 && {abs ((_target select 2) - (_pos select 2)) < 1.6}) exitWith {1};
+
+private _now = CBA_missionTime;
+private _direct = GVAR(moveMethod) == "DIRECT" || {([_unit, "STOP"] call FUNC(moveAnim)) == ""};
+
+if ((_u get "mode") != "MOVE") then {
+    _u set ["mode", "MOVE"];
+    _u set ["direct", _direct];
+    _u set ["bestD", _d];
+    _u set ["progT", _now];
+    _u set ["nudges", 0];
+    _u set ["destPos", []];
+    _unit doWatch objNull;
+    if (_direct) then {
+        _unit enableAI "PATH";
+    } else {
+        _unit disableAI "ANIM";
+    };
+};
+
+// Progress check
+private _stuck = false;
+if (_d < (_u get "bestD") - 0.25) then {
+    _u set ["bestD", _d];
+    _u set ["progT", _now];
+} else {
+    if (_now - (_u get "progT") > 2.5) then {
+        private _nudges = (_u get "nudges") + 1;
+        _u set ["nudges", _nudges];
+        _u set ["progT", _now];
+        _u set ["bestD", _d];
+        if (_nudges > 2) then {
+            _stuck = true;
+        } else {
+            // A small hop forward frees most snags on furniture and door frames.
+            _unit setDir (_pos getDir _target);
+            _unit setVelocityModelSpace [0, 2, 1.2];
+        };
+    };
+};
+if (_stuck) exitWith {2};
+
+if (_direct) then {
+    if ((_u get "destPos") isNotEqualTo _target) then {
+        _u set ["destPos", _target];
+        _unit forceSpeed ([2, 4.5] select (_pace == "RUN"));
+        _unit setDestination [ASLToAGL _target, "LEADER DIRECT", true];
+    };
+} else {
+    private _cur = getDir _unit;
+    private _diff = (((_pos getDir _target) - _cur + 540) % 360) - 180;
+    private _step = GVAR(turnRate) * _dt;
+    if (abs _diff > 1) then {_unit setDir (_cur + (_diff max -_step min _step))};
+    // Turn on the spot first if the point is well off to the side.
+    private _anim = [_unit, [_pace, "STOP"] select (abs _diff > 75)] call FUNC(moveAnim);
+    // Ask once, and again only if the unit still isn't in it a second later (transitions take a moment).
+    if ((_u getOrDefault ["anim", ""]) != _anim || {animationState _unit != _anim && {_now > (_u getOrDefault ["animT", 0])}}) then {
+        _unit playMoveNow _anim;
+        _u set ["anim", _anim];
+        _u set ["animT", _now + 1];
+    };
+};
+0

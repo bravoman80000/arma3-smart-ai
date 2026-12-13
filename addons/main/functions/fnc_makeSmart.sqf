@@ -1,0 +1,50 @@
+#include "..\script_component.hpp"
+/*
+ * Author: Smart AI
+ * Makes a group smart. Runs where the group is local (the server).
+ *
+ * Arguments:
+ * 0: Group <GROUP>
+ *
+ * Return Value:
+ * Group state, or nil <HASHMAP>
+ */
+params ["_group"];
+
+if (!local _group) exitWith {
+    ["Smart AI only runs groups the server controls (not headless client groups)."] call FUNC(feedback);
+    nil
+};
+
+private _state = _group getVariable QGVAR(state);
+if (!isNil "_state") exitWith {_state};
+
+_state = createHashMapFromArray [
+    ["task", "HOLD"],
+    ["path", []],
+    ["wp", 0],
+    ["trail", [[getPosASL leader _group, EDGE_WALK, [], -1, -1]]],
+    ["trailId", 0],
+    ["planning", false],
+    ["planFail", ""],
+    ["needPlan", false],
+    ["pace", GVAR(pace)],
+    ["leader", objNull],
+    ["replans", 0],
+    ["pending", createHashMap]
+];
+_group setVariable [QGVAR(state), _state];
+_group setVariable [QGVAR(smart), true, true];
+_group setBehaviour "AWARE";
+
+{
+    if (alive _x && {!isPlayer _x}) then {[_x] call FUNC(prepareUnit)};
+} forEach units _group;
+
+GVAR(groups) pushBackUnique _group;
+if (GVAR(pfh) < 0) then {
+    GVAR(lastTick) = CBA_missionTime;
+    GVAR(pfh) = [LINKFUNC(tick), 0, []] call CBA_fnc_addPerFrameHandler;
+};
+[_group, "Smart, holding"] call FUNC(setStatus);
+_state

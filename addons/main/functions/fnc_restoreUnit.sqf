@@ -1,0 +1,25 @@
+#include "..\script_component.hpp"
+/*
+ * Author: Smart AI
+ * Gives a unit back to the normal game AI.
+ *
+ * Arguments:
+ * 0: Unit <OBJECT>
+ */
+params ["_unit"];
+
+private _state = _unit getVariable QGVAR(state);
+if (isNil "_state") exitWith {};
+private _act = _state getOrDefault ["act", []];
+if (_act isNotEqualTo []) then {_unit setPosASL (_act select 1)};
+if (alive _unit && {(_state get "mode") in ["MOVE", "ACT"]}) then {
+    private _stop = [_unit, "STOP"] call FUNC(moveAnim);
+    if (_stop != "") then {_unit playMoveNow _stop};
+};
+_unit setVariable [QGVAR(state), nil];
+_unit setVariable [QGVAR(smartUnit), nil, true];
+{_unit enableAI _x} forEach ["PATH", "COVER", "AUTOCOMBAT", "SUPPRESSION", "ANIM"];
+_unit setUnitPos "AUTO";
+_unit doWatch objNull;
+_unit forceSpeed -1;
+if (alive _unit) then {_unit doFollow leader _unit};

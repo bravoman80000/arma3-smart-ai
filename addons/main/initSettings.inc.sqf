@@ -1,0 +1,159 @@
+// Settings marked 1 are forced from the server, which runs the smart AI.
+
+private _category = [SETTINGS_CATEGORY, "Area scan"];
+
+[
+    QGVAR(spacing), "SLIDER",
+    ["Scan spacing (m)", "Distance between sample points. Smaller finds narrow doorways more reliably but scans slower. 0.75 suits most buildings."],
+    _category, [0.5, 1.5, 0.75, 2], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defaultRadius), "SLIDER",
+    ["Default scan radius (m)", "Radius of an area scanned automatically when a smart group is sent somewhere with no network yet."],
+    _category, [10, 100, 35, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(maxRadius), "SLIDER",
+    ["Largest scan radius (m)", "Areas bigger than this are refused. Scan time grows with the square of the radius."],
+    _category, [20, 150, 90, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(scanUp), "SLIDER",
+    ["Scan height above (m)", "How far above the area's centre to look for floors (upper storeys, rooftops)."],
+    _category, [3, 80, 25, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(scanDown), "SLIDER",
+    ["Scan depth below (m)", "How far below the area's centre to look for floors (cellars, tunnels)."],
+    _category, [3, 80, 15, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(headroom), "SLIDER",
+    ["Headroom (m)", "Minimum clear height above a floor for a man to stand there."],
+    _category, [1.4, 2.2, 1.75, 2], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(maxStep), "SLIDER",
+    ["Highest step (m)", "Height difference between neighbouring points that still counts as walking (stairs)."],
+    _category, [0.3, 1, 0.6, 2], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(allowClimb), "CHECKBOX",
+    ["Climb ledges", "Smart AI climb up ledges, boxes and walls."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(maxClimb), "SLIDER",
+    ["Highest climb (m)", "Tallest ledge smart AI will climb up."],
+    _category, [0.8, 3, 2.2, 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(maxDrop), "SLIDER",
+    ["Highest drop (m)", "Tallest ledge smart AI will jump down from."],
+    _category, [0.8, 6, 3.5, 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(allowVault), "CHECKBOX",
+    ["Vault low obstacles", "Smart AI vault over low walls, fences, tables and through open windows."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(scanBudget), "SLIDER",
+    ["Scan time per frame (ms)", "Host time spent scanning each frame. Higher scans faster but costs more frame rate while it runs."],
+    _category, [1, 20, 6, 0], 1
+] call CBA_fnc_addSetting;
+
+_category = [SETTINGS_CATEGORY, "Movement"];
+
+[
+    QGVAR(moveMethod), "LIST",
+    ["Movement method", "Animation: fully scripted steps along the route (precise, the default). Engine direct: the game walks each leg in a straight line (smoother, may wander)."],
+    _category, [["ANIM", "DIRECT"], ["Animation (scripted)", "Engine direct"], 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(pace), "LIST",
+    ["Default pace", "Pace of smart AI unless ordered to run."],
+    _category, [["WALK", "RUN"], ["Tactical walk", "Run"], 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(turnRate), "SLIDER",
+    ["Turn rate (degrees per second)", "How fast a moving smart unit turns."],
+    _category, [90, 720, 360, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(pieTime), "SLIDER",
+    ["Corner check time (s)", "Pause at sharp corners and doors to look around them first. 0 = never pause."],
+    _category, [0, 3, 0.7, 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(openDoors), "CHECKBOX",
+    ["Open doors", "Smart AI open closed doors on their route. Locked doors make them find another way."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(stackGap), "SLIDER",
+    ["Stack spacing (m)", "Distance between men following their leader in single file."],
+    _category, [0.8, 5, 1.5, 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(followWaypoints), "CHECKBOX",
+    ["Follow Zeus waypoints", "A waypoint given to a smart group becomes a smart move. The waypoint is used up. Full speed = run."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+_category = [SETTINGS_CATEGORY, "Combat"];
+
+[
+    QGVAR(spotRange), "SLIDER",
+    ["Close awareness (m)", "Smart AI notice any enemy in plain sight within this range at once, even behind them."],
+    _category, [0, 60, 25, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(engageRange), "SLIDER",
+    ["Engage range (m)", "Smart AI stop to shoot at known enemies in sight within this range."],
+    _category, [10, 400, 100, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(huntRange), "SLIDER",
+    ["Hunt range (m)", "Hunting groups chase enemies within this distance."],
+    _category, [20, 500, 150, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(huntKnows), "CHECKBOX",
+    ["Hunters always know where you are", "Hunting groups chase the nearest enemy without needing to have spotted him (creature style)."],
+    _category, false, 1
+] call CBA_fnc_addSetting;
+
+_category = [SETTINGS_CATEGORY, "Zeus"];
+
+[
+    QGVAR(zeusLabels), "CHECKBOX",
+    ["Show smart group labels", "Zeus sees what each smart group is doing above its leader."],
+    _category, true, 0
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(drawRange), "SLIDER",
+    ["Network draw range (m)", "When the walk network is shown, it is drawn this far around the Zeus camera."],
+    _category, [5, 80, 30, 0], 0
+] call CBA_fnc_addSetting;

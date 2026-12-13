@@ -1,0 +1,82 @@
+#include "..\script_component.hpp"
+/*
+ * Author: Smart AI
+ * Moves a unit along a route one frame: legs, door opening, corner checks,
+ * climbs, drops and vaults.
+ *
+ * Arguments:
+ * 0: Unit <OBJECT>
+ * 1: Unit state <HASHMAP>
+ * 2: Route holder (has "path" and "wp"; a group state also records a trail) <HASHMAP>
+ * 3: Pace <STRING>
+ * 4: Frame time <NUMBER>
+ * 5: Stop after this waypoint, -1 for the end <NUMBER> (default: -1)
+ *
+ * Return Value:
+ * "MOVING", "WAIT", "DONE", "STUCK" or "BLOCKED" <STRING>
+ */
+params ["_unit", "_u", "_holder", "_pace", "_dt", ["_limit", -1]];
+
+private _path = _holder get "path";
+private _wp = _holder get "wp";
+private _end = count _path - 1;
+if (_limit >= 0) then {_end = _end min _limit};
+if (_wp > _end) exitWith {
+    if ((_u get "mode") != "ACT") then {[_unit, _u] call FUNC(stand)};
+    "DONE"
+};
+
+private _now = CBA_missionTime;
+if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
+
+(_path select _wp) params ["_tp", "_type", "_extra"];
+private _recordTrail = "trail" in _holder;
+
+// Climb, drop, vault
+if (_type in [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT]) exitWith {
+    if (_recordTrail && {(_u getOrDefault ["act", []]) isEqualTo []}) then {
+        (_holder get "trail") pushBack [getPosASL _unit, EDGE_WALK, [], -1, -1];
+    };
+    if ([_unit, _u, _tp, _type] call FUNC(act)) then {
+        _holder set ["wp", _wp + 1];
+        _u set ["prep", false];
+        if (_recordTrail) then {(_holder get "trail") pushBack [_tp, _type, [], -1, -1]};
+    };
+    "MOVING"
+};
+
+// Door: stop, open it, look through, then go.
+if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
+    _u set ["prep", true];
+    _extra params [["_bld", objNull], ["_n", 0]];
+    if ([_bld, _n] call FUNC(openDoor)) then {
+        [_unit, _u] call FUNC(stand);
+        _unit doWatch (ASLToAGL (_tp vectorAdd [0, 0, 1.5]));
+        _u set ["pauseUntil", _now + (GVAR(pieTime) max 0.6)];
+        "WAIT"
+    } else {
+        "BLOCKED"
+    };
+};
+
+private _res = [_unit, _u, _tp, _pace, _dt] call FUNC(moveToward);
+if (_res == 2) exitWith {"STUCK"};
+
+if (_res == 1) then {
+    _holder set ["wp", _wp + 1];
+    _u set ["prep", false];
+    // Sharp corner ahead: stop and check around it before going on.
+    if (GVAR(pieTime) > 0 && {_wp < _end}) then {
+        private _next = (_path select (_wp + 1)) select 0;
+        private _prevP = if (_wp > 0) then {(_path select (_wp - 1)) select 0} else {_tp};
+        if (_prevP distance2D _tp > 0.5 && {_tp distance2D _next > 1.5}) then {
+            private _turn = abs (((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180);
+            if (_turn > 50) then {
+                [_unit, _u] call FUNC(stand);
+                _unit doWatch (ASLToAGL (_next vectorAdd [0, 0, 1.5]));
+                _u set ["pauseUntil", _now + GVAR(pieTime)];
+            };
+        };
+    };
+};
+"MOVING"

@@ -1,0 +1,17 @@
+name = "Smart AI"
+author = "Jacob's unit"
+prefix = "sai"
+mainprefix = "z"
+
+[version]
+path = "addons/main/script_version.hpp"
+git_hash = 0
+
+[files]
+include = [
+    "mod.cpp",
+    "README.md",
+]
+
+[hemtt.release]
+folder = "smart_ai"

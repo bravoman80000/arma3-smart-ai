@@ -1,0 +1,85 @@
+#include "..\script_component.hpp"
+/*
+ * Author: Smart AI
+ * Gives a group an order. Runs on the server.
+ *
+ * Arguments:
+ * 0: Group <GROUP>
+ * 1: Order <STRING>
+ *    "SMART"  make smart and hold
+ *    "NORMAL" back to normal AI
+ *    "HOLD"   stop and hold
+ *    "MOVE"   [destination ASL, pace "WALK"/"RUN"]
+ *    "CLEAR"  [centre ASL, radius]  search every spot in the area
+ *    "HUNT"   [] chase the nearest enemy
+ * 2: Arguments <ARRAY> (default: [])
+ */
+params ["_group", "_task", ["_args", []]];
+
+if (isNull _group) exitWith {};
+if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
+
+private _state = [_group] call FUNC(makeSmart);
+if (isNil "_state" || {_task == "SMART"}) exitWith {};
+
+private _leader = leader _group;
+_state set ["task", _task];
+_state set ["path", []];
+_state set ["wp", 0];
+_state set ["planId", (_state getOrDefault ["planId", 0]) + 1];
+_state set ["planning", false];
+_state set ["planFail", ""];
+_state set ["needPlan", false];
+_state set ["replans", 0];
+_state set ["trailId", (_state get "trailId") + 1];
+_state set ["trail", [[getPosASL _leader, EDGE_WALK, [], -1, -1]]];
+_state set ["lookUntil", 0];
+
+{
+    private _u = _x getVariable QGVAR(state);
+    if (!isNil "_u") then {
+        // Finish any climb at once so the new order starts clean.
+        private _act = _u getOrDefault ["act", []];
+        if (_act isNotEqualTo []) then {
+            _x setPosASL (_act select 1);
+            _u set ["act", []];
+            _u set ["mode", "STAND"];
+            _x enableAI "ANIM";
+        };
+        _u set ["planId", (_u getOrDefault ["planId", 0]) + 1];
+        _u set ["planning", false];
+        _u set ["pauseUntil", 0];
+    };
+} forEach units _group;
+
+switch (_task) do {
+    case "MOVE": {
+        _args params ["_dest", ["_pace", GVAR(pace)]];
+        _state set ["dest", _dest];
+        _state set ["pace", _pace];
+        _state set ["needPlan", true];
+        [_group, "Moving"] call FUNC(setStatus);
+    };
+    case "CLEAR": {
+        _args params ["_center", ["_radius", 15]];
+        _state set ["pace", "WALK"];
+        _state set ["pending", createHashMap];
+        _state set ["total", 0];
+        [_state, _leader, _center, _radius] call FUNC(setupClear);
+        [_group, "Clearing: preparing"] call FUNC(setStatus);
+    };
+    case "HUNT": {
+        _state set ["pace", "RUN"];
+        _state set ["huntPos", []];
+        _state set ["nextHunt", 0];
+        [_group, "Hunting"] call FUNC(setStatus);
+    };
+    default {
+        _state set ["task", "HOLD"];
+        {
+            private _u = _x getVariable QGVAR(state);
+            if (!isNil "_u") then {[_x, _u] call FUNC(stand)};
+        } forEach units _group;
+        [_group, "Holding"] call FUNC(setStatus);
+    };
+};

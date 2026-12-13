@@ -1,0 +1,22 @@
+#include "\x\cba\addons\main\script_macros_common.hpp"
+#include "\x\cba\addons\xeh\script_xeh.hpp"
+
+#define DFUNC(var1) TRIPLES(ADDON,fnc,var1)
+#define LINKFUNC(x) {_this call FUNC(x)}
+
+#ifdef DISABLE_COMPILE_CACHE
+    #undef PREP
+    #define PREP(fncName) DFUNC(fncName) = compile preprocessFileLineNumbers QPATHTOF(functions\DOUBLES(fnc,fncName).sqf)
+#else
+    #undef PREP
+    #define PREP(fncName) [QPATHTOF(functions\DOUBLES(fnc,fncName).sqf), QFUNC(fncName)] call CBA_fnc_compileFunction
+#endif
+
+#define SETTINGS_CATEGORY "Smart AI"
+
+// Link types in the walk network
+#define EDGE_WALK 0
+#define EDGE_DOOR 1
+#define EDGE_CLIMB 2
+#define EDGE_DROP 3
+#define EDGE_VAULT 4
