@@ -11,7 +11,10 @@
  *    "HOLD"   stop and hold
  *    "MOVE"   [destination ASL, pace "WALK"/"RUN"]
  *    "CLEAR"  [centre ASL, radius]  search every spot in the area
- *    "HUNT"   [] chase the nearest enemy
+ *    "PATROL" [centre ASL, radius]  keep sweeping the rooms of the area at random
+ *    "HUNT"   [] chase the nearest enemy (a Zeus hunt always knows where enemies are)
+ *    "LEASH"  [centre ASL, radius]  never chase or search beyond this (orders from Zeus still go anywhere)
+ *    "UNLEASH" []
  * 2: Arguments <ARRAY> (default: [])
  * 3: Smart AI's own reaction to contact, not a Zeus order <BOOL> (default: false)
  */
@@ -22,6 +25,21 @@ if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
 
 private _state = [_group] call FUNC(makeSmart);
 if (isNil "_state" || {_task == "SMART"}) exitWith {};
+
+if (_task == "LEASH") exitWith {
+    _state set ["leash", _args];
+    _group setVariable [QGVAR(leash), _args, true];
+    [format ["%1: leashed to %2 m", groupId _group, round (_args select 1)]] call FUNC(feedback);
+};
+if (_task == "UNLEASH") exitWith {
+    _state set ["leash", []];
+    _group setVariable [QGVAR(leash), nil, true];
+};
+
+// What to go back to after reacting to contact: a patrol, or holding alert.
+if (!_reacting) then {
+    _state set ["base", [[], [_task, _args]] select (_task == "PATROL")];
+};
 
 private _leader = leader _group;
 _state set ["task", _task];
@@ -66,16 +84,27 @@ switch (_task) do {
     };
     case "CLEAR": {
         _args params ["_center", ["_radius", 15]];
+        _state set ["searchPos", [[], _center] select _reacting];
         _state set ["pace", "WALK"];
         _state set ["pending", createHashMap];
         _state set ["total", 0];
         [_state, _leader, _center, _radius] call FUNC(setupClear);
         [_group, "Clearing: preparing"] call FUNC(setStatus);
     };
+    case "PATROL": {
+        _args params ["_center", ["_radius", 25]];
+        _state set ["pace", "WALK"];
+        _state set ["pending", createHashMap];
+        _state set ["total", 0];
+        _state set ["patrol", [_center, _radius]];
+        [_state, _leader, _center, _radius, 0.35] call FUNC(setupClear);
+        [_group, "Patrolling"] call FUNC(setStatus);
+    };
     case "HUNT": {
         _state set ["pace", "RUN"];
         _state set ["huntPos", []];
         _state set ["nextHunt", 0];
+        _state set ["lastTarget", CBA_missionTime];
         [_group, "Hunting"] call FUNC(setStatus);
     };
     default {

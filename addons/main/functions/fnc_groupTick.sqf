@@ -66,9 +66,13 @@ private _status = "";
 private _fnc_failed = {
     params ["_why"];
     [format ["%1: %2", groupId _group, _why]] call FUNC(feedback);
-    _state set ["task", "HOLD"];
     _state set ["planFail", ""];
     [_leader, _lu] call FUNC(stand);
+    if (_state getOrDefault ["reacting", false]) then {
+        [_group] call FUNC(returnToBase);
+    } else {
+        _state set ["task", "HOLD"];
+    };
 };
 
 private _fnc_walk = {
@@ -95,6 +99,49 @@ private _fnc_walk = {
     _res
 };
 
+// Sweep the spots of a clear, search or patrol: walk to the nearest unseen spot by
+// route, look around, repeat. Returns true when every spot has been seen.
+private _fnc_sweep = {
+    private _pending = _state get "pending";
+    if (_now >= (_state getOrDefault ["nextSeen", 0])) then {
+        _state set ["nextSeen", _now + 0.5];
+        [_leader, _state, [40, 200] select ((_lu get "mode") == "STAND")] call FUNC(markSeen);
+    };
+    private _path = _state get "path";
+    if ((_state get "wp") < count _path) exitWith {[] call _fnc_walk; false};
+    [_leader, _lu] call FUNC(stand);
+    // Arrived at a spot: take a moment to look around.
+    if (_path isNotEqualTo []) exitWith {
+        _state set ["path", []];
+        _state set ["lookUntil", _now + 1];
+        false
+    };
+    if (_now < (_state getOrDefault ["lookUntil", 0])) exitWith {false};
+    if (count _pending == 0) exitWith {true};
+    [_state, getPosASL _leader] call FUNC(planClearStep);
+    false
+};
+
+private _stayPut = _state getOrDefault ["stayPut", false];
+private _reacting = _state getOrDefault ["reacting", false];
+
+// Alert groups (not under a Zeus Hold, not already busy with an order) go after contacts.
+if (GVAR(reactToContact) && {!_stayPut} && {_task in ["HOLD", "PATROL"]} && {_fighting isEqualTo []}
+    && {!(_state get "planning")} && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
+    _state set ["nextReact", _now + 1];
+    ([_group, _leader] call FUNC(huntTarget)) params ["_enemy", "_epos"];
+    if (!isNull _enemy) then {
+        // Don't search the same spot again and again for someone who isn't there.
+        (_state getOrDefault ["searched", [[0, 0, -1e6], -1e9]]) params ["_spos", "_stime"];
+        if (_epos distance _spos > 6 || {_now > _stime + 60}) then {
+            [_group, "HUNT", [], true] call FUNC(order);
+            [format ["%1: contact, moving to engage", groupId _group]] call FUNC(feedback);
+            _task = "HUNT";
+            _reacting = true;
+        };
+    };
+};
+
 switch (true) do {
     // Hunters keep running their old route while a fresh one is worked out.
     case ((_state get "planning") && {_task != "HUNT" || {(_state get "wp") >= count (_state get "path")}}): {
@@ -114,90 +161,85 @@ switch (true) do {
             _status = "Planning route";
         };
         if (([] call _fnc_walk) == "DONE") then {
-            _state set ["task", "HOLD"];
-            _status = "Arrived, holding";
+            if (_reacting) then {
+                [_group] call FUNC(returnToBase);
+            } else {
+                _state set ["task", "HOLD"];
+            };
+            _status = "Arrived";
         } else {
             _status = ["Moving", "Running"] select (_pace == "RUN");
         };
     };
 
     case (_task == "CLEAR"): {
-        private _pending = _state get "pending";
         private _total = (_state get "total") max 1;
-        // Tick off what the leader can see; a big look when stopped, a quick one on the move.
-        if (_now >= (_state getOrDefault ["nextSeen", 0])) then {
-            _state set ["nextSeen", _now + 0.5];
-            [_leader, _state, [40, 200] select ((_lu get "mode") == "STAND")] call FUNC(markSeen);
-        };
-        _status = format ["Clearing %1%2", round (100 * (1 - count _pending / _total)), "%"];
-
-        private _path = _state get "path";
-        if ((_state get "wp") >= count _path) then {
-            [_leader, _lu] call FUNC(stand);
-            // Arrived at a spot: take a moment to look around.
-            if (_path isNotEqualTo []) exitWith {
-                _state set ["path", []];
-                _state set ["lookUntil", _now + 1];
-            };
-            if (_now < (_state getOrDefault ["lookUntil", 0])) exitWith {};
-            if (count _pending == 0) exitWith {
-                _state set ["task", "HOLD"];
+        private _searching = (_state getOrDefault ["searchPos", []]) isNotEqualTo [];
+        _status = format ["%1 %2%3", ["Clearing", "Searching"] select _searching, round (100 * (1 - count (_state get "pending") / _total)), "%"];
+        if ([] call _fnc_sweep) then {
+            if (_searching) then {
+                _state set ["searched", [_state get "searchPos", _now]];
+                [format ["%1: search done, nothing found", groupId _group]] call FUNC(feedback);
+            } else {
                 [format ["%1: area clear", groupId _group]] call FUNC(feedback);
-                _status = "Area clear, holding";
             };
-            // Next: the nearest unseen spot by route.
-            [_state, getPosASL _leader] call FUNC(planClearStep);
-        } else {
-            [] call _fnc_walk;
+            if (_reacting) then {
+                [_group] call FUNC(returnToBase);
+            } else {
+                _state set ["task", "HOLD"];
+            };
+            _status = "Area clear";
+        };
+    };
+
+    case (_task == "PATROL"): {
+        _status = "Patrolling";
+        if ([] call _fnc_sweep) then {
+            // Round done: a fresh random set of spots.
+            (_state get "patrol") params ["_center", "_radius"];
+            [_state, _leader, _center, _radius, 0.35] call FUNC(setupClear);
         };
     };
 
     case (_task == "HUNT"): {
         if (_now >= (_state get "nextHunt")) then {
             _state set ["nextHunt", _now + 2];
-            private _target = [_group, _leader, !(_state getOrDefault ["reacting", false])] call FUNC(huntTarget);
-            if (isNull _target) exitWith {
-                _state set ["path", []];
-                _state set ["huntPos", []];
-                // A contact reaction ends after a while with nobody to chase.
-                if (_state getOrDefault ["reacting", false] && {_now > (_state getOrDefault ["lastTarget", _now]) + 20}) then {
-                    _state set ["task", "HOLD"];
-                    _state set ["reacting", false];
+            ([_group, _leader, !_reacting] call FUNC(huntTarget)) params ["_target", "_tp"];
+            private _last = _state get "huntPos";
+            private _arrived = (_state get "wp") >= count (_state get "path") && {_last isNotEqualTo []} && {_leader distance _last < 4};
+            switch (true) do {
+                // Got to where we thought he was and he's not in sight: search around there.
+                case (_arrived && {_reacting}): {
+                    [_group, "CLEAR", [_last, 12], true] call FUNC(order);
+                };
+                case (isNull _target): {
+                    _state set ["path", []];
+                    _state set ["huntPos", []];
+                    if (_reacting && {_now > (_state get "lastTarget") + 20}) then {[_group] call FUNC(returnToBase)};
+                };
+                default {
+                    _state set ["lastTarget", _now];
+                    if (_last isEqualTo [] || {_tp distance _last > 3} || {(_state get "wp") >= count (_state get "path")}) then {
+                        _state set ["huntPos", _tp];
+                        [_state, getPosASL _leader, _tp, _state get "skip", true] call FUNC(planPath);
+                    };
                 };
             };
-            _state set ["lastTarget", _now];
-            private _tp = getPosASL _target;
-            private _last = _state get "huntPos";
-            if (_last isEqualTo [] || {_tp distance _last > 3} || {(_state get "wp") >= count (_state get "path")}) then {
-                _state set ["huntPos", _tp];
-                _state set ["needPlan", false];
-                [_state, getPosASL _leader, _tp, _state get "skip", true] call FUNC(planPath);
-            };
         };
-        if ((_state get "huntPos") isEqualTo []) then {
-            [_leader, _lu] call FUNC(stand);
-            _status = "Hunting: no target";
-        } else {
-            [] call _fnc_walk;
-            _status = "Hunting";
+        if ((_state get "task") == "HUNT") then {
+            if ((_state get "huntPos") isEqualTo []) then {
+                [_leader, _lu] call FUNC(stand);
+                _status = "Hunting: no enemies";
+            } else {
+                [] call _fnc_walk;
+                _status = ["Hunting", "Reacting to contact"] select _reacting;
+            };
         };
     };
 
     default {
         if !(_leader in _fighting) then {[_leader, _lu] call FUNC(stand)};
-        _status = ["Holding (alert)", "Holding"] select (_state getOrDefault ["stayPut", false]);
-        // Not told to hold: go after enemies the group knows about but can't see.
-        if (GVAR(reactToContact) && {!(_state getOrDefault ["stayPut", false])} && {_fighting isEqualTo []}
-            && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
-            _state set ["nextReact", _now + 1];
-            private _enemy = _leader findNearestEnemy _leader;
-            if (!isNull _enemy && {alive _enemy} && {_leader distance _enemy < GVAR(huntRange)} && {_leader knowsAbout _enemy > 1}) then {
-                [_group, "HUNT", [], true] call FUNC(order);
-                _state set ["lastTarget", _now];
-                [format ["%1: contact, moving to engage", groupId _group]] call FUNC(feedback);
-                _status = "Reacting to contact";
-            };
-        };
+        _status = ["Holding (alert)", "Holding"] select _stayPut;
     };
 };
 
@@ -210,6 +252,22 @@ if ((_lu get "mode") == "MOVE") then {
         _state set ["trailId", (_state get "trailId") + 1];
         _state set ["trail", [[_lp, EDGE_WALK, [], -1, -1]]];
     };
+};
+
+// Leader stopped for a moment: work out spots for the others to spread to.
+if ((_lu get "mode") == "STAND" && {count _units > 1}) then {
+    if ((_state getOrDefault ["standSince", -1]) < 0) then {_state set ["standSince", _now]};
+    if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
+        private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
+        if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
+        private _slots = [_area, _leader, count _units - 1] call FUNC(spreadSlots);
+        // An empty result is remembered as [[]] so it isn't recomputed every frame.
+        _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
+        _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];
+    };
+} else {
+    _state set ["standSince", -1];
+    _state set ["spread", []];
 };
 
 // Followers

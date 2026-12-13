@@ -4,6 +4,7 @@ PREP(clearDialog);
 PREP(clickPos);
 PREP(draw);
 PREP(getGroups);
+PREP(radiusDialog);
 PREP(receiveNetwork);
 PREP(scanDialog);
 PREP(surfaceUnderCursor);

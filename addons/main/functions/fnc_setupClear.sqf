@@ -9,16 +9,17 @@
  * 1: Leader <OBJECT>
  * 2: Centre ASL <ARRAY>
  * 3: Radius <NUMBER>
+ * 4: Share of the spots to visit, 1 = all (patrols take a random part each round) <NUMBER> (default: 1)
  */
-params ["_state", "_leader", "_center", "_radius"];
+params ["_state", "_leader", "_center", "_radius", ["_share", 1]];
 
 private _id = (_state getOrDefault ["planId", 0]) + 1;
 _state set ["planId", _id];
 _state set ["planning", true];
 _state set ["planFail", ""];
 
-[_state, getPosASL _leader, _center, _radius, _id] spawn {
-    params ["_state", "_from", "_center", "_radius", "_id"];
+[_state, getPosASL _leader, _center, _radius, _id, _share] spawn {
+    params ["_state", "_from", "_center", "_radius", "_id", "_share"];
     private _area = [_from, _center] call FUNC(requestArea);
     private _fail = "";
     private _pending = createHashMap;
@@ -52,7 +53,7 @@ _state set ["planFail", ""];
         };
         {
             private _p = _pos select _x;
-            if (_p distance2D _center <= _radius && {abs ((_p select 2) - (_center select 2)) < 12}) then {
+            if (_p distance2D _center <= _radius && {abs ((_p select 2) - (_center select 2)) < 12} && {_share >= 1 || {random 1 < _share}}) then {
                 _pending set [_x, true];
             };
         } forEach _queue;

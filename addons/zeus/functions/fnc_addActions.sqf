@@ -53,7 +53,20 @@ private _fnc_add = {
 [QGVAR(clearArea), "Clear area...", {
     [[_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos)] call FUNC(clearDialog);
 }, _any, []] call _fnc_add;
+[QGVAR(patrol), "Patrol area...", {
+    ["Patrol area", "The group keeps sweeping rooms inside this radius at random, and reacts to contact.", 25,
+        [_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos), "PATROL"] call FUNC(radiusDialog);
+}, _any, []] call _fnc_add;
 [QGVAR(hunt), "Hunt nearest enemy", _order, _any, ["HUNT", "none"]] call _fnc_add;
+[QGVAR(leash), "Leash here...", {
+    ["Leash", "The group won't chase or search beyond this radius. Your own orders can still send it anywhere.", 30,
+        [_objects, _groups] call FUNC(getGroups), [_position] call FUNC(clickPos), "LEASH"] call FUNC(radiusDialog);
+}, _any, []] call _fnc_add;
+[QGVAR(unleash), "Remove leash", _order, {
+    ([_objects, _groups, true] call FUNC(getGroups)) findIf {
+        ((_x getVariable [QEGVAR(main,leash), []]) isNotEqualTo [])
+    } != -1
+}, ["UNLEASH", "none"]] call _fnc_add;
 [QGVAR(hold), "Hold", _order, _smart, ["HOLD", "none"]] call _fnc_add;
 [QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL", "none"]] call _fnc_add;
 

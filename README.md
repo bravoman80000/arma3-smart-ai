@@ -28,8 +28,15 @@ Select AI units or groups, right-click a spot and open **Smart AI**. Orders go t
 - **Move here / Run here.** Normal Zeus waypoints also work on a smart group ("Full" speed means run).
 - **Clear this building.** Right-click on a building. The group goes to the nearest unseen spot by actual route, so it finishes one room before the next. It looks around, and repeats until it has seen every spot it can reach on every floor, then reports "area clear". On compositions, which aren't one building, it asks for a radius.
 - **Clear area...** does the same with a radius you choose.
-- **Hunt nearest enemy.** The group chases the nearest enemy, re-routing as the target moves. A Zeus hunt order always knows where the enemy is. When a group starts hunting by itself after contact, it only chases enemies it knows about, unless *Hunters always know where you are* is on.
-- **Hold** keeps the group in place even under fire. Without a Hold order (after Make smart, or once a move is done) a smart group is *alert*. It goes after enemies it knows about but can't see, such as someone shooting at or near it, and settles back once nobody is left to chase. You can turn this off with *React to contact* in the settings.
+- **Patrol area...** The group keeps sweeping a random set of the rooms inside a radius, room by room, and reacts to contact.
+- **Hunt nearest enemy.** The group chases the nearest enemy, re-routing as the target moves. A Zeus hunt order always knows where the enemy is.
+- **Hold** keeps the group in place even under fire.
+- **Leash here... / Remove leash.** The group won't chase or search beyond the radius. Your own orders can still send it anywhere. There's no leash by default.
+
+**Reacting by itself.** A smart group that isn't under a Hold order is alert. That covers after Make smart, after a move, and while patrolling. When it knows about an enemy it can't see, such as someone shooting at or near it, it goes to where it *thinks* the enemy is (not where he really is). If nobody's there, it searches around that spot room by room, then goes back to its patrol or holds, back inside its leash if it has one. Turn this off with *React to contact* in the settings.
+
+**How the squad moves.** The leader picks the route and the others follow without conga-lining. Where there's room, each man walks off to the side of the leader's footsteps, so the group moves in a loose wedge. In doorways, corridors and tunnels they fall into single file on the leader's exact footsteps, climbs included. When the leader stops (door, corner, holding, looking around a room), each man moves to his own spot in sight of the leader, spread as far apart as the room allows. That puts them in the corners, and each covers outward. Each man fights by himself when he sees an enemy.
+
 - **Back to normal AI.**
 - **Scan area here...** pre-scans an area with a radius you choose.
 - **Forget walk network here.**
