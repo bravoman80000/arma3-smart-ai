@@ -8,7 +8,8 @@
  * Arguments:
  * Areas <ARRAY>
  */
-private _areas = +_this;
+// Not +_this: that would deep-copy the area hashmaps and the join would be lost.
+private _areas = _this select {true};
 
 // Sort into groups of overlapping areas.
 private _groups = _areas apply {[_x]};
