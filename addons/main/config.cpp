@@ -137,7 +137,15 @@ class Display3DEN {
         class MenuStrip: ctrlMenuStrip {
             class Items {
                 class Tools {
-                    items[] += {QGVAR(bake), QGVAR(bakeSelected), QGVAR(showNet)};
+                    items[] += {QGVAR(bake), QGVAR(bakeSelected), QGVAR(showNet), QGVAR(toPlain), QGVAR(toModules)};
+                };
+                class GVAR(toPlain) {
+                    text = "Smart AI: let players join without the mod";
+                    action = QUOTE(with missionNamespace do {[true] call FUNC(edenConvert)});
+                };
+                class GVAR(toModules) {
+                    text = "Smart AI: convert back to modules (to edit / rebake)";
+                    action = QUOTE(with missionNamespace do {[false] call FUNC(edenConvert)});
                 };
                 class GVAR(bakeSelected) {
                     text = "Bake selected Smart AI walk networks";

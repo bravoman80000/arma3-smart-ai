@@ -11,6 +11,7 @@ PREP(defendSlots);
 PREP(doorFromHits);
 PREP(doorModule);
 PREP(drawEden);
+PREP(edenConvert);
 PREP(engageTick);
 PREP(engineMode);
 PREP(feedback);

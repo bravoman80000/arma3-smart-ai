@@ -5,11 +5,13 @@ if (!isServer) exitWith {};
 // Walk networks baked in the editor (Walk Network logics, also inside compositions)
 [{
     private _loaded = [];
+    // Walk Network modules, and plain Game Logics converted for players without the mod
+    private _logics = (allMissionObjects QGVAR(navData))
+        + ((allMissionObjects "Logic") select {(typeOf _x) == "Logic" && {!isNil {_x getVariable QGVAR(navData)}}});
     {
         private _area = [_x] call FUNC(loadBaked);
         if (count _area > 0) then {_loaded pushBack _area};
-    } forEach (allMissionObjects QGVAR(navData));
-    private _logics = allMissionObjects QGVAR(navData);
+    } forEach _logics;
     diag_log format ["[Smart AI] Walk Network logics: %1, baked networks loaded: %2", count _logics, count _loaded];
     if (_logics isNotEqualTo []) then {
         private _spots = 0;
@@ -25,6 +27,9 @@ if (!isServer) exitWith {};
         _loaded spawn FUNC(joinBaked);
     };
 }, [], 1] call CBA_fnc_waitAndExecute;
+
+// Door classes listed by a converted Game Logic
+{GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);
 
 [QGVAR(order), LINKFUNC(order)] call CBA_fnc_addEventHandler;
 

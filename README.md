@@ -84,6 +84,10 @@ Changed just one part? Select its Walk Network logic(s) and use **Tools > Bake s
 
 When the mission starts, Zeus chat says how many baked networks loaded. A group coming from outside walks (with the game's own pathfinding) to the baked structure's nearest way in from open ground, then follows the baked network inside. The network moves and turns with the logic, so a baked composition placed anywhere in Eden brings its network along. Bake again after changing the structure. A baked network is used before any scan.
 
+### Letting players join without the mod
+
+Smart AI only runs on the server (the host when you host from your game), and Zeus needs it for the menus. Players don't. But a mission lists the mod of every object placed in it, so a **Walk Network, Door or Breachable module** placed in Eden makes every joining player need Smart AI. Before saving the mission you play, use **Tools > Smart AI: let players join without the mod**. It swaps those modules for plain Game Logics and init lines that carry the same data, which players without the mod can load. To edit or rebake, use **Tools > Smart AI: convert back to modules** first, then convert again before saving. Missions without any Smart AI modules never need it on players' machines.
+
 ## Climbing and Advanced Vault System
 
 With **Advanced Vault System** (Webknight) loaded **on the server**, smart AI climb and vault with its animations. Smart AI faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, Smart AI does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
