@@ -19,12 +19,13 @@ GVAR(baking) = true;
     private _total = 0;
     {
         private _logic = _x;
-        private _radius = ((_logic get3DENAttribute QGVAR(radius)) select 0) max 5 min 150;
+        if (isNull _logic) then {continue};
+        private _radius = ((_logic get3DENAttribute QGVAR(radius)) param [0, 30]) max 5 min 150;
         private _origin = getPosASL _logic;
         private _dir = getDir _logic;
         [format ["Baking %1 of %2 (%3 m)...", _forEachIndex + 1, count _logics, round _radius]] call FUNC(feedback);
-        private _up = ((_logic get3DENAttribute QGVAR(up)) select 0) max 2;
-        private _down = ((_logic get3DENAttribute QGVAR(down)) select 0) max 2;
+        private _up = ((_logic get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
+        private _down = ((_logic get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
         private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
         // Fast: most of each frame (the editor slows down). Background: keep editing while it bakes.
         _area set ["budget", [GVAR(scanBudget), 40] select (GVAR(bakeSpeed) == "FAST")];

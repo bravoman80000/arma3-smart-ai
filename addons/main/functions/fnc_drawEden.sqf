@@ -14,14 +14,15 @@ private _cam = getPosASL get3DENCamera;
 {
     private _logic = _x;
     private _o = getPosASL _logic;
-    if (_o distance2D _cam < 1500) then {
-        private _r = ((_logic get3DENAttribute QGVAR(radius)) select 0) max 5 min 150;
-        private _up = (_logic get3DENAttribute QGVAR(up)) select 0;
-        private _down = (_logic get3DENAttribute QGVAR(down)) select 0;
+    // A logic deleted since the list was made is null for up to a second: skip it.
+    if (!isNull _logic && {_o distance2D _cam < 1500}) then {
+        private _r = ((_logic get3DENAttribute QGVAR(radius)) param [0, 30]) max 5 min 150;
+        private _up = (_logic get3DENAttribute QGVAR(up)) param [0, 25];
+        private _down = (_logic get3DENAttribute QGVAR(down)) param [0, 15];
         // The stored network can be big: read it once a second, not every frame.
         if (diag_tickTime > (_logic getVariable [QGVAR(textT), 0])) then {
             _logic setVariable [QGVAR(textT), diag_tickTime + 1];
-            _logic setVariable [QGVAR(text), (_logic get3DENAttribute QGVAR(navData)) select 0];
+            _logic setVariable [QGVAR(text), (_logic get3DENAttribute QGVAR(navData)) param [0, ""]];
         };
         private _text = _logic getVariable [QGVAR(text), ""];
         private _baked = _text != "";
