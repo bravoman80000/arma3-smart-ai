@@ -33,7 +33,23 @@ private _fnc_resume = {
     _state set ["path", []];
     _state set ["wp", 0];
     if (_ok) then {
-        [_b get "hit", true] call FUNC(forgetAt);
+        // Scanned networks there are redone; a baked one gets a link through the breach instead.
+        [_b get "hit"] call FUNC(forgetAt);
+        private _baked = [[_b get "spot"]] call FUNC(findArea);
+        if (_baked getOrDefault ["baked", false]) then {
+            private _spot = _b get "spot";
+            private _hit = _b get "hit";
+            private _beyond = _hit vectorAdd ((vectorNormalized ((_hit vectorDiff _spot) vectorMultiply 1)) vectorMultiply 1.5);
+            _beyond set [2, _spot select 2];
+            private _na = [_baked, _spot] call FUNC(nearestNode);
+            private _nb = [_baked, _beyond] call FUNC(nearestNode);
+            if (_na >= 0 && {_nb >= 0} && {_na != _nb}) then {
+                private _pos = _baked get "pos";
+                private _cost = ((_pos select _na) distance _spot) + (_spot distance _beyond) + (_beyond distance (_pos select _nb));
+                ((_baked get "edges") select _na) pushBack [_nb, _cost, EDGE_WALK, [], [_spot, _beyond]];
+                ((_baked get "edges") select _nb) pushBack [_na, _cost, EDGE_WALK, [], [_beyond, _spot]];
+            };
+        };
         _state set ["task", _task];
         _state set ["needPlan", true];
         _state set ["huntPos", []];
