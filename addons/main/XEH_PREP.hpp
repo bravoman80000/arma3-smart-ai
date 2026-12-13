@@ -46,6 +46,7 @@ PREP(restoreUnit);
 PREP(returnToBase);
 PREP(scanArea);
 PREP(scanStep);
+PREP(sendInvestigators);
 PREP(sendNetwork);
 PREP(sendOrder);
 PREP(serializeArea);

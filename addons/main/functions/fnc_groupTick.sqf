@@ -217,9 +217,24 @@ if (GVAR(reactToContact) && {!_stayPut} && {_task in ["HOLD", "PATROL"]} && {_fi
             if (GVAR(defendReact) && {(_losses select 0) >= 2 || {_know < 2.5} || {_shot}}) then {
                 if (_shot) then {_epos = _hitBy select 0};
                 private _threat = [_epos, _losses select 1] select ((_losses select 1) isNotEqualTo [] && {_know < 2.5});
-                [_group, "DEFEND", [_threat, (_losses select 0) >= 2], true] call FUNC(order);
-                [format ["%1: contact, %2", groupId _group, ["taking up positions toward it", "men down nearby, defending"] select ((_losses select 0) >= 2)]] call FUNC(feedback);
+                private _heardOnly = (_losses select 0) < 2 && {!_shot};
+                if (_heardOnly && {count _units < 3 || {!isNull (_group getVariable [QGVAR(parent), grpNull])}}) exitWith {
+                    // Too few to split (or already the investigators): go and look, carefully.
+                    [_group, "CLEAR", [_threat, 12], true] call FUNC(order);
+                    [format ["%1: heard contact, investigating", groupId _group]] call FUNC(feedback);
+                    _task = "CLEAR";
+                };
+                [_group, "DEFEND", [_threat, !_heardOnly], true] call FUNC(order);
                 _task = "DEFEND";
+                if (_heardOnly) then {
+                    // Send one or two men to look while the rest cover the way it came from.
+                    private _n = [1, 2] select (count _units >= 4);
+                    private _team = (_units - [_leader]) select [count _units - 1 - _n, _n];
+                    [_group, _team, _threat] call FUNC(sendInvestigators);
+                    [format ["%1: heard contact, %2 going to look, the rest covering", groupId _group, count _team]] call FUNC(feedback);
+                } else {
+                    [format ["%1: %2, defending", groupId _group, ["under fire", "men down nearby"] select ((_losses select 0) >= 2)]] call FUNC(feedback);
+                };
             } else {
                 [_group, "HUNT", [], true] call FUNC(order);
                 [format ["%1: contact, moving to engage", groupId _group]] call FUNC(feedback);
