@@ -98,4 +98,5 @@ if (!_opened) then {
         };
     } forEach (actionIDs _bld);
 };
-true
+// Nothing on it could be opened (a sealed prop door): treat it as locked.
+_opened

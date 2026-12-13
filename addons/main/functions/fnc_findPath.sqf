@@ -72,7 +72,12 @@ while {_hf isNotEqualTo [] && {!_found} && {_iter < 30000}} do {
             private _gCur = _g get _cur;
             {
                 _x params ["_n", "_cost", "_type"];
-                if (!(_n in _closed) && {!(_type in _skipTypes)} && {!([_cur, _n] in _blocked)}) then {
+                // Locked doors (Zeus or mission locked) are walls.
+                if (_type == EDGE_DOOR) then {
+                    (_x select 3) params [["_bld", objNull], ["_dn", 1]];
+                    if (!isNull _bld && {(_bld getVariable [format ["bis_disabled_Door_%1", _dn], 0]) == 1}) then {_type = -1};
+                };
+                if (_type >= 0 && {!(_n in _closed)} && {!(_type in _skipTypes)} && {!([_cur, _n] in _blocked)}) then {
                     private _ng = _gCur + _cost;
                     if (_ng < (_g getOrDefault [_n, 1e9])) then {
                         _g set [_n, _ng];

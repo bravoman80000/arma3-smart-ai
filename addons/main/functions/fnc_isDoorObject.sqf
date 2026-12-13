@@ -38,7 +38,9 @@ if (!_anim) then {
     // Named as a door
     private _name = toLowerANSI (_cls + " " + getText (_cfg >> "displayName"));
     // ...but not doorways and frames, which are walls with a hole
-    _anim = (_name find "door" >= 0 || {_name find "hatch" >= 0}) && {_name find "doorway" < 0} && {_name find "frame" < 0};
+    _anim = (_name find "door" >= 0 || {_name find "hatch" >= 0}) && {_name find "doorway" < 0} && {_name find "frame" < 0}
+        // Locked or sealed props named as doors can't be opened at all: they're walls.
+        && {_name find "lock" < 0} && {_name find "seal" < 0};
 };
 if (!_anim) then {
     // An "open" action added by a script
