@@ -26,8 +26,23 @@ GVAR(baking) = true;
         private _up = ((_logic get3DENAttribute QGVAR(up)) select 0) max 2;
         private _down = ((_logic get3DENAttribute QGVAR(down)) select 0) max 2;
         private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
+        // Nobody is playing in the editor: use most of each frame.
+        _area set ["budget", 40];
+        private _note = diag_tickTime + 3;
+        private _names = createHashMapFromArray [
+            ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],
+            ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["PRUNE", "pruning"],
+            ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
+        ];
         waitUntil {
             [[_area], -1] call FUNC(scanStep);
+            if (diag_tickTime > _note && {!(_area get "ready")}) then {
+                _note = diag_tickTime + 3;
+                private _phase = _area get "phase";
+                private _of = if (_phase == "FLOORS") then {count (_area get "columns")} else {count (_area get "pos")};
+                [format ["Baking %1 of %2: %3, %4%5", _forEachIndex + 1, count _logics, _names getOrDefault [_phase, "working"],
+                    round (100 * ((_area get "i") / (_of max 1)) min 100), "%"]] call FUNC(feedback);
+            };
             _area get "ready"
         };
         private _data = [_area, _origin, _dir] call FUNC(serializeArea);

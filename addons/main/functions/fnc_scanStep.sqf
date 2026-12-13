@@ -26,7 +26,7 @@ params ["_args", "_handle"];
 _args params ["_area"];
 
 private _t0 = diag_tickTime;
-private _budget = GVAR(scanBudget) / 1000;
+private _budget = (_area getOrDefault ["budget", GVAR(scanBudget)]) / 1000;
 private _center = _area get "center";
 _center params ["_cx", "_cy", "_cz"];
 private _s = _area get "spacing";
