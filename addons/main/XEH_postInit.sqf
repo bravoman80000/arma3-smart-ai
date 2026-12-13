@@ -37,6 +37,17 @@ if (!isServer) exitWith {};
     [format ["%1 object(s) %2", count _objects, ["no longer breachable", "marked breachable"] select _on]] call FUNC(feedback);
 }] call CBA_fnc_addEventHandler;
 
+// Zeus marks a prop's class as a door (all props of that type count as doors from now on)
+[QGVAR(markDoor), {
+    params ["_objects"];
+    private _classes = [];
+    {
+        GVAR(doorClasses) set [typeOf _x, true];
+        _classes pushBackUnique typeOf _x;
+    } forEach _objects;
+    [format ["Marked as doors: %1. Forget and rescan the walk network there to use them.", _classes joinString ", "]] call FUNC(feedback);
+}] call CBA_fnc_addEventHandler;
+
 // Auto smart AI
 [LINKFUNC(autoTick), 2] call CBA_fnc_addPerFrameHandler;
 

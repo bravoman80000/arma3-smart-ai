@@ -54,6 +54,17 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         // doesn't hide the floor under it or block the way; links through them are
         // marked as door links afterwards.
         case "DOORS": {
+            // In the editor, props synced to a Door module are doors (their whole class).
+            if (is3DEN) then {
+                {
+                    if (typeOf _x == QGVAR(doorModule)) then {
+                        {
+                            private _o = _x select 1;
+                            if (_o isEqualType objNull) then {GVAR(doorClasses) set [typeOf _o, true]};
+                        } forEach (get3DENConnections _x);
+                    };
+                } forEach ((all3DENEntities select 3) + (all3DENEntities select 0));
+            };
             private _doors = [];
             {
                 if (!isObjectHidden _x && {[_x] call FUNC(isDoorObject)}) then {

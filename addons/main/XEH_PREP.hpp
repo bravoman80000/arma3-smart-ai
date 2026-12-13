@@ -8,6 +8,7 @@ PREP(buildRoute);
 PREP(canClimb);
 PREP(canWalk);
 PREP(doorFromHits);
+PREP(doorModule);
 PREP(drawEden);
 PREP(engageTick);
 PREP(engineMode);

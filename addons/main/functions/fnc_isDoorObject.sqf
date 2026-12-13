@@ -12,6 +12,9 @@
  */
 params ["_o"];
 
+// Marked by hand (Zeus "Mark as door", or synced to a Door module): that whole class.
+if (_o getVariable [QGVAR(isDoor), false]) exitWith {true};
+
 private _cls = typeOf _o;
 private _known = GVAR(doorClasses) getOrDefault [_cls, -1];
 if (_known isEqualType true) exitWith {_known};
