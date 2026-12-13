@@ -40,6 +40,7 @@ private _fnc_doorNum = {
 
 private _opened = false;
 private _cfg = configOf _bld;
+private _fnc_numbered = {
 {
     if (([configName _x] call _fnc_doorNum) == _n) then {
         _bld animateSource [configName _x, 1];
@@ -53,20 +54,11 @@ private _cfg = configOf _bld;
     };
 } forEach animationNames _bld;
 
-if (!_opened) then {
-    // Doors named without a number (single-door objects): open any door animation.
-    {
-        private _a = toLowerANSI configName _x;
-        if (_a find "door" >= 0 || {_a find "hatch" >= 0} || {_a find "gate" >= 0}) then {_bld animateSource [configName _x, 1]; _opened = true};
-    } forEach configProperties [_cfg >> "AnimationSources", "isClass _x"];
-    {
-        private _a = toLowerANSI _x;
-        if (_a find "door" >= 0 || {_a find "hatch" >= 0}) then {_bld animate [_x, 1]; _opened = true};
-    } forEach animationNames _bld;
 };
-
+private _fnc_actions = {
 if (!_opened) then {
-    // Last resort: the door's own open action from its config.
+    // A door prop with its own "Open" action (config): use it the way a player would.
+    // Animating its parts directly can leave scripted doors stuck half open.
     {
         private _statement = getText (_x >> "statement");
         private _label = toLowerANSI (getText (_x >> "displayName") + " " + configName _x);
@@ -98,5 +90,28 @@ if (!_opened) then {
         };
     } forEach (actionIDs _bld);
 };
+};
+// A door prop (a separate door object, like OPTRE's): its own Open action first, the way a
+// player opens it, since animating its parts directly can leave it stuck half open.
+// Building doors: their numbered door animations first.
+if ([_bld] call FUNC(isDoorObject)) then {
+    call _fnc_actions;
+    if (!_opened) then {call _fnc_numbered};
+} else {
+    call _fnc_numbered;
+    if (!_opened) then {call _fnc_actions};
+};
+if (!_opened) then {
+    // Last resort, no action to use: open any door animation.
+    {
+        private _a = toLowerANSI configName _x;
+        if (_a find "door" >= 0 || {_a find "hatch" >= 0} || {_a find "gate" >= 0}) then {_bld animateSource [configName _x, 1]; _opened = true};
+    } forEach configProperties [_cfg >> "AnimationSources", "isClass _x"];
+    {
+        private _a = toLowerANSI _x;
+        if (_a find "door" >= 0 || {_a find "hatch" >= 0}) then {_bld animate [_x, 1]; _opened = true};
+    } forEach animationNames _bld;
+};
+
 // Nothing on it could be opened (a sealed prop door): treat it as locked.
 _opened

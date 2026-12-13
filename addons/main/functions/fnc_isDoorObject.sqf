@@ -20,6 +20,14 @@ private _cls = typeOf _o;
 private _known = GVAR(doorClasses) getOrDefault [_cls, -1];
 if (_known isEqualType true) exitWith {_known};
 private _cfg = configOf _o;
+// Crates, lockers and anything else with an inventory open too, but they aren't doors.
+if (_o isKindOf "ReammoBox_F" || {_o isKindOf "ReammoBox"}
+    || {getNumber (_cfg >> "maximumLoad") > 0} || {getNumber (_cfg >> "transportMaxWeapons") > 0}
+    || {getNumber (_cfg >> "transportMaxMagazines") > 0} || {getNumber (_cfg >> "transportMaxBackpacks") > 0}
+) exitWith {
+    GVAR(doorClasses) set [_cls, false];
+    false
+};
 private _anim = (configProperties [_cfg >> "AnimationSources", "isClass _x"]) findIf {
     private _n = toLowerANSI configName _x;
     _n find "door" >= 0 || {_n find "hatch" >= 0} || {_n find "gate" >= 0}

@@ -86,6 +86,16 @@ if (_direct) then {
         };
     };
 } else {
+    // Two men walking into the same spot: step aside (scripted walking has no collision).
+    if (_now > (_u getOrDefault ["nextShove", 0])) then {
+        _u set ["nextShove", _now + 0.5];
+        private _near = (_unit nearEntities [["CAManBase"], 0.6]) select {_x != _unit && {alive _x}};
+        if (_near isNotEqualTo []) then {
+            private _o = _near select 0;
+            private _rel = (_unit getRelDir _o);
+            _unit setVelocityModelSpace [[1.4, -1.4] select (_rel < 180), 0, 0.2];
+        };
+    };
     private _cur = getDir _unit;
     private _diff = (((_pos getDir _target) - _cur + 540) % 360) - 180;
     private _step = GVAR(turnRate) * _dt;
