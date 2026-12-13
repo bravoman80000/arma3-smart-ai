@@ -18,6 +18,10 @@ if (!local _group) exitWith {
 
 private _state = _group getVariable QGVAR(state);
 if (!isNil "_state") exitWith {_state};
+if (GVAR(skipWebknight) && {[_group] call FUNC(isWebknight)}) exitWith {
+    [format ["%1 is run by Webknight's AI: left alone (setting: Leave Webknight AI alone)", groupId _group]] call FUNC(feedback);
+    nil
+};
 
 _state = createHashMapFromArray [
     ["task", "HOLD"],

@@ -28,7 +28,7 @@ Doors: any door whose parts or animations are named "door" plus a number is foun
 
 ## Using it in Zeus
 
-Select AI units or groups, right-click a spot and open **Smart AI**. You can also **right-click the AI themselves**, pick an order, and then left-click the spot (a line shows where it'll go, and right-click cancels). Orders go to the surface under your cursor, so you can point at a floor inside a composition, a tunnel or a rooftop. A normal Zeus waypoint can only land on the terrain, so inside compositions use **Move here**. A waypoint over a composition is taken to mean the leader's own floor.
+Select AI units or groups, right-click a spot and open **Smart AI**. The menu is grouped: **Make smart**, **Make smart in radius...**, **Orders** (move, run, clear, patrol, hunt, hold, leash), **Back to normal AI**, **Walk network** (scan, link, forget, show/hide) and **This prop** (mark as door, breachable). You can also **right-click the AI themselves**, pick an order, and then left-click the spot (a line shows where it'll go, and right-click cancels). Orders go to the surface under your cursor, so you can point at a floor inside a composition, a tunnel or a rooftop. A normal Zeus waypoint can only land on the terrain, so inside compositions use **Move here**. A waypoint over a composition is taken to mean the leader's own floor.
 
 - **Make smart.** The group holds and waits for orders.
 - **Move here / Run here.** Normal Zeus waypoints also work on a smart group ("Full" speed means run).
@@ -39,12 +39,12 @@ Select AI units or groups, right-click a spot and open **Smart AI**. You can als
 - **Hold** keeps the group in place even under fire.
 - **Leash here... / Remove leash.** The group won't chase or search beyond the radius. Your own orders can still send it anywhere. There's no leash by default.
 
-**Reacting by itself.** A smart group that isn't under a Hold order is alert. That covers after Make smart, after a move, and while patrolling. When it knows about an enemy it can't see, such as someone shooting at or near it, it goes to where it *thinks* the enemy is (not where he really is). If nobody's there, it searches around that spot room by room, then goes back to its patrol or holds, back inside its leash if it has one. Turn this off with *React to contact* in the settings.
+**Reacting by itself.** A smart group that isn't under a Hold order is alert. That covers after Make smart, after a move, and while patrolling. When it knows about an enemy it can't see, such as someone shooting at or near it, it goes to where it *thinks* the enemy is (not where he really is). If nobody's there, it searches around that spot room by room, then goes back to its patrol or holds, back inside its leash if it has one. Turn this off with *React to contact* in the settings. A smart man who is shot at or hit **calls it out**: every friendly group within 80 m (smart or not) learns where the shooter is, so the area reacts together (*Call out contacts* setting, 0 = off).
 
 **How the squad moves.** The leader picks the route and the others follow without conga-lining. Each man aims for his own slot next to where the leader will be in about two seconds: a wide wedge in the open, a tight wedge indoors, single file in corridors. Where a wall is in the way the slot is pulled in toward the leader, so the squad squeezes through chokepoints by itself. Men who get ahead of their place wait, men who fall behind run. Where a man can't walk straight to his slot (doorways, tunnels, climbs) he follows the leader's exact footsteps. (After the Company of Heroes squad formation article in AI Game Programming Wisdom 4.) When the leader stops (door, corner, holding, looking around a room), each man moves to his own spot in sight of the leader, spread as far apart as the room allows. That puts them in the corners, and each covers outward. Each man fights by himself when he sees an enemy. Body to body with an enemy, he's handed to the game's own AI for a few seconds and hops back to get room to shoot, so a melee mod such as IMS or IMS 2 can make him bash or bayonet (IMS's AI bayonet setting must be on). Friendly men who walk into each other step aside.
 
 - **Back to normal AI.**
-- **Scan area here...** pre-scans an area with a radius you choose.
+- **Scan area here...** scans an area with a radius you choose, and a **spot size**: smaller spots make a tighter network for narrow walkways and thin corridors. Walk Network logics in Eden have their own *Spot size* too (0 = the setting).
 - **Forget walk network here.**
 - **Link from here to... (manual path).** Right-click one side of an opening the scan missed, such as an odd modded door or a hatch, then left-click the other side. The AI can then use it, and open whatever door is in the way.
 - **Show / hide walk network** draws the light network around your camera (one line per link between room spots). Green is walk, yellow is door, cyan is climb, blue is drop and pink is vault. Use it to see what the AI think is walkable.
@@ -87,6 +87,10 @@ When the mission starts, Zeus chat says how many baked networks loaded. A group 
 ## Climbing and Advanced Vault System
 
 With **Advanced Vault System** (Webknight) loaded **on the server**, smart AI climb and vault with its animations. Smart AI faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, Smart AI does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
+
+Units run by Webknight's own scripted AI (Covenant, Zombies & Creatures) are left alone by default (*Leave Webknight AI alone*), since the two would fight over the unit.
+
+Safety nets for scripted walking: a man who would walk into a wall stops and turns instead, and a man who falls more than 2.5 m below where he last stood (through a floor, off a ledge he shouldn't) is put back.
 
 Without AVS, climbs, drops and vaults play the vanilla vault animation and carry the unit along an arc to the landing spot.
 

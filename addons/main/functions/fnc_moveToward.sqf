@@ -96,7 +96,31 @@ if (_direct) then {
             _unit setVelocityModelSpace [[1.4, -1.4] select (_rel < 180), 0, 0.2];
         };
     };
+    // Fell through something (or got shoved off a ledge): put him back where he last stood.
+    private _vz = (velocity _unit) select 2;
+    private _safe = _u getOrDefault ["safePos", []];
+    if (_safe isNotEqualTo [] && {(_pos select 2) < (_safe select 2) - 2.5} && {(_target select 2) > (_pos select 2) + 1.5}) exitWith {
+        _unit setVelocity [0, 0, 0];
+        _unit setPosASL _safe;
+        _u set ["safePos", []];
+        0
+    };
+    if (abs _vz < 1 && {_now > (_u getOrDefault ["safeT", 0])}) then {
+        _u set ["safeT", _now + 0.5];
+        _u set ["safePos", _pos];
+    };
     private _cur = getDir _unit;
+    // A wall right in front (scripted walking ignores walls): don't walk into it.
+    private _fwd = [sin _cur, cos _cur, 0];
+    if (_d > 0.6 && {
+        ([_pos vectorAdd [0, 0, 0.9], (_pos vectorAdd [0, 0, 0.9]) vectorAdd (_fwd vectorMultiply 0.45), 1] call FUNC(rayHits)) isNotEqualTo []
+    }) exitWith {
+        private _diff = (((_pos getDir _target) - _cur + 540) % 360) - 180;
+        _unit setDir (_cur + (_diff max (-GVAR(turnRate) * _dt) min (GVAR(turnRate) * _dt)));
+        private _stop = [_unit, "STOP"] call FUNC(moveAnim);
+        if ((_u getOrDefault ["anim", ""]) != _stop) then {_unit playMoveNow _stop; _u set ["anim", _stop]};
+        0
+    };
     private _diff = (((_pos getDir _target) - _cur + 540) % 360) - 180;
     private _step = GVAR(turnRate) * _dt;
     if (abs _diff > 1) then {_unit setDir (_cur + (_diff max -_step min _step))};

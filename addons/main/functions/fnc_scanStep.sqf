@@ -401,7 +401,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             private _cl = _area get "cl";
             if (_i in _dead || {_i in _cl}) exitWith {_i = _i + 1};
             private _cPos = _area get "cPos";
-            private _R = CLUSTER_RADIUS;
+            private _R = _area getOrDefault ["spotSize", GVAR(spotSize)];
 
             // Rough patch around this point (no rays), to find its middle.
             private _seedP = _pos select _i;

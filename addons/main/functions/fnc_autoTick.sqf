@@ -21,6 +21,7 @@ if (_count >= GVAR(autoMax)) exitWith {};
         && {!(_group getVariable [QGVAR(noAuto), false])}
         && {_now > (_group getVariable [QGVAR(autoCooldown), 0])}
         && {(units _group) findIf {isPlayer _x} == -1}
+        && {!GVAR(skipWebknight) || {!([_group] call FUNC(isWebknight))}}
     ) then {
         private _why = "";
         private _dest = [];

@@ -92,6 +92,12 @@ private _category = [SETTINGS_CATEGORY, "Area scan"];
     _category, [["FAST", "BACKGROUND"], ["Fast", "Background (smooth)"], 0], 0
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(spotSize), "SLIDER",
+    ["Spot size (m)", "How far apart the walk network's spots are. Smaller = a tighter, denser network that follows narrow walkways and thin corridors more closely (more spots, slower planning). A Walk Network logic can set its own."],
+    _category, [1, 4, 3, 1], 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
@@ -178,6 +184,18 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     QGVAR(huntKnows), "CHECKBOX",
     ["Hunters always know where you are", "Hunting groups chase the nearest enemy without needing to have spotted him (creature style)."],
     _category, false, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(shareRange), "SLIDER",
+    ["Call out contacts (m)", "When a smart unit is shot at or hit, friendly groups (smart or not) within this range learn where the shooter is, so the whole area reacts, not just the man who was shot. 0 = off."],
+    _category, [0, 300, 80, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(skipWebknight), "CHECKBOX",
+    ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) are never made smart, so the two don't fight over them."],
+    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 _category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];

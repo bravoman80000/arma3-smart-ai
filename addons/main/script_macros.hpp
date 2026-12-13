@@ -22,7 +22,6 @@
 #define EDGE_VAULT 4
 
 // Radius of one room spot of the light network (m)
-#define CLUSTER_RADIUS 3
 
 // Trips longer than this (m) are walked by the game, then planned again near the end
 #define FAR_TRIP 70

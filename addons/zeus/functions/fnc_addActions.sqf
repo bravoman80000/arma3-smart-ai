@@ -27,13 +27,20 @@ private _atSpot = {
 };
 
 private _priority = 100;
+private _parent = [_root];
 private _fnc_add = {
     params ["_name", "_label", "_statement", "_condition", "_args"];
     _priority = _priority - 1;
     [
         [_name, _label, "", _statement, _condition, _args] call zen_context_menu_fnc_createAction,
-        [_root], _priority
+        _parent, _priority
     ] call zen_context_menu_fnc_addAction;
+};
+private _fnc_sub = {
+    params ["_name", "_label", "_condition", ["_args", []]];
+    _parent = [_root];
+    [_name, _label, {}, _condition, _args] call _fnc_add;
+    _parent = [_root, _name];
 };
 
 [QGVAR(makeSmart), "Make smart", _order, {
@@ -42,6 +49,7 @@ private _fnc_add = {
 }, ["SMART"]] call _fnc_add;
 
 [QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
+[QGVAR(orders), "Orders", _any] call _fnc_sub;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];
     [_groups, "MOVE", [_spot, "WALK"]] call EFUNC(main,sendOrder);
@@ -76,7 +84,9 @@ private _fnc_add = {
         ((_x getVariable [QEGVAR(main,leash), []]) isNotEqualTo [])
     } != -1
 }, ["UNLEASH"]] call _fnc_add;
+_parent = [_root];
 [QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL"]] call _fnc_add;
+[QGVAR(network), "Walk network", {true}] call _fnc_sub;
 
 [QGVAR(scan), "Scan area here...", {[[_position] call FUNC(clickPos)] call FUNC(scanDialog)}, {true}, []] call _fnc_add;
 [QGVAR(link), "Link from here to... (manual path)", {
@@ -99,6 +109,7 @@ private _fnc_props = {
     };
     _list
 };
+[QGVAR(props), "This prop", {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_sub;
 [QGVAR(markDoor), "Mark as door (whole type)", {
     [QEGVAR(main,markDoor), [call _args]] call CBA_fnc_serverEvent;
 }, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
@@ -108,4 +119,5 @@ private _fnc_props = {
 [QGVAR(unmarkBreach), "Unmark breachable", {
     [QEGVAR(main,markBreach), [call _args, false]] call CBA_fnc_serverEvent;
 }, {(call _args) findIf {_x getVariable [QEGVAR(main,breachable), false]} != -1}, _fnc_props] call _fnc_add;
+_parent = [_root, QGVAR(network)];
 [QGVAR(showNet), "Show / hide walk network", {call FUNC(toggleNetwork)}, {true}, []] call _fnc_add;

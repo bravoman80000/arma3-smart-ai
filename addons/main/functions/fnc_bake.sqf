@@ -44,6 +44,8 @@ _pick spawn {
         private _up = ((_logic get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
         private _down = ((_logic get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
         private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
+        private _spot = (_logic get3DENAttribute QGVAR(spotSize)) param [0, 0];
+        if (_spot isEqualType 0 && {_spot > 0}) then {_area set ["spotSize", _spot max 1 min 4]};
         // Fast: most of each frame (the editor slows down). Background: keep editing while it bakes.
         _area set ["budget", [GVAR(scanBudget), 40] select (GVAR(bakeSpeed) == "FAST")];
         private _note = diag_tickTime + 3;

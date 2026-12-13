@@ -22,12 +22,16 @@ private _ehs = [
         params ["_unit", "_firer"];
         if ((side group _unit getFriend side group _firer) < 0.6 && {_unit knowsAbout _firer < 1.5}) then {
             _unit reveal [_firer, 1.5];
+            [_unit, _firer, 1.5] call FUNC(shareContact);
         };
     }],
     _unit addEventHandler ["Hit", {
         params ["_unit", "_source", "", "_instigator"];
         if (isNull _instigator) then {_instigator = _source};
-        if (!isNull _instigator) then {_unit reveal [_instigator, 4]};
+        if (!isNull _instigator) then {
+            _unit reveal [_instigator, 4];
+            [_unit, _instigator, 2.5] call FUNC(shareContact);
+        };
     }]
 ];
 _unit setVariable [QGVAR(ehs), _ehs];

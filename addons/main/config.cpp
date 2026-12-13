@@ -79,6 +79,14 @@ class CfgVehicles {
                 defaultValue = "15";
                 expression = "_this setVariable ['%s', _value];";
             };
+            class GVAR(spotSize): Edit {
+                property = QGVAR(spotSize);
+                displayName = "Spot size (m)";
+                tooltip = "How far apart this network's spots are (1 to 4). Smaller = tighter network for narrow walkways and thin corridors. 0 = the Spot size setting.";
+                typeName = "NUMBER";
+                defaultValue = "0";
+                expression = "_this setVariable ['%s', _value];";
+            };
             class GVAR(navData): Edit {
                 property = QGVAR(navData);
                 displayName = "Baked network";

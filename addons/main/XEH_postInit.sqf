@@ -29,8 +29,9 @@ if (!isServer) exitWith {};
 [QGVAR(order), LINKFUNC(order)] call CBA_fnc_addEventHandler;
 
 [QGVAR(scan), {
-    params ["_center", "_radius"];
-    [_center, _radius] call FUNC(scanArea);
+    params ["_center", "_radius", ["_spot", 0]];
+    private _area = [_center, _radius] call FUNC(scanArea);
+    if (_spot > 0 && {_area isEqualType createHashMap} && {count _area > 0} && {!(_area getOrDefault ["ready", false])}) then {_area set ["spotSize", _spot]};
 }] call CBA_fnc_addEventHandler;
 
 // Forget the networks at a spot (after Zeus moves things around), so the next order rescans.
