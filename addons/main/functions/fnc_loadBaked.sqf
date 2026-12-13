@@ -83,4 +83,12 @@ private _area = createHashMapFromArray [
     ["dead", createHashMap]
 ];
 GVAR(areas) set [_id, _area];
+// Check: do the spots sit on a floor in the mission? (If not, the network is misplaced.)
+private _onFloor = {
+    (lineIntersectsSurfaces [_x vectorAdd [0, 0, 0.6], _x vectorAdd [0, 0, -0.6], objNull, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo []
+    || {abs ((getTerrainHeightASL _x) - (_x select 2)) < 0.6}
+} count _pos;
+diag_log format ["[Smart AI] Walk Network %1 loaded as network %2: %3 spots, %4 on a floor, origin ASL %5, logic ASL %6 ATL %7, dir %8",
+    _logic, _id, count _pos, _onFloor, _origin, getPosASL _logic, getPosATL _logic, _dir];
+_area set ["onFloor", _onFloor];
 _area

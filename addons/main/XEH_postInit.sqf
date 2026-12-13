@@ -12,10 +12,13 @@ if (!isServer) exitWith {};
     private _logics = allMissionObjects QGVAR(navData);
     diag_log format ["[Smart AI] Walk Network logics: %1, baked networks loaded: %2", count _logics, count _loaded];
     if (_logics isNotEqualTo []) then {
+        private _spots = 0;
+        private _floor = 0;
+        {_spots = _spots + count (_x get "pos"); _floor = _floor + (_x get "onFloor")} forEach _loaded;
         [{
-            params ["_n", "_m"];
-            [format ["Baked walk networks loaded: %1 of %2 Walk Network logic(s)", _n, _m]] call FUNC(feedback);
-        }, [count _loaded, count _logics], 10] call CBA_fnc_waitAndExecute;
+            params ["_n", "_m", "_spots", "_floor"];
+            [format ["Baked walk networks loaded: %1 of %2 Walk Network logic(s), %3 spots, %4 of them on a floor", _n, _m, _spots, _floor]] call FUNC(feedback);
+        }, [count _loaded, count _logics, _spots, _floor], 10] call CBA_fnc_waitAndExecute;
     };
     if (_loaded isNotEqualTo []) then {
         // Overlapping ones (one big structure) become one network.
