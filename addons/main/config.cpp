@@ -129,7 +129,11 @@ class Display3DEN {
         class MenuStrip: ctrlMenuStrip {
             class Items {
                 class Tools {
-                    items[] += {QGVAR(bake), QGVAR(showNet)};
+                    items[] += {QGVAR(bake), QGVAR(bakeSelected), QGVAR(showNet)};
+                };
+                class GVAR(bakeSelected) {
+                    text = "Bake selected Smart AI walk networks";
+                    action = QUOTE(with missionNamespace do {[true] call FUNC(bake)});
                 };
                 class GVAR(showNet) {
                     text = "Show / hide Smart AI walk networks";

@@ -5,8 +5,18 @@
  * in the mission and stores the light network in the logic, relative to the logic, so
  * it moves and turns with a composition it is part of. Runs in the background.
  * Several logics can cover one big structure: overlapping ones are joined at mission start.
+ * Tools > Bake selected... bakes only the selected logics (after changing one room).
+ *
+ * Arguments:
+ * 0: Only the selected Walk Network logics <BOOL> (default: false)
  */
+params [["_selectedOnly", false]];
 if (!is3DEN) exitWith {};
+private _pick = [];
+if (_selectedOnly) then {
+    _pick = ((get3DENSelected "logic") + (get3DENSelected "object")) select {typeOf _x == QGVAR(navData)};
+};
+if (_selectedOnly && {_pick isEqualTo []}) exitWith {["Select the Walk Network logic(s) to bake first"] call FUNC(feedback)};
 // A bake that stopped (a script error) doesn't block the next one forever.
 if (!isNil QGVAR(baking) && {diag_tickTime - (missionNamespace getVariable [QGVAR(bakeBeat), 0]) < 15}) exitWith {
     ["Already baking, please wait"] call FUNC(feedback);
@@ -15,8 +25,10 @@ GVAR(rayIgnore) = [];
 GVAR(bakeBeat) = diag_tickTime;
 
 GVAR(baking) = true;
-[] spawn {
-    private _logics = ((all3DENEntities select 3) + (all3DENEntities select 0)) select {typeOf _x == QGVAR(navData)};
+_pick spawn {
+    private _logics = if (_this isNotEqualTo []) then {_this} else {
+        ((all3DENEntities select 3) + (all3DENEntities select 0)) select {typeOf _x == QGVAR(navData)}
+    };
     if (_logics isEqualTo []) exitWith {
         GVAR(baking) = nil;
         ["No Walk Network logic in this mission (Systems > Modules > Smart AI)"] call FUNC(feedback);

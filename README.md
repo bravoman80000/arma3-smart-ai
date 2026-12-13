@@ -78,6 +78,8 @@ For your own structures and compositions you can bake the network in Eden so not
 3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is baked; you don't need to select them. A note at the top shows the stage and percent every few seconds. The *Editor bake speed* setting picks Fast (the editor stutters while baking) or Background (smooth, so you can keep working elsewhere, but slower). Afterwards the baked network is drawn within about 80 m of the camera (green walk, yellow door, cyan climb, blue drop, pink vault) so you can check it. **Tools > Show / hide Smart AI walk networks** turns that drawing off and on. It also shows networks baked earlier when you reopen the mission.
 4. Save the mission (or the composition, logics included).
 
+Changed just one part? Select its Walk Network logic(s) and use **Tools > Bake selected Smart AI walk networks**: only those are baked again, the rest keep their bake.
+
 **Big structures: use several logics.** Place a Walk Network logic on each part with circles that overlap a bit (40 to 60 m each bakes quickly). At mission start, overlapping baked networks are joined into one, and spots on either side of the seams are linked wherever a man can walk across.
 
 When the mission starts, Zeus chat says how many baked networks loaded. A group coming from outside walks (with the game's own pathfinding) to the baked structure's nearest way in from open ground, then follows the baked network inside. The network moves and turns with the logic, so a baked composition placed anywhere in Eden brings its network along. Bake again after changing the structure. A baked network is used before any scan.
