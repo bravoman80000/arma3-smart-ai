@@ -9,8 +9,15 @@ if (!isServer) exitWith {};
         private _area = [_x] call FUNC(loadBaked);
         if (count _area > 0) then {_loaded pushBack _area};
     } forEach (allMissionObjects QGVAR(navData));
+    private _logics = allMissionObjects QGVAR(navData);
+    diag_log format ["[Smart AI] Walk Network logics: %1, baked networks loaded: %2", count _logics, count _loaded];
+    if (_logics isNotEqualTo []) then {
+        [{
+            params ["_n", "_m"];
+            [format ["Baked walk networks loaded: %1 of %2 Walk Network logic(s)", _n, _m]] call FUNC(feedback);
+        }, [count _loaded, count _logics], 10] call CBA_fnc_waitAndExecute;
+    };
     if (_loaded isNotEqualTo []) then {
-        diag_log format ["[Smart AI] Loaded %1 baked walk network(s)", count _loaded];
         // Overlapping ones (one big structure) become one network.
         _loaded spawn FUNC(joinBaked);
     };

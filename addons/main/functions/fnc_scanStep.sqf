@@ -48,9 +48,12 @@ private _fnc_link = {
     (_edges select _from) pushBack [_to, _cost, _type, _extra];
 };
 
+// Closed door props are looked through while finding floors and links (see DOORS).
+GVAR(rayIgnore) = [[], _area getOrDefault ["doors", []]] select (_phase in ["FLOORS", "NUDGE", "LINKS"]);
+
 while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
     switch (_phase) do {
-        // Door props are hidden while floors and links are found, so a closed door
+        // Door props are looked through while floors and links are found, so a closed door
         // doesn't hide the floor under it or block the way; links through them are
         // marked as door links afterwards.
         case "DOORS": {
@@ -65,15 +68,11 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     };
                 } forEach ((all3DENEntities select 3) + (all3DENEntities select 0));
             };
-            private _doors = [];
-            {
-                if (!isObjectHidden _x && {[_x] call FUNC(isDoorObject)}) then {
-                    _x hideObject true;
-                    _doors pushBack _x;
-                };
-            } forEach (nearestObjects [ASLToAGL _center, [], (_area get "radius") + 5, true]);
+            private _doors = (nearestObjects [ASLToAGL _center, [], (_area get "radius") + 5, true]) select {
+                !(_x isKindOf "AllVehicles") && {[_x] call FUNC(isDoorObject)}
+            };
             _area set ["doors", _doors];
-            if (is3DEN) then {GVAR(bakeHidden) = _doors};
+            GVAR(rayIgnore) = _doors;
             _phase = "FLOORS";
             _i = 0;
         };
@@ -152,8 +151,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
 
         case "LINKS": {
             if (_i >= count _pos) exitWith {
-                {_x hideObject false} forEach (_area getOrDefault ["doors", []]);
-                if (is3DEN) then {GVAR(bakeHidden) = []};
+                GVAR(rayIgnore) = [];
                 _phase = ["DOORLINKS", "SEEDS"] select ((_area getOrDefault ["doors", []]) isEqualTo []);
                 _i = 0;
             };
@@ -505,6 +503,8 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         };
     };
 };
+
+GVAR(rayIgnore) = [];
 
 // Time spent per stage, reported when done (to see where a slow scan goes)
 private _was = _area get "phase";

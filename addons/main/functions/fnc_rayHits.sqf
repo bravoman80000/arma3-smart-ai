@@ -18,5 +18,5 @@ params ["_from", "_to", ["_max", 4], ["_unique", true]];
 (lineIntersectsSurfaces [_from, _to, objNull, objNull, true, _max, "GEOM", "NONE", _unique]) select {
     private _obj = _x select 3;
     if (isNull _obj) then {_obj = _x select 2};
-    isNull _obj || {!(_obj isKindOf "AllVehicles")}
+    isNull _obj || {!(_obj isKindOf "AllVehicles") && {!(_obj in GVAR(rayIgnore))} && {!((_x select 2) in GVAR(rayIgnore))}}
 }

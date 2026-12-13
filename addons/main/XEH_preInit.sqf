@@ -11,6 +11,7 @@ GVAR(groups) = [];             // smart groups run by this machine
 GVAR(pfh) = -1;
 GVAR(lastTick) = 0;
 GVAR(netClients) = [];
+GVAR(rayIgnore) = [];         // objects rays look through (door props while scanning)
 GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop         // Zeus clients watching the walk network
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton

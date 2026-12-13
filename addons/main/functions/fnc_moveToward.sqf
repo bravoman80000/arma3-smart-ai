@@ -16,15 +16,16 @@
  * 3: Pace "WALK" or "RUN" <STRING>
  * 4: Frame time <NUMBER>
  * 5: How: 0 scripted, 1 game walks straight, 2 game's pathfinding <NUMBER> (default: 0)
+ * 6: With the game's pathfinding, close enough at (m) <NUMBER> (default: 15)
  *
  * Return Value:
  * 0 moving, 1 arrived, 2 stuck <NUMBER>
  */
-params ["_unit", "_u", "_target", "_pace", "_dt", ["_how", 0]];
+params ["_unit", "_u", "_target", "_pace", "_dt", ["_how", 0], ["_arrive", 15]];
 
 private _pos = getPosASL _unit;
 private _d = _pos distance2D _target;
-if (_how == 2 && {_d < 15}) exitWith {1};
+if (_how == 2 && {_d < _arrive} && {abs ((_target select 2) - (_pos select 2)) < 3}) exitWith {1};
 if (_d < 0.55 && {abs ((_target select 2) - (_pos select 2)) < 1.6}) exitWith {1};
 
 private _now = CBA_missionTime;

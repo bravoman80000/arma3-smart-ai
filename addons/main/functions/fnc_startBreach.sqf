@@ -17,6 +17,9 @@
 params ["_group", "_state", "_leader", "_goal"];
 
 if (!GVAR(breach) || {(_state getOrDefault ["breaches", 0]) >= 3}) exitWith {false};
+// Only for a goal on the group's own level: a wall in the way, not a floor or ceiling.
+private _lp = getPosASL _leader;
+if (abs ((_goal select 2) - (_lp select 2)) > 2 || {(_goal distance2D _lp) < 2}) exitWith {false};
 
 // The obstacle: the first thing between the leader and the goal, close by.
 private _eye = eyePos _leader;
@@ -34,6 +37,9 @@ private _obj = objNull;
 if (isNull _obj || {_hit distance _eye > 6} || {abs ((_hit select 2) - (_eye select 2)) > 1.5}) exitWith {false};
 private _marked = _obj getVariable [QGVAR(breachable), false];
 if (GVAR(breachMarkedOnly) && {!_marked}) exitWith {false};
+// Unmarked, only small props (sandbags, barricades, fences, crates), never structure
+// pieces like hallways or walls with floors on them.
+if (!_marked && {((boundingBoxReal _obj) select 2) > 7}) exitWith {false};
 if (_obj getVariable [QGVAR(noBreach), false]) exitWith {false};
 
 // Who carries a charge? Otherwise anyone, if allowed.
@@ -56,7 +62,7 @@ private _safe = [];
 private _trail = +(_state get "trail");
 reverse _trail;
 {
-    if (_safe isEqualTo [] && {((_x select 0) distance _hit) >= 15}) then {_safe = _x select 0};
+    if (_safe isEqualTo [] && {((_x select 0) distance _hit) >= 25}) then {_safe = _x select 0};
 } forEach _trail;
 if (_safe isEqualTo []) then {_safe = ((_state get "trail") select 0) select 0};
 

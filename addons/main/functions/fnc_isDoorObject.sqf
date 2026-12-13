@@ -14,6 +14,7 @@ params ["_o"];
 
 // Marked by hand (Zeus "Mark as door", or synced to a Door module): that whole class.
 if (_o getVariable [QGVAR(isDoor), false]) exitWith {true};
+if (_o isKindOf "AllVehicles") exitWith {false};
 
 private _cls = typeOf _o;
 private _known = GVAR(doorClasses) getOrDefault [_cls, -1];
@@ -34,7 +35,8 @@ if (!_anim) then {
 if (!_anim) then {
     // Named as a door
     private _name = toLowerANSI (_cls + " " + getText (_cfg >> "displayName"));
-    _anim = _name find "door" >= 0 || {_name find "hatch" >= 0};
+    // ...but not doorways and frames, which are walls with a hole
+    _anim = (_name find "door" >= 0 || {_name find "hatch" >= 0}) && {_name find "doorway" < 0} && {_name find "frame" < 0};
 };
 if (!_anim) then {
     // An "open" action added by a script

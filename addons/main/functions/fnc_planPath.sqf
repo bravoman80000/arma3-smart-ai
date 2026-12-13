@@ -37,6 +37,51 @@ _holder set ["planFail", ""];
     };
 
     private _dist = _from distance2D _to;
+
+    // A network baked in the editor at one end only: the game walks him to the
+    // structure's nearest way in (or from its nearest way out), the baked network does the rest.
+    private _fnc_baked = {
+        params ["_p"];
+        private _a = [[_p]] call FUNC(findArea);
+        [createHashMap, _a] select (_a getOrDefault ["baked", false])
+    };
+    private _fnc_door = {
+        // Nearest spot on open ground (the way in or out), to a position
+        params ["_a", "_near"];
+        private _best = -1;
+        private _bd = 1e9;
+        {
+            _x params ["_t", "_o", "_r"];
+            private _d = ((_a get "pos") select _forEachIndex) distance2D _near;
+            if (_t && {!_r} && {_d < _bd}) then {_bd = _d; _best = _forEachIndex};
+        } forEach (_a get "info");
+        _best
+    };
+    if (count ([[_from, _to]] call FUNC(findArea)) == 0) then {
+        private _bTo = [_to] call _fnc_baked;
+        private _bFrom = [_from] call _fnc_baked;
+        if (count _bTo > 0 && {count _bFrom == 0}) then {
+            private _g = [_bTo, _to, 5] call FUNC(nearestNode);
+            private _in = [_bTo, _from] call _fnc_door;
+            if (_g < 0 || {_in < 0}) exitWith {};
+            private _nodes = [_bTo, _in, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
+            if (_nodes isEqualTo []) exitWith {};
+            private _inPos = (_bTo get "pos") select _in;
+            _partial = ((_nodes select -1) select 0) != _g;
+            _route = [[_inPos, EDGE_WALK, [], -1, -1, 2, 2.5]] + ([_bTo, _nodes, _inPos, [_to, []] select _partial] call FUNC(buildRoute));
+            _area = _bTo;
+        };
+        if (count _bFrom > 0 && {count _bTo == 0}) then {
+            private _s = [_bFrom, _from] call FUNC(nearestNode);
+            private _out = [_bFrom, _to] call _fnc_door;
+            if (_s < 0 || {_out < 0}) exitWith {};
+            private _nodes = [_bFrom, _s, _out, _skip] call FUNC(findPath);
+            if (_nodes isEqualTo []) exitWith {};
+            _route = ([_bFrom, _nodes, _from] call FUNC(buildRoute)) + [[_to, EDGE_WALK, [], -1, -1, 2]];
+            _area = _bFrom;
+        };
+    };
+    if (_route isEqualTo []) then {
     if (_dist > FAR_TRIP || {_dist / 2 + 12 > GVAR(maxRadius)}) then {
         // Far: inside a structure, first find the way out to open ground.
         if !([_from] call FUNC(outdoors)) then {
@@ -68,6 +113,7 @@ _holder set ["planFail", ""];
         // Couldn't get all the way: only as close as possible.
         _partial = _g < 0 || {((_nodes select -1) select 0) != _g};
         _route = [_area, _nodes, _from, [_to, []] select _partial] call FUNC(buildRoute);
+    };
     };
     if ((_holder get "planId") == _id) then {
         _holder set ["path", _route];

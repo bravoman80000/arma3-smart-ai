@@ -14,7 +14,10 @@ params ["_logic"];
 private _text = _logic getVariable [QGVAR(navData), ""];
 if (_text == "") exitWith {createHashMap};
 private _data = parseSimpleArray _text;
-if (count _data < 6 || {(_data select 0) != 1}) exitWith {createHashMap};
+if (count _data < 6 || {(_data select 0) != 1}) exitWith {
+    diag_log format ["[Smart AI] Walk Network %1: baked data unreadable (%2 characters)", _logic, count _text];
+    createHashMap
+};
 _data params ["", "_radius", "_spots", "_edges", "_cellList", "_info"];
 
 private _origin = getPosASL _logic;

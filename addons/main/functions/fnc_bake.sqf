@@ -11,8 +11,7 @@ if (!is3DEN) exitWith {};
 if (!isNil QGVAR(baking) && {diag_tickTime - (missionNamespace getVariable [QGVAR(bakeBeat), 0]) < 15}) exitWith {
     ["Already baking, please wait"] call FUNC(feedback);
 };
-{_x hideObject false} forEach (missionNamespace getVariable [QGVAR(bakeHidden), []]);
-GVAR(bakeHidden) = [];
+GVAR(rayIgnore) = [];
 GVAR(bakeBeat) = diag_tickTime;
 
 GVAR(baking) = true;

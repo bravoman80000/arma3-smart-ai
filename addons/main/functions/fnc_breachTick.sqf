@@ -25,6 +25,11 @@ private _fnc_resume = {
     params ["_ok"];
     (_b get "resume") params ["_task", "_reacting"];
     _state deleteAt "breach";
+    if (_b getOrDefault ["ran", false]) then {
+        {
+            if (!isNil {_x getVariable QGVAR(state)}) then {_x disableAI "PATH"; doStop _x};
+        } forEach units _group;
+    };
     _state set ["path", []];
     _state set ["wp", 0];
     if (_ok) then {
@@ -38,6 +43,30 @@ private _fnc_resume = {
         if (_task in ["CLEAR", "PATROL"]) then {_state set ["needSetup", true]};
     } else {
         if (_reacting) then {[_group] call FUNC(returnToBase)} else {_state set ["task", "HOLD"]};
+    };
+};
+
+// The charge: set it off without ACE, then see what happened.
+private _fnc_wait = {
+    params ["_b", "_charge", "_now"];
+    // Without ACE, Smart AI sets the charge off itself.
+    if (!(_b get "ace") && {_now >= (_b get "blowAt")} && {!isNull _charge}) then {_charge setDamage 1};
+    if (isNull _charge || {_now > (_b get "blowAt") + 10}) then {
+        if (!isNull _charge && {!(_b get "ace")}) then {deleteVehicle _charge};
+        // Gone well before its time: someone disarmed it.
+        if (isNull _charge && {_now < (_b get "blowAt") - 0.5}) exitWith {
+            [format ["%1: the charge was disarmed", groupId _group]] call FUNC(feedback);
+            [false] call _fnc_resume;
+        };
+        private _obj = _b get "obj";
+        if (!isNull _obj && {alive _obj}) then {_obj setDamage 1};
+        // Props that can't be destroyed: marked ones are removed outright.
+        if (!isNull _obj && {_obj getVariable [QGVAR(breachable), false]} && {(_obj distance2D ASLToAGL (_b get "hit")) < 15}) then {
+            if (!isObjectHidden _obj) then {_obj hideObjectGlobal true};
+        };
+        [format ["%1: breached", groupId _group]] call FUNC(feedback);
+        _b set ["phase", "SETTLE"];
+        _b set ["t", _now + 1.5];
     };
 };
 
@@ -92,6 +121,27 @@ switch (_b get "phase") do {
     };
     case "COVER": {
         private _charge = _b get "charge";
+        // No way back worked out (or the trail is too short): everyone just runs from it.
+        if (!(_b getOrDefault ["ran", false]) && {!(_state get "planning")}
+            && {(_state get "planFail") != "" || {(_state get "path") isEqualTo []} || {((_state get "path") select -1 select 0) distance (_b get "hit") < 20}}) then {
+            _b set ["ran", true];
+            _state set ["planFail", ""];
+            private _hit = _b get "hit";
+            {
+                private _u = _x getVariable QGVAR(state);
+                if (!isNil "_u" && {alive _x}) then {
+                    [_x, _u] call FUNC(stand);
+                    private _dir = _hit getDir _x;
+                    _x enableAI "PATH";
+                    _x forceSpeed -1;
+                    _x doMove ((ASLToAGL _hit) vectorAdd [30 * sin _dir, 30 * cos _dir, 0]);
+                };
+            } forEach units _group;
+        };
+        if (_b getOrDefault ["ran", false]) exitWith {
+            [_b, _charge, _now] call _fnc_wait;
+            "Breaching: taking cover"
+        };
         if (!(_state get "planning") && {(_state get "wp") < count (_state get "path")}) then {
             [_leader, _lu, _state, "RUN", _dt] call FUNC(walkPath);
         } else {
@@ -100,25 +150,7 @@ switch (_b get "phase") do {
         if (_breacher != _leader && {!(_bu getOrDefault ["planning", false])}) then {
             if ((_bu get "wp") < count (_bu get "path")) then {[_breacher, _bu, _bu, "RUN", _dt] call FUNC(walkPath)} else {[_breacher, _bu] call FUNC(stand)};
         };
-        // Without ACE, Smart AI sets the charge off itself.
-        if (!(_b get "ace") && {_now >= (_b get "blowAt")} && {!isNull _charge}) then {_charge setDamage 1};
-        if (isNull _charge || {_now > (_b get "blowAt") + 10}) then {
-            if (!isNull _charge && {!(_b get "ace")}) then {deleteVehicle _charge};
-            // Gone well before its time: someone disarmed it.
-            if (isNull _charge && {_now < (_b get "blowAt") - 0.5}) exitWith {
-                [format ["%1: the charge was disarmed", groupId _group]] call FUNC(feedback);
-                [false] call _fnc_resume;
-            };
-            private _obj = _b get "obj";
-            if (!isNull _obj && {alive _obj}) then {_obj setDamage 1};
-            // Props that can't be destroyed: marked ones are removed outright.
-            if (!isNull _obj && {_obj getVariable [QGVAR(breachable), false]} && {(_obj distance2D ASLToAGL (_b get "hit")) < 15}) then {
-                if (!isObjectHidden _obj) then {_obj hideObjectGlobal true};
-            };
-            [format ["%1: breached", groupId _group]] call FUNC(feedback);
-            _b set ["phase", "SETTLE"];
-            _b set ["t", _now + 1.5];
-        };
+        [_b, _charge, _now] call _fnc_wait;
         "Breaching: taking cover"
     };
     case "SETTLE": {
