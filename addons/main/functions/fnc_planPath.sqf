@@ -72,7 +72,7 @@ _holder set ["planFail", ""];
             _area = _bTo;
         };
         // No network at either end, and the AI don't scan by themselves: plain game movement.
-        if (count _bFrom == 0 && {count _bTo == 0} && {!GVAR(autoScan)}) then {
+        if (count _bFrom == 0 && {count _bTo == 0}) then {
             _route = [[_to, EDGE_WALK, [], -1, -1, 2, 3]];
         };
         if (count _bFrom > 0 && {count _bTo == 0}) then {
@@ -108,7 +108,7 @@ _holder set ["planFail", ""];
     } else {
         _area = [_from, _to] call FUNC(requestArea);
         if (count _area == 0) exitWith {
-            if (GVAR(autoScan)) then {_fail = "too far for one scan"} else {_route = [[_to, EDGE_WALK, [], -1, -1, 2, 3]]};
+            _route = [[_to, EDGE_WALK, [], -1, -1, 2, 3]];
         };
         if !(call _fnc_wait) exitWith {_fail = ["scan timed out", ""] select ((_holder get "planId") != _id)};
         private _s = [_area, _from] call FUNC(nearestNode);

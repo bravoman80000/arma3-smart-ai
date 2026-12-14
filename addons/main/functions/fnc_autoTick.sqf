@@ -54,10 +54,10 @@ if (_count >= GVAR(autoMax)) exitWith {};
                 _count = _count + 1;
                 if (_why == "HUNT") then {
                     [_group, "HUNT", [], true] call FUNC(order);
-                    [format ["%1: auto smart, enemy inside a structure", groupId _group]] call FUNC(feedback);
+                    [format ["%1: auto smart, enemy inside a structure", groupId _group], 2] call FUNC(feedback);
                 } else {
                     [_group, "MOVE", [_dest, "RUN"], true] call FUNC(order);
-                    [format ["%1: auto smart, stuck", groupId _group]] call FUNC(feedback);
+                    [format ["%1: auto smart, stuck", groupId _group], 2] call FUNC(feedback);
                 };
             };
         };

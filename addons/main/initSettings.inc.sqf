@@ -1,6 +1,6 @@
 // Settings marked 1 are forced from the server, which runs the smart AI.
 
-private _category = [SETTINGS_CATEGORY, "Area scan"];
+private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
 [
     QGVAR(spacing), "SLIDER",
@@ -9,14 +9,8 @@ private _category = [SETTINGS_CATEGORY, "Area scan"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(autoScan), "CHECKBOX",
-    ["AI scan by themselves", "Smart AI scan areas they need on their own. Off (default): only Zeus scans (Scan area here) and editor bakes make walk networks; where there's none, smart AI move like normal AI."],
-    _category, false, 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(defaultRadius), "SLIDER",
-    ["Default scan radius (m)", "Radius of an area scanned automatically when a smart group is sent somewhere with no network yet."],
+    ["Default scan radius (m)", "Starting radius of the Zeus Scan area dialog."],
     _category, [10, 100, 35, 0], 1
 ] call CBA_fnc_addSetting;
 
@@ -233,7 +227,7 @@ _category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
 [
     QGVAR(autoSmart), "CHECKBOX",
     ["Auto smart AI", "Any AI group nobody made smart goes smart by itself when its enemy is close and inside a structure, or when it's stuck on its way somewhere, and goes back to normal AI when that's done. Groups with pathing switched off (garrisons) are left alone."],
-    _category, true, 1
+    _category, false, 1
 ] call CBA_fnc_addSetting;
 
 [
@@ -250,8 +244,8 @@ _category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
 
 [
     QGVAR(breachMarkedOnly), "CHECKBOX",
-    ["Breach marked props only", "Only blow objects marked breachable (Zeus right-click > Smart AI > Mark breachable, or the Breachable module in Eden)."],
-    _category, false, 1
+    ["Breach marked props only", "Only blow objects marked breachable (Zeus right-click > Smart AI > This prop > Mark breachable, or the Breachable module in Eden). Off: small unmarked props (under 7 m) may be blown too."],
+    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
@@ -267,6 +261,18 @@ _category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
 ] call CBA_fnc_addSetting;
 
 _category = [SETTINGS_CATEGORY, "Zeus"];
+
+[
+    QGVAR(zeusChat), "LIST",
+    ["Zeus chat messages", "What Smart AI tells Zeus in chat."],
+    _category, [[0, 1, 2], ["Off", "Important only (loading, scans, failures)", "Everything (each group's reactions too)"], 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(debug), "CHECKBOX",
+    ["Debug log", "Write every Smart AI message to the RPT log too, for bug reports."],
+    _category, false, 1
+] call CBA_fnc_addSetting;
 
 [
     QGVAR(zeusLabels), "CHECKBOX",

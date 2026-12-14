@@ -5,7 +5,10 @@
  *
  * Arguments:
  * 0: Message <STRING>
+ * 1: 1 important (loading, scans, failures), 2 detail (each group's reactions) <NUMBER> (default: 1)
  */
-params ["_text"];
+params ["_text", ["_level", 1]];
 if (is3DEN) exitWith {[_text, 0, 4] call BIS_fnc_3DENNotification};
+if (GVAR(debug)) then {diag_log ("[Smart AI] " + _text)};
+if (_level > GVAR(zeusChat)) exitWith {};
 [QGVAR(feedback), [_text]] call CBA_fnc_globalEvent;

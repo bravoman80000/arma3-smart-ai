@@ -29,7 +29,7 @@ if (isNil "_state" || {_task == "SMART"}) exitWith {};
 if (_task == "LEASH") exitWith {
     _state set ["leash", _args];
     _group setVariable [QGVAR(leash), _args, true];
-    [format ["%1: leashed to %2 m", groupId _group, round (_args select 1)]] call FUNC(feedback);
+    [format ["%1: leashed to %2 m", groupId _group, round (_args select 1)], 2] call FUNC(feedback);
 };
 if (_task == "UNLEASH") exitWith {
     _state set ["leash", []];

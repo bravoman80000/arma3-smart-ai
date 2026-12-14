@@ -14,18 +14,16 @@ params ["_logic"];
 private _text = _logic getVariable [QGVAR(navData), ""];
 if (_text == "") exitWith {createHashMap};
 private _data = parseSimpleArray _text;
-if (count _data < 6 || {!((_data select 0) in [1, 2])}) exitWith {
-    diag_log format ["[Smart AI] Walk Network %1: baked data unreadable (%2 characters)", _logic, count _text];
+if (count _data < 7 || {(_data select 0) != 2}) exitWith {
+    diag_log format ["[Smart AI] Walk Network %1: baked data unreadable or from an old version (%2 characters): bake it again", _logic, count _text];
+    ["A Walk Network was baked with an old version: bake it again"] call FUNC(feedback);
     createHashMap
 };
-_data params ["", "_radius", "_spots", "_edges", "_cellList", "_info"];
+_data params ["", "_radius", "_spots", "_edges", "_cellList", "_info", "_atl"];
 
+// Height above the terrain where it was baked (the logic itself may have been put on the ground)
 private _origin = getPosASL _logic;
-if (count _data >= 7) then {
-    // Height above the terrain where it was baked (the logic itself may have been put on the ground)
-    _origin set [2, getTerrainHeightASL _origin + (_data select 6)];
-};
-diag_log format ["[Smart AI] Walk Network at %1 (height above terrain %2, baked at %3)", _origin, ((getPosATL _logic) select 2) toFixed 1, _data param [6, "unknown"]];
+_origin set [2, getTerrainHeightASL _origin + _atl];
 private _dir = getDir _logic;
 private _c = cos _dir;
 private _s = sin _dir;

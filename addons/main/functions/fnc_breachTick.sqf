@@ -131,7 +131,7 @@ switch (_b get "phase") do {
         // Everyone back down the way they came.
         [_state, getPosASL _leader, _b get "safe", _state getOrDefault ["skip", []]] call FUNC(planPath);
         if (_breacher != _leader) then {[_bu, getPosASL _breacher, _b get "safe", _state getOrDefault ["skip", []]] call FUNC(planPath)};
-        [format ["%1: charge set, %2 s", groupId _group, round _timer]] call FUNC(feedback);
+        [format ["%1: charge set, %2 s", groupId _group, round _timer], 2] call FUNC(feedback);
         "Breaching: charge set"
     };
     case "COVER": {

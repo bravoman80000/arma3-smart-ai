@@ -15,7 +15,7 @@ if (!isNull _parent && {(units _parent) findIf {alive _x} != -1}) exitWith {
     private _men = units _group;
     [_group] call FUNC(unmake);
     _men joinSilent _parent;
-    [format ["%1: back from investigating", groupId _parent]] call FUNC(feedback);
+    [format ["%1: back from investigating", groupId _parent], 2] call FUNC(feedback);
 };
 
 private _state = _group getVariable QGVAR(state);
