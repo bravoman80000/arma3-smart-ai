@@ -26,6 +26,23 @@ if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
 private _state = [_group] call FUNC(makeSmart);
 if (isNil "_state" || {_task == "SMART"}) exitWith {};
 
+// Breaching squad: stacks up and clears rooms at doors on its way.
+if (_task == "BREACHSQUAD") exitWith {
+    _group setVariable [QGVAR(breachSquad), true, true];
+    if (GVAR(breachGear) && {isClass (configFile >> "CfgMagazines" >> "ACE_M84")}) then {
+        {
+            if (alive _x && {!isPlayer _x} && {"ACE_M84" countType magazines _x < 2}) then {
+                for "_i" from 1 to 2 do {_x addMagazine "ACE_M84"};
+            };
+        } forEach units _group;
+    };
+    [format ["%1 is now a breaching squad", groupId _group], 2] call FUNC(feedback);
+};
+if (_task == "UNBREACHSQUAD") exitWith {
+    _group setVariable [QGVAR(breachSquad), nil, true];
+    _state deleteAt "entry";
+};
+
 if (_task == "LEASH") exitWith {
     _state set ["leash", _args];
     _group setVariable [QGVAR(leash), _args, true];
@@ -55,6 +72,7 @@ _state set ["needPlan", false];
 _state set ["replans", 0];
 _state set ["hops", 0];
 _state deleteAt "breach";
+_state deleteAt "entry";
 if (!_reacting) then {
     _state set ["breaches", 0];
     // A Zeus order on an automatic group makes it a normal smart group.

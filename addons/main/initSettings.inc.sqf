@@ -222,6 +222,20 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+_category = [SETTINGS_CATEGORY, "Breaching squads"];
+
+[
+    QGVAR(stackDoors), "CHECKBOX",
+    ["Stack up and clear at doors", "Breaching squads (Zeus: Smart AI > Make breaching squad) stack on the wall beside each door on their way while clearing, hunting or patrolling, go in one by one to the room's corners, and call it clear before moving on. Up to four go in; the leader comes last with the rest, who hold the hallway and replace anyone lost inside."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(breachGear), "CHECKBOX",
+    ["Give breaching gear", "Making a breaching squad gives each man two flashbangs (ACE M84, if ACE is loaded)."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
 
 [

@@ -188,7 +188,34 @@ private _reacting = _state getOrDefault ["reacting", false];
 call FUNC(groupReact);
 
 
+// Breaching squads stack up at doors on their way (clearing, hunting, patrolling).
+if (_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {!("entry" in _state)}
+    && {_task in ["CLEAR", "HUNT", "PATROL"]} && {_fighting isEqualTo []} && {!(_state get "planning")}
+    && {count _units >= 2} && {_now >= (_state getOrDefault ["nextEntryCheck", 0])}) then {
+    _state set ["nextEntryCheck", _now + 0.3];
+    private _path = _state get "path";
+    private _wp = _state get "wp";
+    private _lp = getPosASL _leader;
+    for "_j" from _wp to ((_wp + 3) min (count _path - 1)) do {
+        (_path select _j) params ["_p", "_type", "_extra"];
+        if (_type == EDGE_DOOR) exitWith {
+            private _prev = if (_j > 0) then {(_path select (_j - 1)) select 0} else {_lp};
+            private _done = (_state getOrDefault ["doorsDone", createHashMap]) getOrDefault [str _extra, -1e9];
+            if ((_lp distance _prev) < 5 && {_now - _done > 120}) then {
+                if ([_group, _state, _leader, _units, _j] call FUNC(entryStart)) then {_task = "ENTRY"} else {
+                    private _d = _state getOrDefault ["doorsDone", createHashMap];
+                    _d set [str _extra, _now];
+                    _state set ["doorsDone", _d];
+                };
+            };
+        };
+    };
+};
+
 switch (true) do {
+    case ("entry" in _state): {
+        _status = [_group, _state, _leader, _fighting, _dt] call FUNC(entryTick);
+    };
     // Hunters keep running their old route while a fresh one is worked out.
     case (_task == "BREACH"): {
         _status = [_group, _state, _leader, _dt] call FUNC(breachTick);
@@ -233,7 +260,7 @@ if ((_lu get "mode") == "MOVE") then {
 };
 
 // Leader stopped for a moment: work out spots for the others to spread to.
-if ((_lu get "mode") == "STAND" && {count _units > 1}) then {
+if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)}) then {
     if ((_state getOrDefault ["standSince", -1]) < 0) then {_state set ["standSince", _now]};
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
@@ -257,7 +284,7 @@ private _k = 0;
 {
     if (_x != _leader && {_x != ((_state getOrDefault ["breach", createHashMap]) getOrDefault ["breacher", objNull])}) then {
         _k = _k + 1;
-        if !(_x in _fighting) then {
+        if (!(_x in _fighting) && {!("entry" in _state)}) then {
             [_x, _x getVariable QGVAR(state), _state, _k, _leader, _dt] call FUNC(followTick);
         };
     };

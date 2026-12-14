@@ -53,6 +53,18 @@ Modules under **Smart AI**: Make Smart, Make Smart (radius), Scan Area, Show / H
 
 - **Mark breachable / Unmark breachable** on props (see Breaching below).
 
+## Breaching squads: stack up and clear
+
+Right-click a group > **Smart AI > Make breaching squad**. It becomes smart (if it wasn't) and, with ACE, each man gets two M84 flashbangs (not thrown yet; coming next). From then on, whenever its route while **clearing, hunting or patrolling** goes through a door:
+
+1. **Stack.** About 5 m out the squad stops and each man runs to a slot on the wall beside the door, on the near side: split left and right when there's wall on both sides, otherwise one line. The point man is closest to the door; the leader is behind the entry team.
+2. **Go.** The entry team (up to four men, never the leader) goes through one by one, 0.7 s apart. The point man opens the door if it's shut. A door that won't open (locked, sealed, broken) ends the entry and the squad finds another way.
+3. **Points of domination.** The first man goes to the corner along the entry wall on one side, the second to the other corner, the third deeper into the middle, the fourth just inside the door. Corners are picked from the room's own floor, so odd shapes work.
+4. **Room clear.** Each man covers the room facing away from the door. After a moment with no contact the room is called clear (it counts as searched for a Clear order), the leader and the rest fold in, and the squad carries on.
+5. **Losses.** The rest of the squad holds the hallway, facing back the way it came. For each man lost inside, one of them goes in to take his place.
+
+Anyone who sees an enemy fights at once. Each door is entered at most once every two minutes. Settings: *Stack up and clear at doors*, *Give breaching gear* (under Breaching squads). **Stop being a breaching squad** turns it off.
+
 ## Getting in: bunkers, sandbags and breaching
 
 - **Structures the normal AI can't get into.** Smart AI route through the walk network from the ground in, so they find the way in through doors, gaps, ladders of boxes and climbable walls by themselves. If there is truly no way to the target, they go to the closest spot they can reach, preferring one with a line of sight.

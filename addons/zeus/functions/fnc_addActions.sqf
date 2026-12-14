@@ -49,6 +49,12 @@ private _fnc_sub = {
 }, ["SMART"]] call _fnc_add;
 
 [QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
+[QGVAR(breachSquad), "Make breaching squad", _order, {
+    ([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,breachSquad), false])} != -1
+}, ["BREACHSQUAD"]] call _fnc_add;
+[QGVAR(unbreachSquad), "Stop being a breaching squad", _order, {
+    ([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,breachSquad), false]} != -1
+}, ["UNBREACHSQUAD"]] call _fnc_add;
 [QGVAR(orders), "Orders", _any] call _fnc_sub;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];
