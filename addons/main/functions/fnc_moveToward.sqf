@@ -22,6 +22,8 @@
  * 0 moving, 1 arrived, 2 stuck <NUMBER>
  */
 params ["_unit", "_u", "_target", "_pace", "_dt", ["_how", 0], ["_arrive", 15]];
+// The game couldn't walk this leg straight (snagged on a frame): Smart AI steers it instead.
+if (_how == 1 && {(_u getOrDefault ["scriptLeg", []]) isEqualTo _target}) then {_how = 0};
 
 private _pos = getPosASL _unit;
 private _d = _pos distance2D _target;
@@ -63,13 +65,16 @@ if (_d < (_u get "bestD") - 0.25) then {
         _u set ["nudges", _nudges];
         _u set ["progT", _now];
         _u set ["bestD", _d];
-        if (_nudges > 2) then {
+        if (_how == 1) then {
+            // Hand the leg to scripted steering rather than hopping about.
+            _u set ["scriptLeg", _target];
+        } else { if (_nudges > 2) then {
             _stuck = true;
         } else { if (_how != 2) then {
             // A small hop forward frees most snags on furniture and door frames.
             _unit setDir (_pos getDir _target);
             _unit setVelocityModelSpace [0, 2, 1.2];
-        }; };
+        }; }; };
     };
 };
 if (_stuck) exitWith {2};

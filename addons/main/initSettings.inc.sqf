@@ -139,7 +139,7 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 [
     QGVAR(engineWalk), "LIST",
     ["Game walks open stretches", "Where the game's own walking (smoother, natural) is used instead of Smart AI's scripted steering. Smart AI always steers through doorways, narrow spots, climbs and drops."],
-    _category, [["WIDE", "TERRAIN", "NEVER"], ["Any open floor (rooms, yards)", "Open ground outdoors only", "Never (always scripted)"], 0], 1
+    _category, [["ALL", "WIDE", "TERRAIN", "NEVER"], ["Every straight stretch (smoothest, default)", "Any open floor (rooms, yards)", "Open ground outdoors only", "Never (always scripted)"], 0], 1
 ] call CBA_fnc_addSetting;
 
 [

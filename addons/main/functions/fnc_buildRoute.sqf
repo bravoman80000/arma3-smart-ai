@@ -51,6 +51,8 @@ private _fnc_engineOk = {
     params ["_spots"];
     switch (GVAR(engineWalk)) do {
         case "NEVER": {false};
+        // Every leg here is already proven walkable in a straight line (see below).
+        case "ALL": {true};
         case "TERRAIN": {_spots findIf {(_info select _x) params ["_t", "_o", "_r"]; !(_t && {_o} && {!_r})} == -1};
         default {_spots findIf {!((_info select _x) select 1)} == -1};
     }
