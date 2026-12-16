@@ -28,11 +28,11 @@ Load Smart AI on the **server** (or on your own game if you host) and on the **Z
 
 1. Start the mission with Smart AI, CBA and ZEN loaded, and open Zeus.
 2. Place an AI squad next to a building.
-3. Right-click the building > **Smart AI > Walk network > Scan area here...** and pick a radius that covers it (35 m is fine for a house). Wait for "scan done" in chat. A big structure takes a few seconds.
+3. Right-click the building > **Smart AI > Walk network > Scan area here...** and pick a radius that covers it (35 m is fine for a house). Wait for "Area scanned" in Zeus chat. A big structure takes a few seconds.
 4. Select the squad, right-click the building > **Smart AI > Make smart**.
 5. Right-click the building again > **Smart AI > Orders > Clear this building**.
 
-Watch them stack up, open doors and work room by room. Turn on **Walk network > Show walk network** to see what they think is walkable.
+Watch them stack up, open doors and work room by room. Use **Walk network > Show / hide walk network** to see what they think is walkable.
 
 To hand a group back to normal Arma AI: right-click > **Smart AI > Back to normal AI**.
 
