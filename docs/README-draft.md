@@ -32,7 +32,7 @@ Load Smart AI on the **server** (or on your own game if you host) and on the **Z
 4. Select the squad, right-click the building > **Smart AI > Make smart**.
 5. Right-click the building again > **Smart AI > Orders > Clear this building**.
 
-Watch them stack up, open doors and work room by room. Use **Walk network > Show / hide walk network** to see what they think is walkable.
+Watch them open doors and work room by room. (For a door stack and one-by-one entry, use **Make breaching squad** instead of Make smart.) Use **Walk network > Show / hide walk network** to see what they think is walkable.
 
 To hand a group back to normal Arma AI: right-click > **Smart AI > Back to normal AI**.
 
