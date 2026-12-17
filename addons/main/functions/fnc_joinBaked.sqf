@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Joins walk networks whose circles overlap into one network, linking spots across
  * the seams where a man can walk straight between them. Server, scheduled.
  * Used for baked networks at mission start and when a Zeus scan overlaps others.
@@ -129,6 +129,6 @@ while {_changed} do {
         // Ladders whose top and bottom were in two different networks
         [_main] call FUNC(linkLadders);
         [_main] call FUNC(sendNetwork);
-        diag_log format ["[Smart AI] Joined %1 networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
+        diag_log format ["[TrueNavMesh] Joined %1 networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
     };
 } forEach _groups;

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Zeus dialog for a clear order with a chosen radius.
  *
  * Arguments:

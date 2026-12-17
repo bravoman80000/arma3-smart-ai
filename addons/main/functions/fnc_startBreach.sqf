@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * There's no way through to where the group must go: if something breachable is in
  * the way, someone plants a charge on it (a real ACE charge on a timer when ACE is
  * loaded, so players can disarm it) and the group takes cover until it blows.

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Ticks off every spot of a clear order the unit can see from where he stands.
  *
  * Arguments:

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Every climbable ladder in a circle: built into buildings, or standalone ladder props
  * placed in Eden or by Zeus (anything whose config lists ladders).
  *

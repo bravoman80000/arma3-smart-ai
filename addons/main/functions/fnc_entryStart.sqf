@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * A breaching squad reaching a door on its route: works out where each man stacks,
  * who goes in (in order), and each entrant's point of domination in the room beyond.
  *

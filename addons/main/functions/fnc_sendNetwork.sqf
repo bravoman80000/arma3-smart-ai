@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Sends an area's walk network to every Zeus who has "Show walk network" on, and the
  * whole network to every headless client. Server only.
  *

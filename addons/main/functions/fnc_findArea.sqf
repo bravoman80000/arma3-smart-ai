@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The smallest scanned (or scanning) area that holds all the given positions.
  * A network baked in the editor wins over scans.
  *

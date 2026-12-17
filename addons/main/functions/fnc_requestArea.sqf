@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * An area covering both positions: an existing one, or a new scan.
  *
  * Arguments:

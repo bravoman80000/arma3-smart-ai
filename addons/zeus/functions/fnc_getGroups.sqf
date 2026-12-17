@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Groups from a Zeus selection that have AI in them.
  *
  * Arguments:

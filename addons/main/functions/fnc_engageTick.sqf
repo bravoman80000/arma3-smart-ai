@@ -1,8 +1,8 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Looks for threats a few times a second. With an enemy in sight the unit stops
- * and fights; when the enemy is down or gone for a moment he carries on.
+ * Author: TrueNavMesh
+ * While walked by TrueNavMesh: when the unit's own AI has a target in sight, he stops
+ * and his own AI fights; when the target is down or gone for a moment he carries on.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -79,11 +79,6 @@ if (isNull _t || {!alive _t} || {_now > (_u getOrDefault ["engageUntil", 0])}) e
 };
 if ((_u get "mode") == "ACT") exitWith {false};
 
+// Stop walking: his own AI aims and fires (it picked this target itself).
 [_unit, _u] call FUNC(stand);
-if (_now >= (_u getOrDefault ["nextFire", 0])) then {
-    _u set ["nextFire", _now + 0.6];
-    _unit doWatch _t;
-    _unit doTarget _t;
-    _unit doFire _t;
-};
 true

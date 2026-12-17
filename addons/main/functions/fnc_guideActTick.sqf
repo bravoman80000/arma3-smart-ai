@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Every frame while guided men are climbing, vaulting, dropping, on a ladder or jumping
  * (see guideTick): carries the move through, then hands them back to the guide.
  *

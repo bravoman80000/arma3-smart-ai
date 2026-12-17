@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Climb up, drop down, vault, go up or down a ladder or jump a gap, one frame at a time.
  *
  * Ladders are fully scripted (the game's ladder action can't be driven for AI): the man
@@ -9,13 +9,13 @@
  *
  * Climbs and vaults use Advanced Vault System when it's loaded and has animations for
  * the unit's skeleton: the unit is faced at the obstacle and AVS does the move. If AVS
- * doesn't get him to the landing spot, or for drops, Smart AI plays the vanilla vault
+ * doesn't get him to the landing spot, or for drops, TrueNavMesh plays the vanilla vault
  * and carries him along an arc instead.
  *
  * Another mod can also take the move over with sai_main_climbHandler:
  *   sai_main_climbHandler = {
  *       params ["_unit", "_fromASL", "_toASL", "_type"]; // type 2 climb, 3 drop, 4 vault
- *       // start your climb, return its duration in seconds, or -1 to let Smart AI do it
+ *       // start your climb, return its duration in seconds, or -1 to let TrueNavMesh do it
  *   };
  *
  * Arguments:
@@ -44,6 +44,8 @@ if (_act isEqualTo []) then {
 
     if ((_u get "mode") == "MOVE" && {_u getOrDefault ["direct", false]}) then {_unit disableAI "PATH"};
     _unit disableAI "ANIM";
+    // LAMBS paused for the move itself only (it would try to send him into cover mid-climb).
+    _unit setVariable ["lambs_danger_disableAI", true];
     _unit setDir (_from getDir _to);
 
     // Ladder: walk to its foot, up or down its line, then step off onto the landing.
@@ -153,7 +155,7 @@ private _pos = getPosASL _unit;
 private _landed = (_pos distance2D _to) < 1 && {abs ((_pos select 2) - (_to select 2)) < 0.8};
 
 if (_kind == KIND_AVS && {!_landed}) exitWith {
-    // AVS refused or went elsewhere: do it the Smart AI way from here.
+    // AVS refused or went elsewhere: do it the TrueNavMesh way from here.
     _u set ["act", []];
     _u set ["avsFailed", true];
     false
@@ -162,6 +164,7 @@ if (_kind == KIND_AVS && {!_landed}) exitWith {
 if (!_landed) then {_unit setPosASL _to};
 _u set ["act", []];
 _u set ["avsFailed", false];
+_unit setVariable ["lambs_danger_disableAI", nil];
 _u set ["mode", "STAND"];
 _u set ["anim", ""];
 _unit enableAI "ANIM";

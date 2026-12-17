@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Adds the Smart AI entries to the Zeus right-click menu.
+ * Author: TrueNavMesh
+ * Adds the TrueNavMesh entries to the Zeus right-click menu.
  * Select AI and right-click the spot for the order, or right-click the AI themselves
  * and then left-click the spot.
  */
@@ -9,7 +9,7 @@ private _root = QGVAR(root);
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
 
 [
-    [_root, "Smart AI", ICON, {}, {true}] call zen_context_menu_fnc_createAction,
+    [_root, "TrueNavMesh", ICON, {}, {true}] call zen_context_menu_fnc_createAction,
     [], 54
 ] call zen_context_menu_fnc_addAction;
 
@@ -43,18 +43,6 @@ private _fnc_sub = {
     _parent = [_root, _name];
 };
 
-[QGVAR(makeSmart), "Make smart", _order, {
-    private _all = [_objects, _groups] call FUNC(getGroups);
-    _all findIf {!(_x getVariable [QEGVAR(main,smart), false])} != -1
-}, ["SMART"]] call _fnc_add;
-
-[QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
-[QGVAR(breachSquad), "Make breaching squad", _order, {
-    ([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,breachSquad), false])} != -1
-}, ["BREACHSQUAD"]] call _fnc_add;
-[QGVAR(unbreachSquad), "Stop being a breaching squad", _order, {
-    ([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,breachSquad), false]} != -1
-}, ["UNBREACHSQUAD"]] call _fnc_add;
 [QGVAR(orders), "Orders", _any] call _fnc_sub;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];
@@ -64,6 +52,17 @@ private _fnc_sub = {
     params ["_groups", "_spot"];
     [_groups, "MOVE", [_spot, "RUN"]] call EFUNC(main,sendOrder);
 }]] call _fnc_add;
+[QGVAR(hold), "Hold (stay put)", _order, _any, ["HOLD"]] call _fnc_add;
+[QGVAR(noGuide), "Don't guide this group", {
+    {_x setVariable [QEGVAR(main,noGuide), true, true]} forEach ([_objects, _groups] call FUNC(getGroups));
+}, {([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,noGuide), false])} != -1}, []] call _fnc_add;
+[QGVAR(guide), "Guide this group again", {
+    {_x setVariable [QEGVAR(main,noGuide), nil, true]} forEach ([_objects, _groups] call FUNC(getGroups));
+}, {([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,noGuide), false]} != -1}, []] call _fnc_add;
+
+// Extras: tactics on top of navigation (they walk the network their own way)
+_parent = [_root];
+[QGVAR(extras), "Extras", _any] call _fnc_sub;
 [QGVAR(clearBuilding), "Clear this building", _atSpot, _any, ["Click the building", {
     params ["_groups", "_spot"];
     private _b = [_spot] call FUNC(buildingAt);
@@ -77,21 +76,17 @@ private _fnc_sub = {
 }]] call _fnc_add;
 [QGVAR(patrol), "Patrol area...", _atSpot, _any, ["Click the middle of the patrol area", {
     params ["_groups", "_spot"];
-    ["Patrol area", "The group keeps sweeping rooms inside this radius at random, and reacts to contact.", 25, _groups, _spot, "PATROL"] call FUNC(radiusDialog);
+    ["Patrol area", "The group keeps sweeping rooms inside this radius at random.", 25, _groups, _spot, "PATROL"] call FUNC(radiusDialog);
 }]] call _fnc_add;
 [QGVAR(hunt), "Hunt nearest enemy", _order, _any, ["HUNT"]] call _fnc_add;
-[QGVAR(hold), "Hold", _order, _smart, ["HOLD"]] call _fnc_add;
-[QGVAR(leash), "Leash here...", _atSpot, _any, ["Click the middle of the leash", {
-    params ["_groups", "_spot"];
-    ["Leash", "The group won't chase or search beyond this radius. Your own orders can still send it anywhere.", 30, _groups, _spot, "LEASH"] call FUNC(radiusDialog);
-}]] call _fnc_add;
-[QGVAR(unleash), "Remove leash", _order, {
-    ([_objects, _groups, true] call FUNC(getGroups)) findIf {
-        ((_x getVariable [QEGVAR(main,leash), []]) isNotEqualTo [])
-    } != -1
-}, ["UNLEASH"]] call _fnc_add;
+[QGVAR(breachSquad), "Make breaching squad", _order, {
+    ([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,breachSquad), false])} != -1
+}, ["BREACHSQUAD"]] call _fnc_add;
+[QGVAR(unbreachSquad), "Stop being a breaching squad", _order, {
+    ([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,breachSquad), false]} != -1
+}, ["UNBREACHSQUAD"]] call _fnc_add;
 _parent = [_root];
-[QGVAR(normal), "Back to normal AI", _order, _smart, ["NORMAL"]] call _fnc_add;
+[QGVAR(normal), "Release (back to its own AI)", _order, _smart, ["NORMAL"]] call _fnc_add;
 [QGVAR(network), "Walk network", {true}] call _fnc_sub;
 
 [QGVAR(scan), "Scan area here...", {[[_position] call FUNC(clickPos)] call FUNC(scanDialog)}, {true}, []] call _fnc_add;

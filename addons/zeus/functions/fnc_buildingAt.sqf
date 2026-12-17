@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The building at a spot, as a clear order centre and radius.
  *
  * Arguments:

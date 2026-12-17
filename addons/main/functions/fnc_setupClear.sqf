@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Prepares a clear order: scans if needed, then lists every network point in the
  * area the group can actually reach. The group visits spots until it has seen them all.
  *
@@ -25,7 +25,7 @@ _state set ["planFail", ""];
     private _fail = "";
     private _pending = createHashMap;
     if (count _area == 0) then {
-        _fail = "no walk network here: scan it from Zeus (Smart AI > Walk network > Scan area here)";
+        _fail = "no walk network here: scan it from Zeus (TrueNavMesh > Walk network > Scan area here)";
     } else {
         private _timeout = time + 180;
         waitUntil {sleep 0.2; (_area get "ready") || {(_state get "planId") != _id} || {time > _timeout}};

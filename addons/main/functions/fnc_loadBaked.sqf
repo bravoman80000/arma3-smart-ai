@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Turns a baked Walk Network logic into a ready area at mission start. Server only.
  *
  * Arguments:
@@ -15,7 +15,7 @@ private _text = _logic getVariable [QGVAR(navData), ""];
 if (_text == "") exitWith {createHashMap};
 private _data = parseSimpleArray _text;
 if (count _data < 7 || {(_data select 0) != 2}) exitWith {
-    diag_log format ["[Smart AI] Walk Network %1: baked data unreadable or from an old version (%2 characters): bake it again", _logic, count _text];
+    diag_log format ["[TrueNavMesh] Walk Network %1: baked data unreadable or from an old version (%2 characters): bake it again", _logic, count _text];
     ["A Walk Network was baked with an old version: bake it again"] call FUNC(feedback);
     createHashMap
 };
@@ -86,7 +86,7 @@ private _onFloor = {
     (lineIntersectsSurfaces [_x vectorAdd [0, 0, 0.6], _x vectorAdd [0, 0, -0.6], objNull, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo []
     || {abs ((getTerrainHeightASL _x) - (_x select 2)) < 0.6}
 } count _pos;
-diag_log format ["[Smart AI] Walk Network %1 loaded as network %2: %3 spots, %4 on a floor, origin ASL %5, logic ASL %6 ATL %7, dir %8",
+diag_log format ["[TrueNavMesh] Walk Network %1 loaded as network %2: %3 spots, %4 on a floor, origin ASL %5, logic ASL %6 ATL %7, dir %8",
     _logic, _id, count _pos, _onFloor, _origin, getPosASL _logic, getPosATL _logic, _dir];
 _area set ["onFloor", _onFloor];
 [_area] call FUNC(linkLadders);

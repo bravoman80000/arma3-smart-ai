@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Eden "Breachable" module: every object synced to it may be blown by smart AI.
  *
  * Arguments:

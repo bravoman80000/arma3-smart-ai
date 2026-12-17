@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The room spot a position belongs to: the spot owning the floor right there, else the
  * nearest one around on the same level, preferring one in plain line of sight.
  *

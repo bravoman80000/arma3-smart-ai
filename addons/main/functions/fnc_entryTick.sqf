@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * One frame of a breaching squad's door entry:
  * GATHER (everyone to his stack slot) -> GO (entrants through one by one to their
  * points of domination) -> LOOK (sweep the room) -> done (the rest fold in, the group

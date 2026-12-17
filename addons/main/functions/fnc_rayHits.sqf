@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Solid surfaces (geometry LOD) along a line, ignoring men and vehicles so they
  * never end up baked into the walk network. Terrain hits have a null object.
  *

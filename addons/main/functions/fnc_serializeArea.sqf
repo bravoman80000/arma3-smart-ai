@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * A finished area as text, relative to an origin and direction (a baked logic).
  *
  * Arguments:

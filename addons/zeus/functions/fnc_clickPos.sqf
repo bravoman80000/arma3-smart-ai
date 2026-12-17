@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Where Zeus actually clicked: the surface under the cursor at the last right-click
  * (or left-click for modules), falling back to the position Zeus gave.
  *

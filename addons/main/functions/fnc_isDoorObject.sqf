@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Is this object a door by itself (a modded door prop)? A fairly small object with a
  * door, hatch or gate animation, or an "open" action. Cached per class.
  *

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Walks a smart unit one frame toward a point in a straight line.
  *
  * Animation method: the engine's own walking is off; the unit plays a walk loop and is
@@ -22,7 +22,7 @@
  * 0 moving, 1 arrived, 2 stuck <NUMBER>
  */
 params ["_unit", "_u", "_target", "_pace", "_dt", ["_how", 0], ["_arrive", 15]];
-// The game couldn't walk this leg straight (snagged on a frame): Smart AI steers it instead.
+// The game couldn't walk this leg straight (snagged on a frame): TrueNavMesh steers it instead.
 if (_how == 1 && {(_u getOrDefault ["scriptLeg", []]) isEqualTo _target}) then {_how = 0};
 
 private _pos = getPosASL _unit;

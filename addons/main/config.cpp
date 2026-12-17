@@ -2,7 +2,7 @@
 
 class CfgPatches {
     class ADDON {
-        name = "Smart AI - Main";
+        name = "TrueNavMesh - Main";
         units[] = {QGVAR(navData), QGVAR(breachable), QGVAR(doorModule)};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
@@ -14,8 +14,8 @@ class CfgPatches {
 
 class CfgMods {
     class PREFIX {
-        dir = "@smart_ai";
-        name = "Smart AI";
+        dir = "@truenavmesh";
+        name = "TrueNavMesh";
         author = "Jacob's unit";
         hideName = 1;
         hidePicture = 1;
@@ -27,7 +27,7 @@ class CfgMods {
 class CfgFactionClasses {
     class NO_CATEGORY;
     class GVAR(category): NO_CATEGORY {
-        displayName = "Smart AI";
+        displayName = "TrueNavMesh";
     };
 };
 
@@ -42,7 +42,7 @@ class CfgVehicles {
         class ModuleDescription;
     };
     // Place in the editor (also inside a composition), set its radius, then
-    // Tools > Bake Smart AI walk networks. The network travels with the logic.
+    // Tools > Bake TrueNavMesh walk networks. The network travels with the logic.
     class GVAR(navData): Module_F {
         scope = 2;
         scopeCurator = 0;
@@ -107,7 +107,7 @@ class CfgVehicles {
             class GVAR(navData): Edit {
                 property = QGVAR(navData);
                 displayName = "Baked network";
-                tooltip = "Filled in by Tools > Bake Smart AI walk networks. Empty = not baked (the AI scan it in the mission instead).";
+                tooltip = "Filled in by Tools > Bake TrueNavMesh walk networks. Empty = not baked (the AI scan it in the mission instead).";
                 typeName = "STRING";
                 defaultValue = "''";
                 expression = "_this setVariable ['%s', _value];";
@@ -115,7 +115,7 @@ class CfgVehicles {
             class ModuleDescription: ModuleDescription {};
         };
         class ModuleDescription: ModuleDescription {
-            description = "Smart AI walk network baked into the mission. Place it in the middle of a structure or composition, set the radius, then use Tools > Bake Smart AI walk networks. Bake again after changing the structure.";
+            description = "TrueNavMesh walk network baked into the mission. Place it in the middle of a structure or composition, set the radius, then use Tools > Bake TrueNavMesh walk networks. Bake again after changing the structure.";
         };
     };
     // Sync door props to it that the scan doesn't recognise (their whole class counts).
@@ -157,23 +157,23 @@ class Display3DEN {
                     items[] += {QGVAR(bake), QGVAR(bakeSelected), QGVAR(showNet), QGVAR(toPlain), QGVAR(toModules)};
                 };
                 class GVAR(toPlain) {
-                    text = "Smart AI: let players join without the mod";
+                    text = "TrueNavMesh: let players join without the mod";
                     action = QUOTE(with missionNamespace do {[true] call FUNC(edenConvert)});
                 };
                 class GVAR(toModules) {
-                    text = "Smart AI: convert back to modules (to edit / rebake)";
+                    text = "TrueNavMesh: convert back to modules (to edit / rebake)";
                     action = QUOTE(with missionNamespace do {[false] call FUNC(edenConvert)});
                 };
                 class GVAR(bakeSelected) {
-                    text = "Bake selected Smart AI walk networks";
+                    text = "Bake selected TrueNavMesh walk networks";
                     action = QUOTE(with missionNamespace do {[true] call FUNC(bake)});
                 };
                 class GVAR(showNet) {
-                    text = "Show / hide Smart AI walk networks";
+                    text = "Show / hide TrueNavMesh walk networks";
                     action = QUOTE(with missionNamespace do {call FUNC(toggleEdenNet)});
                 };
                 class GVAR(bake) {
-                    text = "Bake Smart AI walk networks";
+                    text = "Bake TrueNavMesh walk networks";
                     action = QUOTE(with missionNamespace do {[false] call FUNC(bake)});
                 };
             };

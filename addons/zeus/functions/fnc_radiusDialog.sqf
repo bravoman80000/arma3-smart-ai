@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Zeus dialog for an order with a radius (clear, patrol, leash).
  *
  * Arguments:

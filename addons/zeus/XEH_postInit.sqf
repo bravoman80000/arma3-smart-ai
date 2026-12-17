@@ -9,7 +9,7 @@ GVAR(net) = createHashMap;
 
 [QEGVAR(main,feedback), {
     params ["_text"];
-    if (!isNull getAssignedCuratorLogic player) then {systemChat ("[Smart AI] " + _text)};
+    if (!isNull getAssignedCuratorLogic player) then {systemChat ("[TrueNavMesh] " + _text)};
 }] call CBA_fnc_addEventHandler;
 [QEGVAR(main,netData), LINKFUNC(receiveNetwork)] call CBA_fnc_addEventHandler;
 [QEGVAR(main,netForget), {
@@ -47,22 +47,18 @@ GVAR(onClick) = _fnc_onClick;
     };
 }, 0.5] call CBA_fnc_addPerFrameHandler;
 
-#define CATEGORY "Smart AI"
+#define CATEGORY "TrueNavMesh"
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
 
-[CATEGORY, "Make Smart", {
+[CATEGORY, "Guiding on / off (group)", {
     params ["_position", "_object"];
     private _groups = [[_object], []] call FUNC(getGroups);
     if (_groups isEqualTo []) exitWith {
         [objNull, "Place this on an AI unit"] call BIS_fnc_showCuratorFeedbackMessage;
     };
-    [_groups, "SMART", []] call EFUNC(main,sendOrder);
-    [objNull, "Group is now smart"] call BIS_fnc_showCuratorFeedbackMessage;
-}, ICON] call zen_custom_modules_fnc_register;
-
-[CATEGORY, "Make Smart (radius)", {
-    params ["_position"];
-    [[_position, 0] call FUNC(clickPos)] call FUNC(smartRadius);
+    private _off = !((_groups select 0) getVariable [QEGVAR(main,noGuide), false]);
+    {_x setVariable [QEGVAR(main,noGuide), _off, true]} forEach _groups;
+    [objNull, ["Group is guided through walk networks again", "Group is left to its own AI (no guiding)"] select _off] call BIS_fnc_showCuratorFeedbackMessage;
 }, ICON] call zen_custom_modules_fnc_register;
 
 [CATEGORY, "Scan Area", {

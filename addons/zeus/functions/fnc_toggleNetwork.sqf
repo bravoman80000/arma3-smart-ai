@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Shows or hides the walk networks for this Zeus.
  */
 GVAR(showNet) = !GVAR(showNet);

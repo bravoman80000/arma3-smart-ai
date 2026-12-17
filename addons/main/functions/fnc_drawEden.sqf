@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Editor preview for Walk Network logics: the area that will be baked (rings at the
  * top and bottom of the scanned height) and, once baked, the network itself.
  */
@@ -45,7 +45,7 @@ private _cam = getPosASL get3DENCamera;
         drawIcon3D ["", _col, ASLToAGL (_o vectorAdd [0, 0, 2]), 0, 0, 0,
             format ["Walk Network %1 m%2", round _r, ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
 
-        // The baked network near the camera (Tools > Show / hide Smart AI walk networks)
+        // The baked network near the camera (Tools > Show / hide TrueNavMesh walk networks)
         private _prev = [];
         if (_baked && {missionNamespace getVariable [QGVAR(edenShowNet), true]}) then {
             // Rebuilt from the stored text when it changes or the logic is moved

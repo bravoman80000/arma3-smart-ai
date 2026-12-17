@@ -1,4 +1,4 @@
-// Settings marked 1 are forced from the server, which runs the smart AI.
+// Settings marked 1 are forced from the server, which runs the AI.
 
 private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
@@ -46,31 +46,31 @@ private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
 [
     QGVAR(allowClimb), "CHECKBOX",
-    ["Climb ledges", "Smart AI climb up ledges, boxes and walls."],
+    ["Climb ledges", "TrueNavMesh climb up ledges, boxes and walls."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(maxClimb), "SLIDER",
-    ["Highest climb (m)", "Tallest ledge smart AI will climb up."],
+    ["Highest climb (m)", "Tallest ledge AI will climb up."],
     _category, [0.8, 3, 2.2, 1], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(maxDrop), "SLIDER",
-    ["Highest drop (m)", "Tallest ledge smart AI will jump down from."],
+    ["Highest drop (m)", "Tallest ledge AI will jump down from."],
     _category, [0.8, 6, 3.5, 1], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(allowVault), "CHECKBOX",
-    ["Vault low obstacles", "Smart AI vault over low walls, fences, tables and through open windows."],
+    ["Vault low obstacles", "TrueNavMesh vault over low walls, fences, tables and through open windows."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(useAVS), "CHECKBOX",
-    ["Use Advanced Vault System", "If Advanced Vault System is loaded (on the server), smart AI climb and vault with its animations. Its Spartans Expansion lets OPTRE Spartans climb too."],
+    ["Use Advanced Vault System", "If Advanced Vault System is loaded (on the server), AI climb and vault with its animations. Its Spartans Expansion lets OPTRE Spartans climb too."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -108,13 +108,13 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
     QGVAR(pace), "LIST",
-    ["Default pace", "Pace of smart AI unless ordered to run."],
+    ["Default pace", "Pace of AI under a TrueNavMesh order unless ordered to run."],
     _category, [["WALK", "RUN"], ["Tactical walk", "Run"], 0], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(turnRate), "SLIDER",
-    ["Turn rate (degrees per second)", "How fast a moving smart unit turns."],
+    ["Turn rate (degrees per second)", "How fast a unit walked by TrueNavMesh turns."],
     _category, [90, 720, 360, 0], 1
 ] call CBA_fnc_addSetting;
 
@@ -126,7 +126,7 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
     QGVAR(openDoors), "CHECKBOX",
-    ["Open doors", "Smart AI open closed doors on their route. Locked doors make them find another way."],
+    ["Open doors", "TrueNavMesh open closed doors on their route. Locked doors make them find another way."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -137,42 +137,18 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(followWaypoints), "CHECKBOX",
-    ["Follow Zeus waypoints", "A waypoint given to a smart group becomes a smart move. The waypoint is used up. Full speed = run."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(engineWalk), "LIST",
-    ["Game walks open stretches", "Where the game's own walking (smoother, natural) is used instead of Smart AI's scripted steering. Smart AI always steers through doorways, narrow spots, climbs and drops."],
+    ["Game walks open stretches", "Where the game's own walking (smoother, natural) is used instead of TrueNavMesh's scripted steering. TrueNavMesh always steers through doorways, narrow spots, climbs and drops."],
     _category, [["ALL", "WIDE", "TERRAIN", "NEVER"], ["Every straight stretch (smoothest, default)", "Any open floor (rooms, yards)", "Open ground outdoors only", "Never (always scripted)"], 0], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(normalOutside), "CHECKBOX",
-    ["Normal AI outside", "Out in the open, a smart group holding (or chasing an enemy who is also outside) is just normal Arma AI (and LAMBS). Smart AI takes over for orders and for anything inside structures."],
+    ["Hunters outside are normal AI", "A group hunting (Extras) an enemy who is out in the open is just normal Arma AI (and LAMBS) until the enemy goes inside."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-_category = [SETTINGS_CATEGORY, "Combat"];
-
-[
-    QGVAR(spotRange), "SLIDER",
-    ["Close awareness (m)", "Smart AI notice any enemy in plain sight within this range at once, even behind them."],
-    _category, [0, 60, 25, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(engageRange), "SLIDER",
-    ["Engage range (m)", "Smart AI stop to shoot at known enemies in sight within this range."],
-    _category, [10, 400, 100, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(reactToContact), "CHECKBOX",
-    ["React to contact", "Smart groups that aren't under a Zeus Hold order go after enemies they know about (shots fired at or near them) but can't see. Zeus Hold always holds."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
+_category = [SETTINGS_CATEGORY, "Extras: hunting"];
 
 [
     QGVAR(huntRange), "SLIDER",
@@ -186,48 +162,18 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, false, 1
 ] call CBA_fnc_addSetting;
 
-[
-    QGVAR(shareRange), "SLIDER",
-    ["Call out contacts (m)", "When a smart unit is shot at or hit, friendly groups (smart or not) within this range learn where the shooter is, so the whole area reacts, not just the man who was shot. 0 = off."],
-    _category, [0, 300, 80, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(defendReact), "CHECKBOX",
-    ["Defend when unsure or taking losses", "Instead of always charging off after a contact, a group that only heard where the enemy is, or has seen two or more friends die nearby, takes up positions facing the threat (corners, long views toward it, crouched). After a quiet spell it searches carefully (if it only heard) or goes back to what it was doing (if men died)."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(defendTime), "SLIDER",
-    ["Defend for (s)", "How long a defending group holds its positions after the last loss nearby."],
-    _category, [20, 600, 90, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(defendRange), "SLIDER",
-    ["Losses count within (m)", "Friendly deaths this close to a group make it defend instead of hunting."],
-    _category, [10, 200, 50, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(defendMemory), "SLIDER",
-    ["Losses remembered for (s)", "How long a friendly death keeps counting."],
-    _category, [20, 120, 90, 0], 1
-] call CBA_fnc_addSetting;
-
 
 [
     QGVAR(skipWebknight), "CHECKBOX",
-    ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) are never made smart, so the two don't fight over them."],
+    ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) never take TrueNavMesh orders, so the two don't fight over them (they are still guided)."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-_category = [SETTINGS_CATEGORY, "Breaching squads"];
+_category = [SETTINGS_CATEGORY, "Extras: breaching squads"];
 
 [
     QGVAR(stackDoors), "CHECKBOX",
-    ["Stack up and clear at doors", "Breaching squads (Zeus: Smart AI > Make breaching squad) stack on the wall beside each door on their way while clearing, hunting or patrolling, go in one by one to the room's corners, and call it clear before moving on. Up to four go in; the leader comes last with the rest, who hold the hallway and replace anyone lost inside."],
+    ["Stack up and clear at doors", "Breaching squads (Zeus: TrueNavMesh > Make breaching squad) stack on the wall beside each door on their way while clearing, hunting or patrolling, go in one by one to the room's corners, and call it clear before moving on. Up to four go in; the leader comes last with the rest, who hold the hallway and replace anyone lost inside."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -241,7 +187,7 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
     QGVAR(guideAI), "CHECKBOX",
-    ["Guide all AI through walk networks", "AI nobody made smart keep their own AI (vanilla or LAMBS: spotting, cover, fighting, where to go), but when they're inside a walk network, or heading into one, and can't walk straight there, Smart AI hands them the real way through as move points, opens doors and does climbs and ladders. Replaces the old Auto smart AI."],
+    ["Guide all AI through walk networks", "All AI keep their own AI (vanilla or LAMBS: spotting, cover, fighting, where to go), but when they're inside a walk network, or heading into one, and can't walk straight there, TrueNavMesh hands them the real way through as move points, opens doors and does climbs and ladders.."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -259,21 +205,21 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
     QGVAR(guideWebknight), "CHECKBOX",
-    ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, Smart AI gives them the real way there as their move point and opens doors for them."],
+    ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, TrueNavMesh gives them the real way there as their move point and opens doors for them."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-_category = [SETTINGS_CATEGORY, "Breaching"];
+_category = [SETTINGS_CATEGORY, "Extras: breaching obstacles"];
 
 [
     QGVAR(breach), "CHECKBOX",
-    ["Breaching", "When there's no way through, smart AI blow the obstacle in the way: someone plants a charge (a real ACE charge on a timer when ACE is loaded, so players can disarm it) and the group takes cover."],
+    ["Breaching", "When there's no way through, AI under an order blow the obstacle in the way: someone plants a charge (a real ACE charge on a timer when ACE is loaded, so players can disarm it) and the group takes cover."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(breachMarkedOnly), "CHECKBOX",
-    ["Breach marked props only", "Only blow objects marked breachable (Zeus right-click > Smart AI > This prop > Mark breachable, or the Breachable module in Eden). Off: small unmarked props (under 7 m) may be blown too."],
+    ["Breach marked props only", "Only blow objects marked breachable (Zeus right-click > TrueNavMesh > This prop > Mark breachable, or the Breachable module in Eden). Off: small unmarked props (under 7 m) may be blown too."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -293,19 +239,19 @@ _category = [SETTINGS_CATEGORY, "Zeus"];
 
 [
     QGVAR(zeusChat), "LIST",
-    ["Zeus chat messages", "What Smart AI tells Zeus in chat."],
+    ["Zeus chat messages", "What TrueNavMesh tells Zeus in chat."],
     _category, [[0, 1, 2], ["Off", "Important only (loading, scans, failures)", "Everything (each group's reactions too)"], 1], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(debug), "CHECKBOX",
-    ["Debug log", "Write every Smart AI message to the RPT log too, for bug reports."],
+    ["Debug log", "Write every TrueNavMesh message to the RPT log too, for bug reports."],
     _category, false, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(zeusLabels), "CHECKBOX",
-    ["Show smart group labels", "Zeus sees what each smart group is doing above its leader."],
+    ["Show group labels", "Zeus sees what each group with a TrueNavMesh order is doing above its leader."],
     _category, true, 0
 ] call CBA_fnc_addSetting;
 

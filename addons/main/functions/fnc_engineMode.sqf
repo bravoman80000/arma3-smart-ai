@@ -1,9 +1,10 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Out in the open a smart group is just normal Arma AI (and LAMBS, if loaded): it moves,
- * takes cover and fights on its own. Smart AI takes over again for orders, and when the
- * fight or the group goes inside a structure.
+ * Author: TrueNavMesh
+ * With no order to carry out (or out in the open) a group is just normal Arma AI (and
+ * LAMBS, if loaded): it moves, takes cover and fights on its own, guided through walk
+ * networks like any other AI. TrueNavMesh walks it only while it carries out an order.
+ * LAMBS' group tactics are paused only then, so they don't send the men elsewhere.
  *
  * Arguments:
  * 0: Group <GROUP>
@@ -26,20 +27,10 @@ _group setVariable ["lambs_danger_disableGroupAI", [true, nil] select _on, true]
         _x forceSpeed -1;
         if (_on) then {
             _x enableAI "PATH";
-            _x enableAI "COVER";
-            _x enableAI "AUTOCOMBAT";
-            _x enableAI "SUPPRESSION";
             _x enableAI "ANIM";
-            _x setUnitPos "AUTO";
-            _x setVariable ["lambs_danger_disableAI", nil, true];
             _x doFollow leader _group;
         } else {
             _x disableAI "PATH";
-            _x disableAI "COVER";
-            _x disableAI "AUTOCOMBAT";
-            _x disableAI "SUPPRESSION";
-            _x setUnitPos "UP";
-            _x setVariable ["lambs_danger_disableAI", true, true];
             doStop _x;
         };
     };

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Editor: a baked network's spots and links in world space, for drawing.
  *
  * Arguments:

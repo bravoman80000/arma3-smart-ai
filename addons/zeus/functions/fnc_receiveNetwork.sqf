@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Stores a walk network for drawing, bucketed by 8 m so only nearby lines are drawn.
  *
  * Arguments:

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * A headless client receives a walk network from the server (see sendToHC).
  *
  * Arguments: the data sendToHC sends
@@ -24,4 +24,4 @@ private _area = createHashMapFromArray [
 ];
 if (_parts isNotEqualTo []) then {_area set ["parts", _parts]};
 GVAR(areas) set [_id, _area];
-diag_log format ["[Smart AI] Headless client: walk network %1 received, %2 spots", _id, count _pos];
+diag_log format ["[TrueNavMesh] Headless client: walk network %1 received, %2 spots", _id, count _pos];

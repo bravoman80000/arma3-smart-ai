@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Gives a group an order. Runs where the group is local (server or headless client);
  * Zeus orders are passed on to that machine.
  *
@@ -17,7 +17,7 @@
  *    "LEASH"  [centre ASL, radius]  never chase or search beyond this (orders from Zeus still go anywhere)
  *    "UNLEASH" []
  * 2: Arguments <ARRAY> (default: [])
- * 3: Smart AI's own reaction to contact, not a Zeus order <BOOL> (default: false)
+ * 3: TrueNavMesh's own reaction to contact, not a Zeus order <BOOL> (default: false)
  */
 params ["_group", "_task", ["_args", []], ["_reacting", false]];
 
@@ -103,9 +103,6 @@ _state set ["lookUntil", 0];
     };
 } forEach units _group;
 
-// Standing up again (crouched while defending)
-if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
-
 switch (_task) do {
     case "MOVE": {
         _args params ["_dest", ["_pace", GVAR(pace)]];
@@ -139,28 +136,12 @@ switch (_task) do {
         _state set ["lastTarget", CBA_missionTime];
         [_group, "Hunting"] call FUNC(setStatus);
     };
-    case "DEFEND": {
-        _args params ["_threat", ["_fromLosses", false]];
-        _state set ["threat", _threat];
-        _state set ["defendLosses", _fromLosses];
-        _state set ["defendUntil", CBA_missionTime + GVAR(defendTime)];
-        _state set ["losses", ([side _group, getPosASL _leader] call FUNC(recentLosses)) select 0];
-        _state set ["pace", "RUN"];
-        private _area = [[getPosASL _leader]] call FUNC(findArea);
-        private _slots = [_area, _leader, count units _group, _threat] call FUNC(defendSlots);
-        if (_slots isEqualTo []) then {_slots = [getPosASL _leader]};
-        _state set ["dest", _slots select 0];
-        _state set ["defSlots", _slots select [1]];
-        _state set ["needPlan", true];
-        {_x setUnitPos "MIDDLE"} forEach units _group;
-        [_group, "Defending"] call FUNC(setStatus);
-    };
     default {
         _state set ["task", "HOLD"];
         {
             private _u = _x getVariable QGVAR(state);
             if (!isNil "_u") then {[_x, _u] call FUNC(stand)};
         } forEach units _group;
-        [_group, "Holding"] call FUNC(setStatus);
+        [_group, ["Normal AI (guided)", "Holding"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
     };
 };

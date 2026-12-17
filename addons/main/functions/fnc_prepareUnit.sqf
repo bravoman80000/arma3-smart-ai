@@ -1,8 +1,9 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Hands a unit's movement over to Smart AI. The engine no longer walks him anywhere;
- * he still aims, turns and shoots by himself when standing.
+ * Author: TrueNavMesh
+ * Hands a unit's walking over to TrueNavMesh while his group has an order. Everything
+ * else stays with his own AI (vanilla or LAMBS): spotting, aiming, firing, cover,
+ * suppression and stance.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -12,33 +13,8 @@ params ["_unit"];
 if (!isNil {_unit getVariable QGVAR(state)}) exitWith {};
 _unit setVariable [QGVAR(state), createHashMapFromArray [["mode", "STAND"]]];
 _unit setVariable [QGVAR(smartUnit), true, true];
-{_unit disableAI _x} forEach ["PATH", "COVER", "AUTOCOMBAT", "SUPPRESSION"];
-_unit setUnitPos "UP";
-// Keep LAMBS Danger from moving smart units around.
-_unit setVariable ["lambs_danger_disableAI", true, true];
-// Gunfire nearby and hits tell him where the shooter is.
-private _ehs = [
-    _unit addEventHandler ["FiredNear", {
-        params ["_unit", "_firer"];
-        if ((side group _unit getFriend side group _firer) < 0.6 && {_unit knowsAbout _firer < 1.5}) then {
-            _unit reveal [_firer, 1.5];
-            [_unit, _firer, 1.5] call FUNC(shareContact);
-        };
-    }],
-    _unit addEventHandler ["Hit", {
-        params ["_unit", "_source", "", "_instigator"];
-        if (isNull _instigator) then {_instigator = _source};
-        if (!isNull _instigator) then {
-            _unit reveal [_instigator, 4];
-            [_unit, _instigator, 2] call FUNC(shareContact);
-            if !(([_unit, "VIEW", _instigator] checkVisibility [eyePos _unit, eyePos _instigator]) > 0.3) then {
-                // Shot by someone he can't see: the group gets into cover facing him.
-                group _unit setVariable [QGVAR(hitBy), [getPosASL _instigator, CBA_missionTime]];
-            };
-        };
-    }]
-];
-_unit setVariable [QGVAR(ehs), _ehs];
+// Only pathing: the game (or LAMBS) still decides cover, suppression, stance and fire.
+_unit disableAI "PATH";
 if (currentWeapon _unit == secondaryWeapon _unit && {primaryWeapon _unit != ""}) then {
     _unit selectWeapon primaryWeapon _unit;
 };

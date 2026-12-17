@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Group task "HUNT": one frame. Called from groupTick and runs in its scope (uses its
  * _group, _state, _leader, _lu, _now, _pace, _reacting, _fighting, _fnc_walk,
  * _fnc_failed, _fnc_sweep, and sets its _status).

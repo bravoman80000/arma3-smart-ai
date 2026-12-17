@@ -1,4 +1,4 @@
-name = "Smart AI";
+name = "TrueNavMesh";
 author = "Jacob's unit";
-tooltip = "Smart AI";
-overview = "Scripted close-quarters AI that builds its own walk network for buildings, tunnels and bunkers, then moves, opens doors, climbs and clears rooms along it. Controlled from Zeus. Server and Zeus only.";
+tooltip = "TrueNavMesh";
+overview = "Walk networks (navmesh) for interiors, compositions, tunnels and bunkers: any AI keeps its own brain (vanilla or LAMBS) but finds its way through, opening doors, climbing and using ladders. Baked in Eden or scanned from Zeus. Server and Zeus only.";

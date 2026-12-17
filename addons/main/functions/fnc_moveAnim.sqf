@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Animation for a smart unit's current weapon and skeleton.
  *
  * Arguments:

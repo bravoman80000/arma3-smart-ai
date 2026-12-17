@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Plans a route in the background and stores it in the holder as "path" with "wp" 0.
  * A newer plan or order cancels an older one.
  *

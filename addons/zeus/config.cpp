@@ -2,7 +2,7 @@
 
 class CfgPatches {
     class ADDON {
-        name = "Smart AI - Zeus";
+        name = "TrueNavMesh - Zeus";
         units[] = {};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;

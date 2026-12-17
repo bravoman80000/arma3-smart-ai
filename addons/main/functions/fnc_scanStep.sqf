@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * One frame of an area scan. A dense pass finds every bit of floor, then it is
  * dissolved into a light network of room spots:
  *  FLOORS:  a vertical line down each grid column finds every floor with headroom
@@ -647,7 +647,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points, %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);

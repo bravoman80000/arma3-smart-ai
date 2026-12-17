@@ -1,11 +1,11 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Eden: swaps Smart AI's modules for plain Game Logics and init lines (so players can
+ * Author: TrueNavMesh
+ * Eden: swaps TrueNavMesh's modules for plain Game Logics and init lines (so players can
  * join without the mod: only the server/host needs it), or back again for editing.
  *
  * A mission lists the mods of every object placed in it, so a Walk Network, Door or
- * Breachable module makes every joining player need Smart AI. Plain Game Logics and
+ * Breachable module makes every joining player need TrueNavMesh. Plain Game Logics and
  * init lines don't: players without the mod just set a few variables nobody reads.
  *
  * Arguments:
@@ -120,7 +120,7 @@ collect3DENHistory {
     };
 };
 
-[format ["%1 %2 Smart AI item(s). %3", ["Converted back", "Converted"] select _toPlain, _n,
+[format ["%1 %2 TrueNavMesh item(s). %3", ["Converted back", "Converted"] select _toPlain, _n,
     ["Rebake and edit as usual. Convert again before saving if players without the mod should be able to join.",
-     "Players can now join without Smart AI (the host/server still needs it). Save the mission. To edit or rebake, convert back first."] select _toPlain
+     "Players can now join without TrueNavMesh (the host/server still needs it). Save the mission. To edit or rebake, convert back first."] select _toPlain
 ]] call FUNC(feedback);

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Turns a spot path into the points a man actually walks: through each crossing
  * (doorway, ledge...) and then pulled tight, so he cuts straight across rooms and only
  * stops where the way really bends. Doors, climbs, drops and vaults stay their own steps.

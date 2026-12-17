@@ -1,10 +1,10 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Guiding: AI nobody made smart keep their own brain (vanilla, LAMBS, Webknight...) for
- * everything (spotting, cover, suppression, fighting, where to go), and Smart AI only
+ * everything (spotting, cover, suppression, fighting, where to go), and TrueNavMesh only
  * helps them get there. Whenever a man is inside a walk network, or is heading into one,
- * and can't simply walk straight to where he's going, Smart AI plans the real way through
+ * and can't simply walk straight to where he's going, TrueNavMesh plans the real way through
  * and hands him its next straight stretch as his move point, opening doors on the way
  * (and, for men this machine runs, doing climbs, vaults, drops, ladders and jumps).
  *
@@ -43,9 +43,9 @@ private _fnc_release = {
 
 {
     private _unit = _x;
-    if (!alive _unit || {isPlayer _unit} || {!isNull objectParent _unit} || {!(_unit isKindOf "CAManBase")}
-        || {!isNil {_unit getVariable QGVAR(state)}}
-    ) then {continue};
+    if (!alive _unit || {isPlayer _unit} || {!isNull objectParent _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
+    // Groups carrying out a TrueNavMesh order walk it themselves; with no order they're normal AI, guided.
+    if (!isNil {_unit getVariable QGVAR(state)} && {!((group _unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["engine", false])}) then {continue};
     private _g = _unit getVariable QGVAR(guide);
     if (!isNil "_g" && {_g getOrDefault ["acting", false]}) then {continue};
     // Garrison scripts switch pathing off: leave those men alone.

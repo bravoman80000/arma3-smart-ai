@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Runs an order at a spot. Right-clicked on the AI themselves? Then the next
  * left-click in the Zeus view picks the spot (right-click cancels).
  *

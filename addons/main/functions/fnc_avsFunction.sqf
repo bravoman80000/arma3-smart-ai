@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Advanced Vault System (Webknight) move for this unit's skeleton, if AVS is loaded
  * and has the animations for it. AVS looks at what's in front of the unit and picks
  * the right climb or vault itself, so it works on AI as well as players.

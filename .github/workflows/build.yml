@@ -28,7 +28,7 @@ jobs:
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: smart_ai
+          name: truenavmesh
           path: .hemttout/release/*
 
       # Every push to the default branch replaces the "Latest build" download on the Releases page.
@@ -40,7 +40,7 @@ jobs:
           gh release delete latest --cleanup-tag -y || true
           gh release create latest releases/sai-latest.zip \
             --title "Latest build" \
-            --notes "Built automatically from commit ${GITHUB_SHA::7}. Unzip and load the @smart_ai folder as a local mod." \
+            --notes "Built automatically from commit ${GITHUB_SHA::7}. Unzip and load the @truenavmesh folder as a local mod." \
             --prerelease --target "$GITHUB_SHA"
 
       # Tags like v0.2.0 make a permanent release.
@@ -49,5 +49,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" releases/sai-latest.zip#smart_ai-$GITHUB_REF_NAME.zip \
-            --title "Smart AI $GITHUB_REF_NAME" --generate-notes
+          gh release create "$GITHUB_REF_NAME" releases/sai-latest.zip#truenavmesh-$GITHUB_REF_NAME.zip \
+            --title "TrueNavMesh $GITHUB_REF_NAME" --generate-notes

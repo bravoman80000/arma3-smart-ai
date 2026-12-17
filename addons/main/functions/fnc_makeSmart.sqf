@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Makes a group smart. Runs where the group is local (server or headless client).
  *
  * Arguments:
@@ -39,8 +39,6 @@ _state = createHashMapFromArray [
 ];
 _group setVariable [QGVAR(state), _state];
 _group setVariable [QGVAR(smart), true, true];
-_group setBehaviour "AWARE";
-_group setVariable ["lambs_danger_disableGroupAI", true, true];
 
 {
     if (alive _x && {!isPlayer _x}) then {[_x] call FUNC(prepareUnit)};

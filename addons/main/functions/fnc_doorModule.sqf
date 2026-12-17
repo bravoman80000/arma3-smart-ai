@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Eden "Door" module: every prop synced to it (and every prop of the same class) is a
  * door to smart AI, for doors the scan can't recognise by itself.
  *

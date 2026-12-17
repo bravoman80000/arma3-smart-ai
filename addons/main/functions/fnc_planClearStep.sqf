@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Picks the clear order's next spot: the unseen spot nearest by actual route (not in a
  * straight line through walls), so the group finishes a room before moving on, and
  * plans the route there. Runs in the background like planPath.

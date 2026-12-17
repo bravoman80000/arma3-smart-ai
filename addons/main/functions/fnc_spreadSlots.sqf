@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Spots for the followers to spread to while the leader is stopped: on his level,
  * in his sight, within a few metres, and as far apart as the room allows
  * (so men split to the corners instead of bunching up behind him).

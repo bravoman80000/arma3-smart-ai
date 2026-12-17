@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * One frame of a smart group: Zeus waypoints, the leader's task, followers, fighting.
  *
  * Arguments:
@@ -40,25 +40,25 @@ if (_state get "leader" != _leader) then {
     if ((_state get "task") == "CLEAR") then {_state set ["path", []]};
 };
 
-// A Zeus waypoint becomes a smart move (waypoint 0 is the group's start point).
-if (GVAR(followWaypoints) && {!(_state getOrDefault ["auto", false])} && {count waypoints _group > 1}) exitWith {
-    // Zeus waypoints sit on the terrain; aim for the leader's own level (a floor in a composition).
-    private _pos = AGLToASL waypointPosition [_group, 1];
-    if (abs ((_pos select 2) - ((getPosASL _leader) select 2)) > 2) then {_pos set [2, (getPosASL _leader) select 2]};
-    private _run = waypointSpeed [_group, 1] == "FULL";
-    for "_i" from (count waypoints _group - 1) to 1 step -1 do {deleteWaypoint [_group, _i]};
-    [_group, "MOVE", [_pos, ["WALK", "RUN"] select _run]] call FUNC(order);
-    true
+// New Zeus waypoints win over the group's current order: it goes back to its own AI,
+// which follows them (guided through walk networks). Waypoints are never deleted.
+private _wpCount = count waypoints _group;
+if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
+    _state set ["wpCount", _wpCount];
+    [_group, "HOLD"] call FUNC(order);
+    _state set ["stayPut", false];
 };
+_state set ["wpCount", _wpCount];
 
-// Out in the open with nothing special to do, the group is normal Arma AI.
+// With no order to carry out, the group is normal Arma AI (or LAMBS) everywhere, guided
+// through walk networks like any AI. Hunting out in the open it is normal AI too.
 if (_now >= (_state getOrDefault ["nextOut", 0])) then {
     _state set ["nextOut", _now + 1];
     _state set ["leaderOut", [getPosASL _leader] call FUNC(outdoors)];
 };
-private _wantEngine = GVAR(normalOutside) && {_state getOrDefault ["leaderOut", false]} && {!(_state get "planning")} && {
+private _wantEngine = !(_state get "planning") && {
     ((_state get "task") == "HOLD" && {!(_state getOrDefault ["stayPut", false])})
-    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]}}
+    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]} && {_state getOrDefault ["leaderOut", false]}}
 };
 [_group, _state, _wantEngine] call FUNC(engineMode);
 
@@ -69,7 +69,7 @@ if (_wantEngine) exitWith {
             private _reacting = _state getOrDefault ["reacting", false];
             ([_group, _leader, !_reacting] call FUNC(huntTarget)) params ["_target", "_tp"];
             if (isNull _target || {!([_tp] call FUNC(outdoors))}) then {
-                // Gone, or gone inside: Smart AI takes the hunt back.
+                // Gone, or gone inside: TrueNavMesh takes the hunt back.
                 _state set ["huntOut", false];
                 _state set ["huntPos", []];
             } else {
@@ -83,21 +83,7 @@ if (_wantEngine) exitWith {
         };
         [_group, ["Hunting (normal AI outside)", "Reacting to contact (normal AI outside)"] select (_state getOrDefault ["reacting", false])] call FUNC(setStatus);
     } else {
-        // Holding outside: the game runs the fight, but an enemy inside a structure is ours.
-        if (GVAR(reactToContact) && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
-            _state set ["nextReact", _now + 2];
-            ([_group, _leader] call FUNC(huntTarget)) params ["_enemy", "_epos"];
-            if (!isNull _enemy && {!([_epos] call FUNC(outdoors))}) then {
-                [_group, "HUNT", [], true] call FUNC(order);
-                [format ["%1: enemy inside a structure, moving in", groupId _group], 2] call FUNC(feedback);
-            };
-        };
-        [_group, "Holding (normal AI outside)"] call FUNC(setStatus);
-    };
-    // An automatic group with nothing left to do outside is normal AI again.
-    if ((_state get "task") == "HOLD" && {_state getOrDefault ["auto", false]}) exitWith {
-        _group setVariable [QGVAR(autoCooldown), CBA_missionTime + 30];
-        false
+        [_group, "Normal AI (guided)"] call FUNC(setStatus);
     };
     true
 };
@@ -184,9 +170,6 @@ private _fnc_sweep = {
 private _stayPut = _state getOrDefault ["stayPut", false];
 private _reacting = _state getOrDefault ["reacting", false];
 
-// Reactions to contact (hunt, defend, investigate, take cover)
-call FUNC(groupReact);
-
 
 // Breaching squads stack up at doors on their way (clearing, hunting, patrolling).
 if (_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {!("entry" in _state)}
@@ -232,7 +215,6 @@ switch (true) do {
     case (_leader in _fighting): {_status = "Engaging"};
 
     case (_task == "MOVE"): {call FUNC(taskMove)};
-    case (_task == "DEFEND"): {call FUNC(taskDefend)};
     case (_task == "CLEAR"): {call FUNC(taskClear)};
     case (_task == "PATROL"): {call FUNC(taskPatrol)};
     case (_task == "HUNT"): {call FUNC(taskHunt)};
@@ -241,9 +223,6 @@ switch (true) do {
         _status = ["Holding (alert)", "Holding"] select _stayPut;
     };
 };
-
-// Handed back to normal AI during this frame (an automatic group finished its job)
-if (isNil {_group getVariable QGVAR(state)}) exitWith {true};
 
 // Leader's footsteps for the stack
 if ((_lu get "mode") == "MOVE") then {
@@ -265,11 +244,7 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
-        private _slots = if ((_state get "task") == "DEFEND") then {
-            (_state getOrDefault ["defSlots", []]) select [0, count _units - 1]
-        } else {
-            [_area, _leader, count _units - 1] call FUNC(spreadSlots)
-        };
+        private _slots = [_area, _leader, count _units - 1] call FUNC(spreadSlots);
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
         _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];

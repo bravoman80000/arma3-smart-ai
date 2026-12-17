@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * A* over an area's light walk network (room spots). Run it scheduled (it can take a moment on big areas).
  *
  * Arguments:

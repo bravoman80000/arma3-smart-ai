@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Draw3D for Zeus: smart group labels and, when shown, the walk network near the camera.
  */
 if (isNull curatorCamera) exitWith {};
@@ -17,7 +17,7 @@ if (EGVAR(main,zeusLabels)) then {
         if (_label != "" && {alive _leader}) then {
             private _pos = ASLToAGL (getPosASL _leader) vectorAdd [0, 0, 2.4];
             if (_camera distance _pos < 600) then {
-                drawIcon3D ["", [0.55, 0.85, 1, 0.9], _pos, 0, 0, 0, "Smart: " + _label, 2, 0.03, "RobotoCondensed", "center"];
+                drawIcon3D ["", [0.55, 0.85, 1, 0.9], _pos, 0, 0, 0, "Nav: " + _label, 2, 0.03, "RobotoCondensed", "center"];
             };
         };
     } forEach GVAR(groups);

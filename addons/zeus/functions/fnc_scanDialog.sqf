@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Zeus dialog to scan an area into a walk network.
  *
  * Arguments:
@@ -8,7 +8,7 @@
  */
 params ["_position"];
 
-["Scan area for Smart AI", [
+["Scan walk network (TrueNavMesh)", [
     ["SLIDER", ["Radius (m)", "Everything inside is scanned: buildings, tunnels, bunkers, rooftops. Bigger takes longer."], [5, EGVAR(main,maxRadius), EGVAR(main,defaultRadius), 0]],
     ["SLIDER", ["Spot size (m)", "How far apart the network's spots are. Smaller = tighter network for narrow walkways and thin corridors."], [1, 4, EGVAR(main,spotSize), 1]],
     ["SLIDER", ["Scan spacing (m)", "How far apart the scan's sample points are. Smaller finds narrow doorways and thin walkways but scans much slower."], [0.25, 1.5, EGVAR(main,spacing), 2]],

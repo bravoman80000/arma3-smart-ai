@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Adds ladder links to a finished walk network: the spot at the foot of each ladder is
  * linked to the spot at its top. Also links ladders whose ends fall in two different
  * baked networks once they're joined, and ladders placed after the network was made
@@ -64,5 +64,5 @@ private _seen = createHashMap;
         _added = _added + 1;
     } forEach ([_c, _r] call FUNC(findLadders));
 } forEach (_area getOrDefault ["parts", [[_area get "center", _area get "radius"]]]);
-if (_added > 0) then {diag_log format ["[Smart AI] Network %1: %2 ladder link(s)", _area get "id", _added]};
+if (_added > 0) then {diag_log format ["[TrueNavMesh] Network %1: %2 ladder link(s)", _area get "id", _added]};
 _added

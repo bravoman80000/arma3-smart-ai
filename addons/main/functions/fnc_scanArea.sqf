@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Starts scanning an area into a walk network. Server only. The network is pooled:
  * every smart group whose route lies inside the area uses the same one.
  * The scan runs a few milliseconds each frame; the area is usable once "ready".

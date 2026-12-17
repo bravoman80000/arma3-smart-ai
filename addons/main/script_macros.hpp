@@ -12,7 +12,7 @@
     #define PREP(fncName) [QPATHTOF(functions\DOUBLES(fnc,fncName).sqf), QFUNC(fncName)] call CBA_fnc_compileFunction
 #endif
 
-#define SETTINGS_CATEGORY "Smart AI"
+#define SETTINGS_CATEGORY "TrueNavMesh"
 
 // Link types in the walk network
 #define EDGE_WALK 0

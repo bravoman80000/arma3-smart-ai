@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Forgets the scanned walk networks covering a spot, so the next plan there scans
  * afresh (things were built, moved or blown up). Server only.
  *

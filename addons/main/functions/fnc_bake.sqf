@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
- * Editor: Tools > Bake Smart AI walk networks. Scans around every "Walk Network" logic
+ * Author: TrueNavMesh
+ * Editor: Tools > Bake TrueNavMesh walk networks. Scans around every "Walk Network" logic
  * in the mission and stores the light network in the logic, relative to the logic, so
  * it moves and turns with a composition it is part of. Runs in the background.
  * Several logics can cover one big structure: overlapping ones are joined at mission start.
@@ -31,7 +31,7 @@ _pick spawn {
     };
     if (_logics isEqualTo []) exitWith {
         GVAR(baking) = nil;
-        ["No Walk Network logic in this mission (Systems > Modules > Smart AI)"] call FUNC(feedback);
+        ["No Walk Network logic in this mission (Systems > Modules > TrueNavMesh)"] call FUNC(feedback);
     };
     private _total = 0;
     {

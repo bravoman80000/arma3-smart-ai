@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Every frame on the server (or a headless client) while any group it runs is smart.
  *
  * Arguments:

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * One frame of a breach: the breacher goes up and plants the charge, everyone falls
  * back along the way they came, and when it has blown the area is scanned afresh and
  * the group carries on with what it was doing.
@@ -64,7 +64,7 @@ private _fnc_resume = {
 // The charge: set it off without ACE, then see what happened.
 private _fnc_wait = {
     params ["_b", "_charge", "_now"];
-    // Without ACE, Smart AI sets the charge off itself.
+    // Without ACE, TrueNavMesh sets the charge off itself.
     if (!(_b get "ace") && {_now >= (_b get "blowAt")} && {!isNull _charge}) then {_charge setDamage 1};
     if (isNull _charge || {_now > (_b get "blowAt") + 10}) then {
         if (!isNull _charge && {!(_b get "ace")}) then {deleteVehicle _charge};

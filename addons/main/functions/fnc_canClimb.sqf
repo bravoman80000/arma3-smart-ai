@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Can this unit climb and vault? Yes on the human skeleton, and on any skeleton
  * Advanced Vault System has animations for (OPTRE Spartans with its Spartans Expansion).
  *

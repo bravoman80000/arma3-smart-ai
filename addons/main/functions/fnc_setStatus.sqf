@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Label Zeus sees over the group's leader. Only sent when it changes.
  *
  * Arguments:

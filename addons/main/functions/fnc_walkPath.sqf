@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Moves a unit along a route one frame: legs, door opening, corner checks,
  * climbs, drops and vaults.
  *

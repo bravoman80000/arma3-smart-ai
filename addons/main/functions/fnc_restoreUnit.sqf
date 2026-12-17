@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Gives a unit back to the normal game AI.
  *
  * Arguments:
@@ -18,13 +18,8 @@ if (alive _unit && {(_state get "mode") in ["MOVE", "ACT"]}) then {
 };
 _unit setVariable [QGVAR(state), nil];
 _unit setVariable ["lambs_danger_disableAI", nil, true];
-(_unit getVariable [QGVAR(ehs), [-1, -1]]) params ["_firedNear", "_hit"];
-_unit removeEventHandler ["FiredNear", _firedNear];
-_unit removeEventHandler ["Hit", _hit];
-_unit setVariable [QGVAR(ehs), nil];
 _unit setVariable [QGVAR(smartUnit), nil, true];
 {_unit enableAI _x} forEach ["PATH", "COVER", "AUTOCOMBAT", "SUPPRESSION", "ANIM"];
-_unit setUnitPos "AUTO";
 _unit doWatch objNull;
 _unit forceSpeed -1;
 if (alive _unit) then {_unit doFollow leader _unit};

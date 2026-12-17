@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Tells every Zeus a short message.
  *
  * Arguments:
@@ -9,6 +9,6 @@
  */
 params ["_text", ["_level", 1]];
 if (is3DEN) exitWith {[_text, 0, 4] call BIS_fnc_3DENNotification};
-if (GVAR(debug)) then {diag_log ("[Smart AI] " + _text)};
+if (GVAR(debug)) then {diag_log ("[TrueNavMesh] " + _text)};
 if (_level > GVAR(zeusChat)) exitWith {};
 [QGVAR(feedback), [_text]] call CBA_fnc_globalEvent;

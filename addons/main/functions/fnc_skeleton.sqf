@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Animation set for a unit's skeleton. Units on the normal human skeleton use the
  * built-in moves. Others (OPTRE Spartans and Elites, IMS, creatures...) only have
  * an entry if someone registered one in sai_main_skeletons:

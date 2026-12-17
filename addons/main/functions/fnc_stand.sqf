@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Stops a smart unit where he is. He aims and turns by himself again.
  *
  * Arguments:

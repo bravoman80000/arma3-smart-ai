@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The two ends of one of an object's ladders (config ladders[], memory points).
  *
  * Arguments:

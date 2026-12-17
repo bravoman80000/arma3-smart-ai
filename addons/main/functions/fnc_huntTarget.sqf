@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The enemy a hunting group goes after, and where it thinks he is.
  *
  * Arguments:

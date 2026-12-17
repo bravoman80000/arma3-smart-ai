@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Can a man walk straight from one floor spot to another? Nothing in the way at the
  * knees (checked at both shoulders) or the chest, and floor all the way with no step
  * too high and no hole.

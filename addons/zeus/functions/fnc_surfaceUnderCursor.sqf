@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * The first surface under the Zeus mouse cursor: a floor inside a composition,
  * a tunnel, a rooftop... (the normal Zeus position only ever finds the terrain).
  *

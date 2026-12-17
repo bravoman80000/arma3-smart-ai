@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Whether Webknight's scripted AI (Covenant, Zombies & Creatures...) drives this group:
  * its units carry WBK_ variables.
  *

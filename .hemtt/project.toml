@@ -1,4 +1,4 @@
-name = "Smart AI"
+name = "TrueNavMesh"
 author = "Jacob's unit"
 prefix = "sai"
 mainprefix = "z"
@@ -14,4 +14,4 @@ include = [
 ]
 
 [hemtt.release]
-folder = "smart_ai"
+folder = "truenavmesh"

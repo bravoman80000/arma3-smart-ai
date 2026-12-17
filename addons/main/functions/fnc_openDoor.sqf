@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * Opens a building door. Locked doors (as set by Zeus or the mission) stay shut.
  * Works with modded doors (OPTRE etc.): every animation or animation source of the
  * object named after that door number is opened, and if there is none, the door's

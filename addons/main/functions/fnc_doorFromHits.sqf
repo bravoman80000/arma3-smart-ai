@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * Author: Smart AI
+ * Author: TrueNavMesh
  * If everything a line hit is one building's door, returns that door.
  * Doors are found by their selection names (door_1, Door_2_rot, ...).
  *
