@@ -216,11 +216,6 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, [20, 120, 90, 0], 1
 ] call CBA_fnc_addSetting;
 
-[
-    QGVAR(guideWebknight), "CHECKBOX",
-    ["Guide Webknight AI indoors", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, Smart AI gives them the real way there as their move point and opens doors for them."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
 
 [
     QGVAR(skipWebknight), "CHECKBOX",
@@ -242,19 +237,33 @@ _category = [SETTINGS_CATEGORY, "Breaching squads"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-_category = [SETTINGS_CATEGORY, "Auto smart AI and breaching"];
+_category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
-    QGVAR(autoSmart), "CHECKBOX",
-    ["Auto smart AI", "Any AI group nobody made smart goes smart by itself when its enemy is close and inside a structure, or when it's stuck on its way somewhere, and goes back to normal AI when that's done. Groups with pathing switched off (garrisons) are left alone."],
-    _category, false, 1
+    QGVAR(guideAI), "CHECKBOX",
+    ["Guide all AI through walk networks", "AI nobody made smart keep their own AI (vanilla or LAMBS: spotting, cover, fighting, where to go), but when they're inside a walk network, or heading into one, and can't walk straight there, Smart AI hands them the real way through as move points, opens doors and does climbs and ladders. Replaces the old Auto smart AI."],
+    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(autoMax), "SLIDER",
-    ["Most automatic groups at once", "Cap on groups made smart automatically at the same time (each costs server CPU)."],
-    _category, [1, 20, 6, 0], 1
+    QGVAR(guideMax), "SLIDER",
+    ["Most men guided at once", "Cap on AI guided through walk networks at the same time, per machine (server or headless client). Webknight units don't count."],
+    _category, [5, 150, 30, 0], 1
 ] call CBA_fnc_addSetting;
+
+[
+    QGVAR(guidePlayers), "CHECKBOX",
+    ["Guide AI in players' squads", "AI in a player's group are guided to where the player sent them, or back to him, through walk networks. Players don't need the mod. AI that run on another player's machine are only helped back to him when stuck behind, without climbs or ladders."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(guideWebknight), "CHECKBOX",
+    ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, Smart AI gives them the real way there as their move point and opens doors for them."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+_category = [SETTINGS_CATEGORY, "Breaching"];
 
 [
     QGVAR(breach), "CHECKBOX",

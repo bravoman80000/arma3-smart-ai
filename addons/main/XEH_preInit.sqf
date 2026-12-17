@@ -11,9 +11,13 @@ GVAR(groups) = [];             // smart groups run by this machine
 GVAR(pfh) = -1;
 GVAR(lastTick) = 0;
 GVAR(netClients) = [];
+GVAR(hcClients) = [];             // headless clients (server): owner ids
 GVAR(rayIgnore) = [];         // objects rays look through (door props while scanning)
 GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop
 GVAR(busyLinks) = createHashMap;  // ladder or jump -> the man on it now
+GVAR(guideActs) = [];             // guided men in a climb, ladder or jump: [unit, guide, to, type, extra]
+GVAR(guideActPfh) = -1;
+GVAR(guidedCount) = 0;            // men guided right now (cap: guideMax)
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton

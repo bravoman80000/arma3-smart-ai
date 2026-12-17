@@ -1,6 +1,53 @@
 #include "script_component.hpp"
 
-if (!isServer) exitWith {};
+if (!isServer && {hasInterface}) exitWith {};
+
+// Men killed: nearby groups of their side hear about it (and about the killer).
+GVAR(deaths) = [];
+addMissionEventHandler ["EntityKilled", {
+    params ["_unit", "_killer", "_instigator"];
+    if !(_unit isKindOf "CAManBase") exitWith {};
+    if (isNull _instigator) then {_instigator = _killer};
+    private _side = side group _unit;
+    private _kpos = [];
+    if (!isNull _instigator && {_instigator != _unit} && {(_side getFriend side group _instigator) < 0.6}) then {
+        _kpos = getPosASL _instigator;
+        [_unit, _instigator, 1.5] call FUNC(shareContact);
+    };
+    GVAR(deaths) pushBack [getPosASL _unit, CBA_missionTime, _side, _kpos];
+}];
+
+// Orders for groups this machine runs; others are passed to the machine that runs them.
+[QGVAR(order), {
+    params ["_group"];
+    if (isNull _group) exitWith {};
+    if (local _group) then {_this call FUNC(order)} else {
+        if (isServer) then {[QGVAR(order), _this, leader _group] call CBA_fnc_targetEvent};
+    };
+}] call CBA_fnc_addEventHandler;
+
+// Any AI (and Webknight AI, and AI in players' squads) guided through walk networks
+[LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
+
+// Door classes listed by a converted Game Logic
+{GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);
+
+// Headless client: runs the smart groups and guided AI local to it, with copies of the
+// server's walk networks.
+if (!isServer) exitWith {
+    [QGVAR(areaData), LINKFUNC(receiveArea)] call CBA_fnc_addEventHandler;
+    [QGVAR(netForget), {GVAR(areas) deleteAt (_this select 0)}] call CBA_fnc_addEventHandler;
+    [QGVAR(markDoorHC), {{GVAR(doorClasses) set [_x, true]} forEach (_this select 0)}] call CBA_fnc_addEventHandler;
+    [QGVAR(hcHello), [clientOwner]] call CBA_fnc_serverEvent;
+};
+
+// A headless client asks for the walk networks.
+[QGVAR(hcHello), {
+    params ["_owner"];
+    GVAR(hcClients) pushBackUnique _owner;
+    {if (_y get "ready") then {[_y, _owner] call FUNC(sendToHC)}} forEach GVAR(areas);
+    if (count GVAR(doorClasses) > 0) then {[QGVAR(markDoorHC), [keys GVAR(doorClasses)], _owner] call CBA_fnc_ownerEvent};
+}] call CBA_fnc_addEventHandler;
 
 // Walk networks baked in the editor (Walk Network logics, also inside compositions)
 [{
@@ -28,25 +75,6 @@ if (!isServer) exitWith {};
     };
 }, [], 1] call CBA_fnc_waitAndExecute;
 
-// Door classes listed by a converted Game Logic
-{GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);
-
-[QGVAR(order), LINKFUNC(order)] call CBA_fnc_addEventHandler;
-
-// Men killed: nearby groups of their side hear about it (and about the killer).
-GVAR(deaths) = [];
-addMissionEventHandler ["EntityKilled", {
-    params ["_unit", "_killer", "_instigator"];
-    if !(_unit isKindOf "CAManBase") exitWith {};
-    if (isNull _instigator) then {_instigator = _killer};
-    private _side = side group _unit;
-    private _kpos = [];
-    if (!isNull _instigator && {_instigator != _unit} && {(_side getFriend side group _instigator) < 0.6}) then {
-        _kpos = getPosASL _instigator;
-        [_unit, _instigator, 1.5] call FUNC(shareContact);
-    };
-    GVAR(deaths) pushBack [getPosASL _unit, CBA_missionTime, _side, _kpos];
-}];
 
 [QGVAR(scan), {
     params ["_center", "_radius", ["_spot", 0], ["_spacing", 0], ["_parkour", false]];
@@ -76,13 +104,10 @@ addMissionEventHandler ["EntityKilled", {
         GVAR(doorClasses) set [typeOf _x, true];
         _classes pushBackUnique typeOf _x;
     } forEach _objects;
+    {[QGVAR(markDoorHC), [_classes], _x] call CBA_fnc_ownerEvent} forEach GVAR(hcClients);
     [format ["Marked as doors: %1. Forget and rescan the walk network there to use them.", _classes joinString ", "]] call FUNC(feedback);
 }] call CBA_fnc_addEventHandler;
 
-// Auto smart AI
-[LINKFUNC(autoTick), 2] call CBA_fnc_addPerFrameHandler;
-// Webknight AI guided through walk networks
-[LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
 
 // Zeus links two spots by hand (an opening the scan missed).
 [QGVAR(addLink), {
@@ -126,4 +151,5 @@ addMissionEventHandler ["EntityKilled", {
 addMissionEventHandler ["PlayerDisconnected", {
     params ["", "", "", "", "_owner"];
     GVAR(netClients) = GVAR(netClients) - [_owner];
+    GVAR(hcClients) = GVAR(hcClients) - [_owner];
 }];

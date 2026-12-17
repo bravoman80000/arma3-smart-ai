@@ -72,14 +72,15 @@ Anyone who sees an enemy fights at once. Each door is entered at most once every
 - **Breaching.** When there's still no way through, the obstacle in front of the group is blown. The man carrying a demo or satchel charge (or the leader, if *Anyone can breach* is on) moves up and plants it, and the group falls back at least 25 m along the way it came (or simply runs away from it if there's no way back). Only walls in the way on the group's own level are breached. By default only props marked breachable are blown; with *Breach marked props only* off, unmarked small props are fair game too (sandbags, barricades, fences, crates), never big structure pieces. With ACE it's a real ACE charge on a timer (15 s by default), so players can disarm it. Then a link through the breach is added to the network and the group carries on. Props that can't be destroyed are removed only if they're marked breachable.
 - **Marking props.** Zeus: right-click a prop > **Smart AI > This prop > Mark breachable** (or Unmark). Eden: place **Modules > Smart AI > Breachable** and sync it to the props. With *Breach marked props only* on (the default), the AI blow nothing else. Any object with `this setVariable ["sai_main_noBreach", true]` is never blown.
 
-## Auto smart AI (groups nobody set up)
+## Guiding (any AI, navigation only)
 
-Off by default (*Auto smart AI* setting). When on, any AI group (not civilians, not in vehicles, not led by a player) goes smart by itself when:
+On by default (*Guide all AI through walk networks*). Every AI unit nobody made smart keeps its own AI: vanilla or LAMBS still decide spotting, cover, suppression, fighting and where to go. Smart AI only helps it get there. When a man is inside a walk network, or heading into one, and can't walk straight to where his own AI sends him, Smart AI plans the real way through and gives him its next straight stretch as his move point. It opens doors on the way, and does climbs, vaults, drops, ladders and jumps for men the server (or a headless client) runs. Followers are guided back to their leader and then put back in formation. Zeus waypoints and LAMBS moves stay as they are: the guide reads where the unit is already going.
 
-- its nearest known enemy is within 120 m and inside a structure (it hunts him), or
-- it's stuck for 20 s on its way somewhere (it finishes the trip as a smart group, breaching if it has to).
+- At most 30 men are guided at once per machine (*Most men guided at once*). Webknight units don't count.
+- Garrisoned men (pathing switched off) are left alone, and so is any group with `group setVariable ["sai_main_noGuide", true]`.
+- This replaces the old *Auto smart AI* setting.
 
-When the job's done it goes back to normal AI and keeps its waypoints. Groups whose pathing is switched off (garrison scripts) are left alone, at most 6 groups are automatic at once (setting), and `group setVariable ["sai_main_noAuto", true]` keeps a group out of it. Giving an automatic group a Zeus order makes it a normal smart group.
+**AI in players' squads** (*Guide AI in players' squads*) are guided to where the player sent them, or back to him. The move point is sent with a plain game command, so players don't need the mod. The player's own commands still rule. For AI that run on another player's machine, the server can't read their exact orders: they're only helped back to the player when they've been stuck far behind for a few seconds, and they skip climbs and ladders.
 
 ## Baking networks in the editor
 
@@ -87,12 +88,18 @@ For your own structures and compositions you can bake the network in Eden so not
 
 1. Place **Systems > Modules > Smart AI > Walk Network (baked)** in the middle of the structure. Put it inside the composition if you save one.
 2. Open its attributes and set the **Radius** (up to 150 m), the **Height above** and the **Depth below** so they cover the whole structure. In Eden a ring shows the area: a bright ring at the logic's height, and dim rings at the top and bottom of what gets scanned. Yellow means not baked yet, green means baked.
-3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is baked; you don't need to select them. A note at the top shows the stage and percent every few seconds. The *Editor bake speed* setting picks Fast (the editor stutters while baking) or Background (smooth, so you can keep working elsewhere, but slower). Afterwards the baked network is drawn within about 80 m of the camera (green walk, yellow door, cyan climb, blue drop, pink vault) so you can check it. **Tools > Show / hide Smart AI walk networks** turns that drawing off and on. It also shows networks baked earlier when you reopen the mission.
+3. **Tools > Bake Smart AI walk networks.** Every Walk Network logic in the mission is baked; you don't need to select them. A note at the top shows the stage and percent every few seconds. The *Editor bake speed* setting picks Fast (the editor stutters while baking) or Background (smooth, so you can keep working elsewhere, but slower). Afterwards the baked network is drawn within about 80 m of the camera (green walk, yellow door, cyan climb, blue drop, pink vault, white ladder, orange jump) so you can check it. **Tools > Show / hide Smart AI walk networks** turns that drawing off and on. It also shows networks baked earlier when you reopen the mission.
 4. Save the mission (or the composition, logics included).
 
 Changed just one part? Select its Walk Network logic(s) and use **Tools > Bake selected Smart AI walk networks**: only those are baked again, the rest keep their bake.
 
 **Big structures: use several logics.** Place a Walk Network logic on each part with circles that overlap a bit (40 to 60 m each bakes quickly). At mission start, overlapping baked networks are joined into one, and spots on either side of the seams are linked wherever a man can walk across.
+
+**Scan spacing** (attribute, 0 = the setting) sets how far apart the sample points are for that logic only, so only the part that needs the detail pays for it. The Zeus scan dialog has the same slider.
+
+**Parkour area** (attribute, and a checkbox in the Zeus scan dialog) is for tightrope builds: 0.35 m spacing and 1 m spots, narrow ledges, pipes and wall tops kept as walkable, **jump** links across gaps of 1 to 2.2 m (same level or up to 1.2 m down), and men there always move scripted, in single file, a few metres apart. A man who falls is put back where he last stood, unless *Parkour: falls count* is on. Fine scans are slow: keep parkour logics small. Jumps are drawn orange.
+
+**Ladders** are found by themselves: any building or prop whose config lists ladders, including a standalone ladder you place to link two parts of a composition. The floor at the foot of each ladder is linked to the floor at its top (drawn white). Men climb with the ladder animation, one at a time, while the rest wait. Ladder links aren't stored in the bake: they're found again from the ladders when the mission starts, so a ladder whose ends fall in two different Walk Network logics is linked once they're joined. Modded ladders built as plain scenery (no ladder config) need a manual link.
 
 When the mission starts, Zeus chat says how many baked networks loaded. A group coming from outside walks (with the game's own pathfinding) to the baked structure's nearest way in from open ground, then follows the baked network inside. The network moves and turns with the logic, so a baked composition placed anywhere in Eden brings its network along. Bake again after changing the structure. A baked network is used before any scan.
 
@@ -104,7 +111,7 @@ Smart AI only runs on the server (the host when you host from your game), and Ze
 
 With **Advanced Vault System** (Webknight) loaded **on the server**, smart AI climb and vault with its animations. Smart AI faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, Smart AI does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
 
-Units run by Webknight's own scripted AI (Covenant, Zombies & Creatures) are never made smart by default (*Leave Webknight AI alone*), since the two would fight over the unit. Instead they are **guided** (*Guide Webknight AI indoors*): their own AI keeps fighting, dodging and meleeing, but when their enemy is out of sight and either of them is in a walk network, Smart AI gives them the real way there as their move point (the next stretch they can walk straight) and opens doors for them. Their AI only uses the game's pathfinding toward the enemy, which gets lost inside compositions.
+Units run by Webknight's own scripted AI (Covenant, Zombies & Creatures) are never made smart by default (*Leave Webknight AI alone*), since the two would fight over the unit. Instead they are **guided** (*Guide Webknight AI*): their own AI keeps fighting, dodging and meleeing, but when their enemy is out of sight and either of them is in a walk network, Smart AI gives them the real way there as their move point (the next stretch they can walk straight) and opens doors for them. Their AI only uses the game's pathfinding toward the enemy, which gets lost inside compositions.
 
 Safety nets for scripted walking: a man who would walk into a wall stops and turns instead, and a man who falls more than 2.5 m below where he last stood (through a floor, off a ledge he shouldn't) is put back.
 
@@ -137,7 +144,7 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 ## Settings
 
-Everything is in **Addon Options > Smart AI**. *Zeus chat messages* sets how chatty Smart AI is in Zeus chat (off, important only by default, or every group's reactions), and *Debug log* copies every message into the RPT. Other settings: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **normal AI outside**, **auto smart AI** (and how many at once), **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
+Everything is in **Addon Options > Smart AI**. *Zeus chat messages* sets how chatty Smart AI is in Zeus chat (off, important only by default, or every group's reactions), and *Debug log* copies every message into the RPT. Other settings: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **normal AI outside**, **guiding** (all AI, players' squads, Webknight AI, and how many men at once), **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, awareness and engage ranges, hunting, Zeus labels and network draw range.
 
 ## Scripting
 
@@ -150,7 +157,7 @@ Everything is in **Addon Options > Smart AI**. *Zeus chat messages* sets how cha
 [getPosASL player, 40] call sai_main_fnc_scanArea;
 ```
 
-Run these on the server. From a client, use `[[group], "MOVE", [...]] call sai_main_fnc_sendOrder`.
+Run these where the group is local (the server, or the headless client that runs it). From any machine, `[[group], "MOVE", [...]] call sai_main_fnc_sendOrder` sends the order to the right one.
 
 ## Other mods
 
@@ -158,6 +165,6 @@ Smart units opt out of LAMBS Danger so it doesn't move them around.
 
 ## Limits
 
-- Smart groups must be run by the server, not a headless client.
+- Headless clients: smart groups and guided AI run wherever they're local. Each headless client gets a copy of every walk network from the server (baked ones at start, Zeus scans when they finish). A group handed to another machine keeps its last Zeus order there. The guiding cap counts per machine, and contact sharing between groups only reaches groups on the same machine.
 - Built for a few smart groups per area, not whole armies.
 - Not yet tested in game. Things to check first: whether the scripted walk looks right, door detection on your map's buildings, and climbs.

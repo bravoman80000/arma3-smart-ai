@@ -1,7 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * Gives a group an order. Runs on the server.
+ * Gives a group an order. Runs where the group is local (server or headless client);
+ * Zeus orders are passed on to that machine.
  *
  * Arguments:
  * 0: Group <GROUP>
@@ -56,6 +57,8 @@ if (_task == "UNLEASH") exitWith {
 // What to go back to after reacting to contact: a patrol, or holding alert.
 if (!_reacting) then {
     _state set ["base", [[], [_task, _args]] select (_task == "PATROL")];
+    // Carried over if the group moves to another machine (headless client)
+    _state set ["lastOrder", [_task, _args]];
 };
 
 private _leader = leader _group;

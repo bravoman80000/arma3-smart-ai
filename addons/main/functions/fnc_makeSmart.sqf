@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: Smart AI
- * Makes a group smart. Runs where the group is local (the server).
+ * Makes a group smart. Runs where the group is local (server or headless client).
  *
  * Arguments:
  * 0: Group <GROUP>
@@ -12,7 +12,7 @@
 params ["_group"];
 
 if (!local _group) exitWith {
-    ["Smart AI only runs groups the server controls (not headless client groups)."] call FUNC(feedback);
+    [format ["%1 isn't run by this machine: the order goes where it is", groupId _group], 2] call FUNC(feedback);
     nil
 };
 
