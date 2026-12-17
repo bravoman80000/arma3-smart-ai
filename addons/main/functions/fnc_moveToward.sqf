@@ -104,7 +104,7 @@ if (_direct) then {
     // Fell through something (or got shoved off a ledge): put him back where he last stood.
     private _vz = (velocity _unit) select 2;
     private _safe = _u getOrDefault ["safePos", []];
-    if (_safe isNotEqualTo [] && {(_pos select 2) < (_safe select 2) - 2.5} && {(_target select 2) > (_pos select 2) + 1.5}) exitWith {
+    if (_safe isNotEqualTo [] && {!GVAR(parkourFalls) || {!(_u getOrDefault ["parkour", false])}} && {(_pos select 2) < (_safe select 2) - 2.5} && {(_target select 2) > (_pos select 2) + 1.5}) exitWith {
         _unit setVelocity [0, 0, 0];
         _unit setPosASL _safe;
         _u set ["safePos", []];

@@ -92,6 +92,12 @@ private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
     _category, [1, 4, 3, 1], 1
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(parkourFalls), "CHECKBOX",
+    ["Parkour: falls count", "In parkour areas, a man who falls stays fallen (off: he's put back on the last spot he stood on)."],
+    _category, false, 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Movement"];
 
 [

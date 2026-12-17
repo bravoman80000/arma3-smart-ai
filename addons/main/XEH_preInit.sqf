@@ -12,7 +12,9 @@ GVAR(pfh) = -1;
 GVAR(lastTick) = 0;
 GVAR(netClients) = [];
 GVAR(rayIgnore) = [];         // objects rays look through (door props while scanning)
-GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop         // Zeus clients watching the walk network
+GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop
+GVAR(busyLinks) = createHashMap;  // ladder or jump -> the man on it now
+GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

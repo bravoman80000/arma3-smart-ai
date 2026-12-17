@@ -126,6 +126,8 @@ while {_changed} do {
             } forEach _cands;
         } forEach _pos;
         {[QGVAR(netForget), [_x]] call CBA_fnc_globalEvent} forEach _gone;
+        // Ladders whose top and bottom were in two different networks
+        [_main] call FUNC(linkLadders);
         [_main] call FUNC(sendNetwork);
         diag_log format ["[Smart AI] Joined %1 networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
     };

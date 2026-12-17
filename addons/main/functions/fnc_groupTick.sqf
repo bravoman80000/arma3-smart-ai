@@ -33,7 +33,7 @@ if (_state get "leader" != _leader) then {
     _state set ["trail", [[getPosASL _leader, EDGE_WALK, [], -1, -1]]];
     private _skip = [];
     if (_units findIf {!([_x] call FUNC(canClimb))} != -1) then {
-        _skip = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT];
+        _skip = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT, EDGE_LADDER, EDGE_JUMP];
     };
     _state set ["skip", _skip];
     if ((_state get "task") in ["MOVE", "HUNT"]) then {_state set ["needPlan", true]};

@@ -36,6 +36,7 @@ class CfgVehicles {
     class Module_F: Logic {
         class AttributesBase {
             class Edit;
+            class Checkbox;
             class ModuleDescription;
         };
         class ModuleDescription;
@@ -85,6 +86,22 @@ class CfgVehicles {
                 tooltip = "How far apart this network's spots are (1 to 4). Smaller = tighter network for narrow walkways and thin corridors. 0 = the Spot size setting.";
                 typeName = "NUMBER";
                 defaultValue = "0";
+                expression = "_this setVariable ['%s', _value];";
+            };
+            class GVAR(spacing): Edit {
+                property = QGVAR(spacing);
+                displayName = "Scan spacing (m)";
+                tooltip = "How far apart the scan's sample points are (0.25 to 2). Smaller finds narrow doorways and thin walkways but bakes slower. 0 = the Scan spacing setting (0.35 in a parkour area).";
+                typeName = "NUMBER";
+                defaultValue = "0";
+                expression = "_this setVariable ['%s', _value];";
+            };
+            class GVAR(parkour): Checkbox {
+                property = QGVAR(parkour);
+                displayName = "Parkour area";
+                tooltip = "For tightrope builds: fine scan, narrow ledges, pipes and wall tops kept as walkable, jumps across gaps up to about 2 m, and men move fully scripted in single file. Slow to bake: keep the radius small.";
+                typeName = "BOOL";
+                defaultValue = "false";
                 expression = "_this setVariable ['%s', _value];";
             };
             class GVAR(navData): Edit {

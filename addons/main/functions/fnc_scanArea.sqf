@@ -11,14 +11,17 @@
  * 2: Baking in the editor: no frame handler, the caller steps the scan <BOOL> (default: false)
  * 3: Height above the centre to scan (m) <NUMBER> (default: setting)
  * 4: Depth below the centre to scan (m) <NUMBER> (default: setting)
+ * 5: Scan spacing (m), 0 for the setting (or 0.35 in a parkour area) <NUMBER> (default: 0)
+ * 6: Parkour area: fine scan, thin ledges kept, jump links, fully scripted single file <BOOL> (default: false)
  *
  * Return Value:
  * Area <HASHMAP>
  */
-params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false], ["_up", GVAR(scanUp)], ["_down", GVAR(scanDown)]];
+params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false], ["_up", GVAR(scanUp)], ["_down", GVAR(scanDown)], ["_spacing", 0], ["_parkour", false]];
 
 _radius = _radius min ([GVAR(maxRadius), 150] select _eden) max 5;
-private _spacing = GVAR(spacing);
+if (_spacing <= 0) then {_spacing = [GVAR(spacing), 0.35] select _parkour};
+_spacing = _spacing max 0.25 min 2;
 private _n = ceil (_radius / _spacing);
 private _columns = [];
 for "_ix" from -_n to _n do {
@@ -35,6 +38,7 @@ private _area = createHashMapFromArray [
     ["center", _center],
     ["radius", _radius],
     ["spacing", _spacing],
+    ["parkour", _parkour],
     ["ready", false],
     ["eden", _eden],
     ["up", _up],
@@ -56,10 +60,11 @@ private _area = createHashMapFromArray [
     ["i", 0],
     ["started", diag_tickTime]
 ];
+if (_parkour) then {_area set ["spotSize", 1]; _area set ["edgePts", createHashMap]};
 if (_eden) exitWith {_area};
 GVAR(areas) set [_id, _area];
 
 [LINKFUNC(scanStep), 0, [_area]] call CBA_fnc_addPerFrameHandler;
-[format ["Scanning %1 m area (%2 columns)...", round _radius, count _columns]] call FUNC(feedback);
+[format ["Scanning %1 m area (%2 columns, %3 m spacing%4)...", round _radius, count _columns, _spacing, [", parkour", ""] select !_parkour]] call FUNC(feedback);
 
 _area

@@ -43,7 +43,11 @@ _pick spawn {
         [format ["Baking %1 of %2 (%3 m)...", _forEachIndex + 1, count _logics, round _radius]] call FUNC(feedback);
         private _up = ((_logic get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
         private _down = ((_logic get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
-        private _area = [_origin, _radius, true, _up, _down] call FUNC(scanArea);
+        private _spacing = (_logic get3DENAttribute QGVAR(spacing)) param [0, 0];
+        if !(_spacing isEqualType 0) then {_spacing = 0};
+        private _parkour = (_logic get3DENAttribute QGVAR(parkour)) param [0, false];
+        if !(_parkour isEqualType true) then {_parkour = false};
+        private _area = [_origin, _radius, true, _up, _down, _spacing, _parkour] call FUNC(scanArea);
         private _spot = (_logic get3DENAttribute QGVAR(spotSize)) param [0, 0];
         if (_spot isEqualType 0 && {_spot > 0}) then {_area set ["spotSize", _spot max 1 min 4]};
         // Fast: most of each frame (the editor slows down). Background: keep editing while it bakes.
@@ -51,7 +55,7 @@ _pick spawn {
         private _note = diag_tickTime + 3;
         private _names = createHashMapFromArray [
             ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],
-            ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["ISLANDS", "finding closed-off rooms"], ["PRUNE", "pruning"],
+            ["DOORLINKS", "linking doors"], ["LADDERS", "linking ladders"], ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["ISLANDS", "finding closed-off rooms"], ["PRUNE", "pruning"],
             ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
         ];
         waitUntil {

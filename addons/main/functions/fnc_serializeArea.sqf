@@ -26,8 +26,9 @@ private _fnc_rel = {
 };
 
 private _spots = (_area get "pos") apply {_x call _fnc_rel};
+// Ladder links aren't saved: they're found again from the ladders at mission start.
 private _edges = (_area get "edges") apply {
-    _x apply {
+    (_x select {(_x select 2) != EDGE_LADDER}) apply {
         _x params ["_to", "_cost", "_type", "_extra", ["_via", []]];
         private _door = [];
         if (_type == EDGE_DOOR) then {

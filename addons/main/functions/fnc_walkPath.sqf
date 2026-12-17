@@ -29,18 +29,33 @@ if (_wp > _end) exitWith {
 private _now = CBA_missionTime;
 if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
 
-(_path select _wp) params ["_tp", "_type", "_extra", "", "", ["_how", 0], ["_arrive", 15]];
+(_path select _wp) params ["_tp", "_type", "_extra", "", "", ["_how", 0], ["_arrive", 15], ["_parkour", false]];
+_u set ["parkour", _parkour];
 private _recordTrail = "trail" in _holder;
 
-// Climb, drop, vault
-if (_type in [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT]) exitWith {
-    if (_recordTrail && {(_u getOrDefault ["act", []]) isEqualTo []}) then {
+// Climb, drop, vault, ladder, jump
+if (_type in EDGES_ACT) exitWith {
+    private _starting = (_u getOrDefault ["act", []]) isEqualTo [];
+    // One man on a ladder (or a narrow jump) at a time; the rest wait their turn.
+    if (_starting && {_type in [EDGE_LADDER, EDGE_JUMP]}) then {
+        private _key = [_type, _extra param [0, objNull], _extra param [1, 0], _tp];
+        if (_type == EDGE_JUMP) then {_key = [_type, round (_tp select 0), round (_tp select 1)]};
+        private _who = GVAR(busyLinks) getOrDefault [_key, objNull];
+        if (!isNull _who && {_who != _unit} && {alive _who} && {!isNil {_who getVariable QGVAR(state)}}
+            && {(((_who getVariable QGVAR(state)) getOrDefault ["act", []]) isNotEqualTo [])}) exitWith {_starting = false};
+        GVAR(busyLinks) set [_key, _unit];
+        _u set ["busyKey", _key];
+    };
+    if (!_starting && {(_u getOrDefault ["act", []]) isEqualTo []}) exitWith {[_unit, _u] call FUNC(stand); "WAIT"};
+    if (_recordTrail && {_starting}) then {
         (_holder get "trail") pushBack [getPosASL _unit, EDGE_WALK, [], -1, -1];
     };
-    if ([_unit, _u, _tp, _type] call FUNC(act)) then {
+    if ([_unit, _u, _tp, _type, _extra] call FUNC(act)) then {
+        GVAR(busyLinks) deleteAt (_u getOrDefault ["busyKey", []]);
+        _u deleteAt "busyKey";
         _holder set ["wp", _wp + 1];
         _u set ["prep", false];
-        if (_recordTrail) then {(_holder get "trail") pushBack [_tp, _type, [], -1, -1]};
+        if (_recordTrail) then {(_holder get "trail") pushBack [_tp, _type, _extra, -1, -1]};
     };
     "MOVING"
 };

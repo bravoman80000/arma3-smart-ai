@@ -40,11 +40,12 @@ private _phase = _area get "phase";
 private _headroom = GVAR(headroom);
 private _maxStep = GVAR(maxStep);
 private _dead = _area get "dead";
+private _parkour = _area getOrDefault ["parkour", false];
 
 private _fnc_link = {
     params ["_from", "_to", "_type", ["_extra", []]];
     private _d = (_pos select _from) distance (_pos select _to);
-    private _cost = _d + ([0, 1.5, 4, 2.5, 3] select _type);
+    private _cost = _d + ([0, 1.5, 4, 2.5, 3, 6, 3] select _type);
     (_edges select _from) pushBack [_to, _cost, _type, _extra];
 };
 
@@ -124,11 +125,13 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             private _p = _pos select _i;
             private _c = _p vectorAdd [0, 0, 1];
             private _push = [0, 0, 0];
+            // Parkour: only a nudge, so a point on a narrow beam stays on it.
+            private _off = [0.45, 0.15] select _parkour;
             {
-                private _h = [_c, _c vectorAdd (_x vectorMultiply 0.45)] call FUNC(rayHits);
+                private _h = [_c, _c vectorAdd (_x vectorMultiply _off)] call FUNC(rayHits);
                 if (_h isNotEqualTo []) then {
                     private _dist = ((_h select 0) select 0) distance _c;
-                    _push = _push vectorAdd (_x vectorMultiply (_dist - 0.45));
+                    _push = _push vectorAdd (_x vectorMultiply (_dist - _off));
                 };
             } forEach [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
             if (_push isNotEqualTo [0, 0, 0]) then {
@@ -143,8 +146,14 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 private _wall = ([_p vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, 0.3]] call FUNC(rayHits)) isNotEqualTo [];
                 _open pushBack (!_wall && {([_o vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, -0.5]] call FUNC(rayHits)) isEqualTo []});
             } forEach [[0.35, 0, 0], [-0.35, 0, 0], [0, 0.35, 0], [0, -0.35, 0]];
-            if ((_open select 0 && {_open select 1}) || {_open select 2 && {_open select 3}}) then {
-                (_area get "dead") set [_i, true];
+            if (_parkour) then {
+                // Thin ledges and wall tops are kept in a parkour area; a point with a drop
+                // beside it is where jumps may start.
+                if (true in _open) then {(_area get "edgePts") set [_i, true]};
+            } else {
+                if ((_open select 0 && {_open select 1}) || {_open select 2 && {_open select 3}}) then {
+                    (_area get "dead") set [_i, true];
+                };
             };
             _i = _i + 1;
         };
@@ -152,7 +161,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         case "LINKS": {
             if (_i >= count _pos) exitWith {
                 GVAR(rayIgnore) = [];
-                _phase = ["DOORLINKS", "SEEDS"] select ((_area getOrDefault ["doors", []]) isEqualTo []);
+                _phase = ["DOORLINKS", "LADDERS"] select ((_area getOrDefault ["doors", []]) isEqualTo []);
                 _i = 0;
             };
             if (_i in _dead) exitWith {_i = _i + 1};
@@ -206,6 +215,39 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
             } forEach [[1, 0], [0, 1], [1, 1], [-1, 1]];
 
+            // Parkour jumps: from the edge of a drop, across a gap of 1 to 2.2 m to floor on
+            // the same level or a little lower, with nothing in the way and no floor between.
+            if (_parkour && {_i in (_area get "edgePts")}) then {
+                {
+                    private _dir = _x;
+                    private _done = false;
+                    for "_d" from 1 to 2.2 step (_s max 0.3) do {
+                        if (_done) exitWith {};
+                        private _t = _a vectorAdd [_d * sin _dir, _d * cos _dir, 0];
+                        private _tix = round (((_t select 0) - _cx) / _s);
+                        private _tiy = round (((_t select 1) - _cy) / _s);
+                        {
+                            private _j = _x;
+                            private _b = _pos select _j;
+                            private _dz = (_b select 2) - (_a select 2);
+                            if (!_done && {!(_j in _dead)} && {_dz > -1.2} && {_dz < 0.4} && {(_b distance2D _t) < (_s max 0.3)}
+                                && {(_edges select _i) findIf {(_x select 0) == _j} == -1}
+                            ) then {
+                                private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
+                                if (([_mid vectorAdd [0, 0, 0.3], _mid vectorAdd [0, 0, -1.2]] call FUNC(rayHits)) isEqualTo []
+                                    && {([_a vectorAdd [0, 0, 0.5], _b vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isEqualTo []}
+                                    && {([_a vectorAdd [0, 0, 1.5], _b vectorAdd [0, 0, 1.5]] call FUNC(rayHits)) isEqualTo []}
+                                ) then {
+                                    [_i, _j, EDGE_JUMP] call _fnc_link;
+                                    if (_dz > -0.4) then {[_j, _i, EDGE_JUMP] call _fnc_link};
+                                    _done = true;
+                                };
+                            };
+                        } forEach (_cells getOrDefault [[_tix, _tiy], []]);
+                    };
+                } forEach [0, 45, 90, 135, 180, 225, 270, 315];
+            };
+
             // Vault links two columns over: blocked at the knee, clear at the chest.
             if (GVAR(allowVault)) then {
                 {
@@ -230,7 +272,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
         };
         // Walk links that pass through a (now shown again) door prop become door links.
         case "DOORLINKS": {
-            if (_i >= count _pos) exitWith {_phase = "SEEDS"; _i = 0};
+            if (_i >= count _pos) exitWith {_phase = "LADDERS"; _i = 0};
             if (_i in _dead) exitWith {_i = _i + 1};
             private _a = _pos select _i;
             private _near = (_area get "doors") select {(_x distance2D _a) < 10};
@@ -267,6 +309,46 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 } forEach (_edges select _i);
             };
             _i = _i + 1;
+        };
+
+        // Ladders (built in or standalone props): the floor at the foot of each is linked
+        // to the floor at its top, so floors only a ladder reaches are kept.
+        case "LADDERS": {
+            private _fnc_point = {
+                params ["_p", "_zMin", "_zMax", "_highest"];
+                private _ix = round (((_p select 0) - _cx) / _s);
+                private _iy = round (((_p select 1) - _cy) / _s);
+                private _n = ceil (1.5 / _s);
+                private _best = -1;
+                private _score = 1e9;
+                for "_dx" from -_n to _n do {
+                    for "_dy" from -_n to _n do {
+                        {
+                            private _q = _pos select _x;
+                            private _h = _q distance2D _p;
+                            private _z = _q select 2;
+                            if (!(_x in _dead) && {_h <= 1.5} && {_z >= _zMin} && {_z <= _zMax}) then {
+                                private _sc = if (_highest) then {_h - _z * 3} else {_h + abs (_z - (_p select 2))};
+                                if (_sc < _score) then {_score = _sc; _best = _x};
+                            };
+                        } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
+                    };
+                };
+                _best
+            };
+            {
+                _x params ["_obj", "_idx", "_bottom", "_top"];
+                private _lo = [_bottom, (_bottom select 2) - 1, (_bottom select 2) + 1, false] call _fnc_point;
+                if (_lo >= 0) then {
+                    private _hi = [_top, (((_pos select _lo) select 2) + 1.5) max ((_top select 2) - 3), (_top select 2) + 0.8, true] call _fnc_point;
+                    if (_hi >= 0) then {
+                        [_lo, _hi, EDGE_LADDER, [_obj, _idx]] call _fnc_link;
+                        [_hi, _lo, EDGE_LADDER, [_obj, _idx]] call _fnc_link;
+                    };
+                };
+            } forEach ([_center, _area get "radius"] call FUNC(findLadders));
+            _phase = "SEEDS";
+            _i = 0;
         };
 
         // Keep only what can be reached from the ground, from where people are, or from the
@@ -519,7 +601,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             _area set ["edges", _cEdges];
             _area set ["cells", _area get "mCells"];
             _area set ["dead", createHashMap];
-            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells", "doors"];
+            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells", "doors", "edgePts"];
             _pos = _cPos;
             _edges = _cEdges;
             _phase = "INFO";
@@ -532,7 +614,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             ((_area get "cSize") select _i) params ["_n", "_onTerrain"];
             private _roof = ([_p vectorAdd [0, 0, 2], _p vectorAdd [0, 0, 40]] call FUNC(rayHits)) isNotEqualTo [];
             // Open: a patch of at least ~12 square metres (a room or yard, not a corridor).
-            (_area get "info") pushBack [_onTerrain * 2 > _n, _n * _s * _s >= 12, _roof];
+            (_area get "info") pushBack [_onTerrain * 2 > _n, !_parkour && {_n * _s * _s >= 12}, _roof, _parkour];
             _i = _i + 1;
         };
     };
@@ -567,6 +649,8 @@ if (_phase == "DONE") then {
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
     diag_log format ["[Smart AI] Scan %1: %2 m, %3 floor points, %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
+    // Ladder links between spots (also ladders the dense pass didn't reach)
+    [_area] call FUNC(linkLadders);
     if !(_area get "eden") then {
         // Overlapping networks (baked or scanned) become one, linked across the seams.
         private _c = _area get "center";

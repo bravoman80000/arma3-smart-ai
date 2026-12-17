@@ -20,6 +20,10 @@
 #define EDGE_CLIMB 2
 #define EDGE_DROP 3
 #define EDGE_VAULT 4
+#define EDGE_LADDER 5
+#define EDGE_JUMP 6
+// Link types a man can't simply walk (climbs, drops, vaults, ladders, jumps)
+#define EDGES_ACT [2, 3, 4, 5, 6]
 
 // Radius of one room spot of the light network (m)
 

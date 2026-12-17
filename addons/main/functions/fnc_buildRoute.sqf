@@ -13,8 +13,9 @@
  * 3: End position ASL (exactly where he should end up) <ARRAY> (default: [])
  *
  * Return Value:
- * [[posASL, link type, extra, spot, previous spot, how], ...]
- *  how: 0 scripted walking, 1 the game walks it in a straight line <ARRAY>
+ * [[posASL, link type, extra, spot, previous spot, how, (arrive, parkour)], ...]
+ *  how: 0 scripted walking, 1 the game walks it in a straight line
+ *  parkour: true on points in a parkour area <ARRAY>
  */
 params ["_area", "_path", ["_from", []], ["_to", []]];
 
@@ -46,9 +47,14 @@ if (_to isNotEqualTo []) then {
     };
 };
 
+// Parkour spots: every point is kept (no cutting across the air between beams), and
+// the legs are always scripted.
+private _fnc_parkour = {(_info select _this) param [3, false]};
+
 // May the game walk a leg through these spots? Only over open floor (or open ground).
 private _fnc_engineOk = {
     params ["_spots"];
+    if (_spots findIf {_x call _fnc_parkour} != -1) exitWith {false};
     switch (GVAR(engineWalk)) do {
         case "NEVER": {false};
         // Every leg here is already proven walkable in a straight line (see below).
@@ -70,7 +76,7 @@ while {_k < _count} do {
     (_pts select _k) params ["_p", "_type", "_extra", "_node", "_prev"];
     _spots pushBackUnique _node;
     private _skip = false;
-    if (_type == EDGE_WALK && {_k < _count - 1}) then {
+    if (_type == EDGE_WALK && {_k < _count - 1} && {!(_node call _fnc_parkour)}) then {
         private _next = _pts select (_k + 1);
         if ((_next select 1) == EDGE_WALK) then {
             _skip = [(_pts select _anchor) select 0, _next select 0] call FUNC(canWalk);
@@ -78,7 +84,11 @@ while {_k < _count} do {
     };
     if (!_skip) then {
         private _how = [0, 1] select (_type == EDGE_WALK && {[_spots] call _fnc_engineOk});
-        _route pushBack [_p, _type, _extra, _node, _prev, _how];
+        if (_node call _fnc_parkour) then {
+            _route pushBack [_p, _type, _extra, _node, _prev, 0, 15, true];
+        } else {
+            _route pushBack [_p, _type, _extra, _node, _prev, _how];
+        };
         _anchor = _k;
         _spots = [_node];
     };

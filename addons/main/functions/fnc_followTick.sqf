@@ -96,8 +96,12 @@ if ((_u get "fmode") == "CATCHUP") exitWith {
     };
 };
 
+// Parkour (leader's route there): strict single file, one man per few metres.
+private _route = _state get "path";
+private _parkour = _route isNotEqualTo [] && {(_route select ((_state get "wp") max 0 min (count _route - 1))) param [7, false]};
+
 // My place: k gaps behind the leader, measured along his footsteps.
-private _need = _k * GVAR(stackGap);
+private _need = _k * ([GVAR(stackGap), GVAR(stackGap) max 2.5] select _parkour);
 private _dist = (getPosASL _leader) distance ((_trail select _last) select 0);
 private _idx = _last;
 while {_idx > 0 && {_dist < _need}} do {
@@ -126,6 +130,7 @@ if (_crowd != -1 && {((_trail select _idx) select 1) == EDGE_WALK}) exitWith {
 // shaped by how much room there is, shrunk toward the leader wherever walls are in the
 // way (so the squad squeezes through chokepoints on its own), plus a little personal
 // drift. If I can't walk straight there, I follow his footsteps instead (single file).
+if (_parkour) then {_u set ["fan", []]; _u set ["nextFan", _now + 0.5]};
 if (_now >= (_u getOrDefault ["nextFan", 0])) then {
     _u set ["nextFan", _now + 0.5];
     private _fan = [];

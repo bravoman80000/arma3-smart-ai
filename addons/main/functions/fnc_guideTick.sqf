@@ -10,7 +10,7 @@
  */
 if (!GVAR(guideWebknight)) exitWith {};
 private _now = CBA_missionTime;
-private _noJump = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT];
+private _noJump = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT, EDGE_LADDER, EDGE_JUMP];
 {
     private _unit = _x;
     if (local _unit && {alive _unit} && {!isPlayer _unit} && {isNull objectParent _unit}

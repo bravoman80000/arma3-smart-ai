@@ -89,4 +89,5 @@ private _onFloor = {
 diag_log format ["[Smart AI] Walk Network %1 loaded as network %2: %3 spots, %4 on a floor, origin ASL %5, logic ASL %6 ATL %7, dir %8",
     _logic, _id, count _pos, _onFloor, _origin, getPosASL _logic, getPosATL _logic, _dir];
 _area set ["onFloor", _onFloor];
+[_area] call FUNC(linkLadders);
 _area
