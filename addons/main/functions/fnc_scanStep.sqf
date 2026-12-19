@@ -50,7 +50,10 @@ private _fnc_link = {
 };
 
 // Closed door props are looked through while finding floors and links (see DOORS).
-GVAR(rayIgnore) = [[], _area getOrDefault ["doors", []]] select (_phase in ["FLOORS", "NUDGE", "LINKS"]);
+// Closed door props are looked through while links are found (see DOORS). Not while
+// floors are found: a door prop's own threshold is floor, and looking through it found
+// the gap under the door instead (AI were routed down into it and out of the far side).
+GVAR(rayIgnore) = [[], _area getOrDefault ["doors", []]] select (_phase in ["NUDGE", "LINKS"]);
 
 while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
     switch (_phase) do {
@@ -73,7 +76,6 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 !(_x isKindOf "AllVehicles") && {[_x] call FUNC(isDoorObject)}
             };
             _area set ["doors", _doors];
-            GVAR(rayIgnore) = _doors;
             // Which props count as doors here (seen through by the scan, opened by the AI).
             // A ramp or floor piece wrongly taken for a door would leave a hole in the network.
             if (_doors isNotEqualTo []) then {
@@ -153,6 +155,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
 
         case "NUDGE": {
             if (_i >= count _pos) exitWith {_phase = "LINKS"; _i = 0};
+            GVAR(rayIgnore) = _area getOrDefault ["doors", []];
             private _p = _pos select _i;
             private _c = _p vectorAdd [0, 0, 1];
             private _push = [0, 0, 0];
@@ -175,7 +178,11 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             {
                 private _o = _p vectorAdd _x;
                 private _wall = ([_p vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, 0.3]] call FUNC(rayHits)) isNotEqualTo [];
+                // (Looking for floor, a door's threshold counts.)
+                private _ign = GVAR(rayIgnore);
+                GVAR(rayIgnore) = [];
                 _open pushBack (!_wall && {([_o vectorAdd [0, 0, 0.3], _o vectorAdd [0, 0, -0.5]] call FUNC(rayHits)) isEqualTo []});
+                GVAR(rayIgnore) = _ign;
             } forEach [[0.35, 0, 0], [-0.35, 0, 0], [0, 0.35, 0], [0, -0.35, 0]];
             if (_parkour) then {
                 // Thin ledges and wall tops are kept in a parkour area; a point with a drop
@@ -184,6 +191,23 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             } else {
                 if ((_open select 0 && {_open select 1}) || {_open select 2 && {_open select 3}}) then {
                     (_area get "dead") set [_i, true];
+                } else {
+                    // Ledges: a point with a drop beside it is moved back from the edge, so
+                    // routes keep men off it.
+                    if (true in _open) then {
+                        private _away = [0, 0, 0];
+                        {
+                            if (_open select _forEachIndex) then {_away = _away vectorDiff _x};
+                        } forEach [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+                        if (_away isNotEqualTo [0, 0, 0]) then {
+                            private _q = _p vectorAdd ((vectorNormalized _away) vectorMultiply 0.3);
+                            if (([_p vectorAdd [0, 0, 0.5], _q vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isEqualTo []) then {
+                                private _h = [_q vectorAdd [0, 0, 0.4], _q vectorAdd [0, 0, -0.4]] call FUNC(rayHits);
+                                if (_h isNotEqualTo []) then {_pos set [_i, ((_h select 0) select 0)]};
+                            };
+                        };
+                        _area set ["ledges", (_area getOrDefault ["ledges", 0]) + 1];
+                    };
                 };
             };
             _i = _i + 1;
@@ -211,7 +235,10 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     // if the floor runs smoothly between them.
                     private _slope = abs _dz > _maxStep && {abs _dz <= ((_a distance2D _b) * 1.25)} && {
                         private _m = (_a vectorAdd _b) vectorMultiply 0.5;
+                        private _ign = GVAR(rayIgnore);
+                        GVAR(rayIgnore) = [];
                         private _mh = [_m vectorAdd [0, 0, 0.6], _m vectorAdd [0, 0, -0.6], 3] call FUNC(rayHits);
+                        GVAR(rayIgnore) = _ign;
                         _mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.2}
                     };
                     if (_j in _dead) then {
@@ -269,7 +296,10 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                             && {_mid findIf {abs (((_pos select _x) select 2) - ((_a select 2) + _dz / 2)) < 0.8} == -1}
                         ) then {
                             private _m = (_a vectorAdd _b) vectorMultiply 0.5;
+                            private _ign = GVAR(rayIgnore);
+                            GVAR(rayIgnore) = [];
                             private _mh = [_m vectorAdd [0, 0, 0.5], _m vectorAdd [0, 0, -0.5], 3] call FUNC(rayHits);
+                            GVAR(rayIgnore) = _ign;
                             if (_mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.35}
                                 && {([_a vectorAdd [0, 0, 0.6], _b vectorAdd [0, 0, 0.6]] call FUNC(rayHits)) isEqualTo []}
                                 && {([_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
@@ -719,7 +749,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged, %9 moved back from ledges), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0], _area getOrDefault ["ledges", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);
