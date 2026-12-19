@@ -253,6 +253,36 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 } forEach (_cells getOrDefault [[_ix + _dx, _iy + _dy], []]);
             } forEach [[1, 0], [0, 1], [1, 1], [-1, 1]];
 
+            // Seams: where two floor pieces meet with a small lip, crack or bevel, the row of
+            // columns on the seam can find no floor (the ray hits the bevel's slope, or falls
+            // through the crack), cutting everything beyond it off. Walk across one missing
+            // column when there is solid floor, at the right height, under the middle.
+            if (!_parkour) then {
+                {
+                    _x params ["_dx", "_dy"];
+                    private _mid = _cells getOrDefault [[_ix + _dx, _iy + _dy], []];
+                    {
+                        private _j = _x;
+                        private _b = _pos select _j;
+                        private _dz = (_b select 2) - (_a select 2);
+                        if (!(_j in _dead) && {abs _dz <= _maxStep}
+                            && {_mid findIf {abs (((_pos select _x) select 2) - ((_a select 2) + _dz / 2)) < 0.8} == -1}
+                        ) then {
+                            private _m = (_a vectorAdd _b) vectorMultiply 0.5;
+                            private _mh = [_m vectorAdd [0, 0, 0.5], _m vectorAdd [0, 0, -0.5], 3] call FUNC(rayHits);
+                            if (_mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.35}
+                                && {([_a vectorAdd [0, 0, 0.6], _b vectorAdd [0, 0, 0.6]] call FUNC(rayHits)) isEqualTo []}
+                                && {([_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
+                            ) then {
+                                [_i, _j, EDGE_WALK] call _fnc_link;
+                                [_j, _i, EDGE_WALK] call _fnc_link;
+                                _area set ["seams", (_area getOrDefault ["seams", 0]) + 1];
+                            };
+                        };
+                    } forEach (_cells getOrDefault [[_ix + 2 * _dx, _iy + 2 * _dy], []]);
+                } forEach [[1, 0], [0, 1]];
+            };
+
             // Parkour jumps: from the edge of a drop, across a gap of 1 to 2.2 m to floor on
             // the same level or a little lower, with nothing in the way and no floor between.
             if (_parkour && {_i in (_area get "edgePts")}) then {
@@ -689,7 +719,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);
