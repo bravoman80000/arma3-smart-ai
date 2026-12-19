@@ -313,6 +313,62 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+_category = [SETTINGS_CATEGORY, "Reach the fight"];
+
+[
+    QGVAR(reachFight), "CHECKBOX",
+    ["Reach the fight", "AI in a walk network that know about an enemy they can't see walk to a spot where they can (a window or ledge first, else down and around), then their own AI fights. Doesn't change how they fight."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachRange), "SLIDER",
+    ["Enemy range (m)", "Enemies further than this from the group are left to the group's own AI."],
+    _category, [30, 500, 150, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachGoers), "SLIDER",
+    ["Men who go at first", "How many men of a group set off for the fight at first. The rest hold where they are, so a room doesn't empty out at once."],
+    _category, [1, 12, 2, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachStagger), "SLIDER",
+    ["Seconds between men leaving", "Men set off one after another, this far apart."],
+    _category, [0, 15, 3, 1], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachEscalate), "SLIDER",
+    ["Seconds before one more goes", "While nobody in the group can see the enemy, one more man goes this often. A man who goes and is killed or hit is backed up straight away."],
+    _category, [5, 120, 20, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachEnemyCap), "SLIDER",
+    ["Most men going for one enemy", "All groups together: once this many are on their way to the same enemy, other groups hold."],
+    _category, [1, 30, 4, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachMuffle), "SLIDER",
+    ["Chance per wall (heard enemies)", "An enemy nobody in the group can see is only acted on with this chance per wall between them (0.5: one wall 50%, two walls 25%). Rolled once per enemy."],
+    _category, [0, 1, 0.5, 2], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachWebknight), "CHECKBOX",
+    ["Webknight AI too", "Covenant and other Webknight AI also reach the fight when their target is out of sight (straight to it, for melee), with the same limits on how many go."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reachMaxGroups), "SLIDER",
+    ["Groups thinking per second", "Performance: at most this many groups decide where to go each second (the rest wait their turn)."],
+    _category, [1, 50, 8, 0], 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Extras: breaching obstacles"];
 
 [

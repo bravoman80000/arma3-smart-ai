@@ -23,6 +23,8 @@ GVAR(guideLabeled) = [];          // groups carrying a guiding label for Zeus
 GVAR(wallGuardUnits) = [];        // men inside a walk network (wall guard)
 GVAR(wallGuardNext) = 0;            // men guided right now (cap: guideMax)
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
+GVAR(intentGroups) = [];          // groups reaching a fight (intentTick)
+GVAR(intentQueue) = [];           // groups waiting their turn to think (intentTick)
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

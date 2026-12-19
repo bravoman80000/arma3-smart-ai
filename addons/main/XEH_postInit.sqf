@@ -28,7 +28,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
-    diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: guideAI %4, takeOver %5, ownSpotting %6, reachFight %7, autoScan off, debug %8",
+    diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: guideAI %4, takeOver %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(guideAI), GVAR(takeOver), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
 }, [], 2] call CBA_fnc_waitAndExecute;
@@ -44,6 +44,8 @@ addMissionEventHandler ["EntityKilled", {
 // Any AI (and Webknight AI, and AI in players' squads) guided through walk networks
 [LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
+// Reach the fight: groups in walk networks go where they can see enemies they know about.
+[LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
 
 // Door classes listed by a converted Game Logic
 {GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);

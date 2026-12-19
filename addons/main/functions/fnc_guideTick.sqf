@@ -135,6 +135,18 @@ private _fnc_release = {
         };
     };
 
+    // Reach the fight (intentTick): men told to hold stay where they are until their turn.
+    private _ig = _unit getVariable [QGVAR(intentGoal), []];
+    if (_ig isNotEqualTo [] && {_now >= (_ig select 1)}) then {_unit setVariable [QGVAR(intentHold), nil]};
+    private _il = _group getVariable [QGVAR(intentLabel), ""];
+    if (_il != "") then {[_group, _il, 4] call _fnc_label};
+    if (!isNil {_unit getVariable QGVAR(intentHold)}) then {
+        _g set ["active", false];
+        _g set ["path", []];
+        _g set ["sent", []];
+        continue;
+    };
+
     // Webknight AI with its target in sight: their own AI fights (strafing, melee).
     if (_wbk) then {
         private _en = if (!isNil "WBK_Covie_FindTarget") then {_unit call WBK_Covie_FindTarget} else {_unit findNearestEnemy _unit};
@@ -153,6 +165,8 @@ private _fnc_release = {
     // (Webknight AI), or (a follower) back to his leader.
     private _goal = [];
     private _ordered = if (_unit == _leader) then {_group getVariable [QGVAR(guideGoal), []]} else {[]};
+    private _intentGo = _ig isNotEqualTo [];
+    if (_intentGo) then {_ordered = _ig select 0};
     (expectedDestination _unit) params [["_edPos", [0, 0, 0]], ["_mode", "DoNotPlan"]];
     private _ed = AGLToASL _edPos;
     private _sent = _g get "sent";
@@ -161,7 +175,7 @@ private _fnc_release = {
         _g set ["follow", false];
         _g set ["goal", _goal];
         // Arrived: the order is done.
-        if ((_me distance _goal) < 4) then {_group setVariable [QGVAR(guideGoal), nil]};
+        if (!_intentGo && {(_me distance _goal) < 4}) then {_group setVariable [QGVAR(guideGoal), nil]};
     } else {
         if (_sent isNotEqualTo [] && {(_ed distance2D _sent) < 1.5}) then {
             // Our own move point coming back: still the same trip.
@@ -223,7 +237,16 @@ private _fnc_release = {
     // Only around walk networks, and only where walking straight there won't do.
     if (!_inNet && {count ([[_goal]] call FUNC(findArea)) == 0}) then {[_unit, _g] call _fnc_release; continue};
     if (!_stuck && {(_g get "path") isEqualTo []} && {!(_g get "planning")} && {(_me distance _goal) < 30} && {[_me, _goal] call FUNC(canWalk)}) then {
-        [_unit, _g] call _fnc_release;
+        if (_intentGo) then {
+            // Going for a fight: his own AI wouldn't go there by itself, so send him straight.
+            if ((_g get "sent") isEqualTo [] || {((_g get "sent") distance _goal) > 1}) then {
+                _g set ["sent", _goal];
+                if (_local) then {_unit doMove (ASLToAGL _goal)} else {[_unit, ASLToAGL _goal] remoteExec ["doMove", _unit]};
+            };
+            _g set ["active", true];
+        } else {
+            [_unit, _g] call _fnc_release;
+        };
         continue;
     };
     if (!_wbk) then {
