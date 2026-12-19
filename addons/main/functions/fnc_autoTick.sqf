@@ -21,7 +21,10 @@ params ["_group", "_state", "_leader"];
 
 private _now = CBA_missionTime;
 private _forced = _state getOrDefault ["forced", false];
-if (!_forced && {!GVAR(takeOver) || {_group getVariable [QGVAR(noGuide), false]}}) exitWith {false};
+// With "Walk AI inside walk networks" off, a group given a Zeus order is a plain smart
+// group: it carries the order out, then goes back to its own AI (guided).
+if (!_forced && {!GVAR(takeOver)}) exitWith {_state set ["auto", false]; true};
+if (!_forced && {_group getVariable [QGVAR(noGuide), false]}) exitWith {false};
 // Only while standing by (not under a Zeus order or reacting to contact), or on a move
 // of its own AI's that TrueNavMesh is walking.
 private _task = _state get "task";

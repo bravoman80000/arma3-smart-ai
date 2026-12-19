@@ -7,6 +7,23 @@ GVAR(nextScan) = 0;
 GVAR(showNet) = false;
 GVAR(net) = createHashMap;
 
+// Men Zeus moves by hand: the wall and fall guards take where he put them as good.
+[{
+    {
+        if !(_x getVariable [QGVAR(movedEH), false]) then {
+            _x setVariable [QGVAR(movedEH), true];
+            _x addEventHandler ["CuratorObjectEdited", {
+                params ["", "_obj"];
+                {_x setVariable [QEGVAR(main,zeusMoved), CBA_missionTime, true]} forEach ([[_obj], crew _obj] select (!(_obj isKindOf "CAManBase")));
+            }];
+            _x addEventHandler ["CuratorGroupPlaced", {
+                params ["", "_group"];
+                {_x setVariable [QEGVAR(main,zeusMoved), CBA_missionTime, true]} forEach units _group;
+            }];
+        };
+    } forEach allCurators;
+}, 5] call CBA_fnc_addPerFrameHandler;
+
 [QEGVAR(main,feedback), {
     params ["_text"];
     if (!isNull getAssignedCuratorLogic player) then {systemChat ("[TrueNavMesh] " + _text)};

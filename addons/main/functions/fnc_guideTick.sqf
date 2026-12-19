@@ -110,14 +110,16 @@ private _fnc_release = {
         };
         if (!isNil {_group getVariable QGVAR(state)}) then {continue};
     };
-    if (_inNet) then {[_group, "Guided (walking freely)", 1] call _fnc_label};
+    if (_inNet) then {[_group, "Guided (own AI, straight walk)", 1] call _fnc_label};
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure
     // (scripted strafing and dodges can push AI through thin walls) and lands somewhere
     // with no walk network is put back where he last stood on one.
     if (_local && {GVAR(catchFalls)}) then {
         private _safe = _g getOrDefault ["safe", []];
-        if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < 4}) then {
+        if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < 4}
+            && {_now - (_unit getVariable [QGVAR(zeusMoved), -1e9]) > 3}
+        ) then {
             private _a = [[_me]] call FUNC(findArea);
             if (count _a == 0 || {([_a, _me, 3] call FUNC(nearestNode)) < 0}) then {
                 _unit setVelocity [0, 0, 0];

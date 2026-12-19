@@ -39,7 +39,9 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
     if (_unit getVariable [QGVAR(acting), false]) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     private _p = getPosASL _unit;
     private _last = _unit getVariable [QGVAR(lastGood), []];
-    if (_last isEqualTo [] || {(_p distance _last) > 25}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};
+    // A jump of metres in a tenth of a second is a teleport (Zeus moving him, a script):
+    // where he is now counts.
+    if (_last isEqualTo [] || {(_p distance _last) > 3} || {CBA_missionTime - (_unit getVariable [QGVAR(zeusMoved), -1e9]) < 2}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};
     if ((_p distance _last) < 0.05) then {continue};
     private _guard = (_unit getVariable [QGVAR(wallGuardAlways), false])
         || {vectorMagnitude velocity _unit > 7}
@@ -53,12 +55,23 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
         || {(_p select 2) < (_last select 2) - 0.3 && {([_last vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, 0.2], 1] call FUNC(rayHits)) isNotEqualTo []}}
     };
     if (_through) then {
+        // Pushing into the same wall again and again: put him back a little further off it,
+        // so he isn't left stuck against it.
+        private _back = _last;
+        if (count ((_unit getVariable [QGVAR(wallHits), []]) select {_x > CBA_missionTime - 5}) >= 1) then {
+            private _dir = (_last vectorDiff _p) vectorMultiply [1, 1, 0];
+            if ((vectorMagnitude _dir) > 0.01) then {
+                private _c = _last vectorAdd ((vectorNormalized _dir) vectorMultiply 0.4);
+                if (([_last vectorAdd [0, 0, 0.6], _c vectorAdd [0, 0, 0.6], 1] call FUNC(rayHits)) isEqualTo []) then {_back = _c};
+            };
+        };
+        _unit setVariable [QGVAR(lastGood), _back];
         if (local _unit) then {
             _unit setVelocity [0, 0, 0];
-            _unit setPosASL _last;
+            _unit setPosASL _back;
         } else {
             [_unit, [0, 0, 0]] remoteExec ["setVelocity", _unit];
-            [_unit, _last] remoteExec ["setPosASL", _unit];
+            [_unit, _back] remoteExec ["setPosASL", _unit];
         };
         // Put back again and again: whatever he's walking to is behind that wall. Have the
         // guiding plan him a real way there, now.

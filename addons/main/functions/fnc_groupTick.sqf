@@ -61,9 +61,12 @@ if (_now >= (_state getOrDefault ["nextOut", 0])) then {
 };
 // Out in the open with nothing special to do, the group is normal Arma AI. Inside, and
 // for orders, TrueNavMesh walks it.
-private _wantEngine = GVAR(normalOutside) && {!(_state get "planning")} && {_state getOrDefault ["leaderOut", false]} && {
-    ((_state get "task") == "HOLD" && {!(_state getOrDefault ["stayPut", false])})
-    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]}}
+// (A group only given a Zeus order, not walked automatically, is its own AI again, guided,
+// once the order is done, inside too.)
+private _wantEngine = !(_state get "planning") && {
+    ((_state get "task") == "HOLD" && {!(_state getOrDefault ["stayPut", false])}
+        && {!(_state getOrDefault ["auto", false]) || {GVAR(normalOutside) && {_state getOrDefault ["leaderOut", false]}}})
+    || {GVAR(normalOutside) && {(_state get "task") == "HUNT"} && {_state getOrDefault ["huntOut", false]} && {_state getOrDefault ["leaderOut", false]}}
 };
 [_group, _state, _wantEngine] call FUNC(engineMode);
 
