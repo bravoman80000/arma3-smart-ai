@@ -72,6 +72,12 @@ _pick spawn {
         };
         private _data = [_area, _origin, _dir] call FUNC(serializeArea);
         _logic set3DENAttribute [QGVAR(navData), _data];
+        // Gap view: floors found but cut off from the network (red in the editor preview).
+        _logic setVariable [QGVAR(dropped), [_area getOrDefault ["dropped", []], getPosASL _logic]];
+        private _nDrop = count (_area getOrDefault ["dropped", []]);
+        if (_nDrop > 0) then {
+            [format ["Baked %1 of %2: %3 floor points were cut off (shown as red marks near the camera). If a floor there should be walkable, put a man or another Walk Network on it, or join it with a Walk Link.", _forEachIndex + 1, count _logics, _nDrop]] call FUNC(feedback);
+        };
         _total = _total + count (_area get "pos");
     } forEach _logics;
     GVAR(baking) = nil;

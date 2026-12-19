@@ -67,5 +67,37 @@ private _cam = getPosASL get3DENCamera;
                 };
             };
         };
+        // Gap view: floors the last bake found but cut off (until the logic is moved).
+        (_logic getVariable [QGVAR(dropped), [[], []]]) params ["_drop", "_at"];
+        if (_drop isNotEqualTo [] && {_at isEqualTo _o} && {missionNamespace getVariable [QGVAR(edenShowNet), true]} && {_o distance _cam < _r + 150}) then {
+            {
+                if (_x distance _cam < 60) then {
+                    drawLine3D [ASLToAGL (_x vectorAdd [-0.2, 0, 0.1]), ASLToAGL (_x vectorAdd [0.2, 0, 0.1]), [1, 0.1, 0.1, 1]];
+                    drawLine3D [ASLToAGL (_x vectorAdd [0, -0.2, 0.1]), ASLToAGL (_x vectorAdd [0, 0.2, 0.1]), [1, 0.1, 0.1, 1]];
+                };
+            } forEach _drop;
+        };
     };
 } forEach (missionNamespace getVariable [QGVAR(edenLogics), []]);
+
+// Walk Links: a line between each pair of synced link modules.
+if (diag_tickTime > (missionNamespace getVariable [QGVAR(edenLinksT), 0])) then {
+    GVAR(edenLinksT) = diag_tickTime + 1;
+    private _pairs = [];
+    {
+        private _a = _x;
+        if (typeOf _a == QGVAR(linkModule)) then {
+            {
+                private _b = _x select 1;
+                if (_b isEqualType objNull && {typeOf _b == QGVAR(linkModule)} && {!([_b, _a] in _pairs)}) then {_pairs pushBack [_a, _b]};
+            } forEach (get3DENConnections _a);
+        };
+    } forEach ((all3DENEntities select 3) + (all3DENEntities select 0));
+    GVAR(edenLinks) = _pairs;
+};
+{
+    _x params ["_a", "_b"];
+    if (!isNull _a && {!isNull _b} && {(getPosASL _a) distance _cam < 200}) then {
+        drawLine3D [ASLToAGL (getPosASL _a vectorAdd [0, 0, 0.3]), ASLToAGL (getPosASL _b vectorAdd [0, 0, 0.3]), [0, 1, 1, 1]];
+    };
+} forEach (missionNamespace getVariable [QGVAR(edenLinks), []]);

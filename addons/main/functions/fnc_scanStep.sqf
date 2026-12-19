@@ -65,9 +65,17 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             if (is3DEN) then {
                 {
                     if (typeOf _x == QGVAR(doorModule)) then {
+                        private _kind = (_x get3DENAttribute QGVAR(doorKind)) param [0, 0];
+                        if !(_kind isEqualType 0) then {_kind = 0};
                         {
                             private _o = _x select 1;
-                            if (_o isEqualType objNull) then {GVAR(doorClasses) set [typeOf _o, true]};
+                            if (_o isEqualType objNull) then {
+                                if (_kind == 2) then {
+                                    GVAR(noWalk) set [toLowerANSI typeOf _o, true];
+                                } else {
+                                    GVAR(doorClasses) set [typeOf _o, _kind == 0];
+                                };
+                            };
                         } forEach (get3DENConnections _x);
                     };
                 } forEach ((all3DENEntities select 3) + (all3DENEntities select 0));
@@ -126,6 +134,35 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 } forEach (lineIntersectsSurfaces [[_x, _y, _top], [_x, _y, _bottom], objNull, objNull, true, 12, "VIEW", "NONE", true]);
                 // Top to bottom again.
                 if (_added) then {_hits = [_hits, [], {-((_x select 0) select 2)}, "ASCEND"] call BIS_fnc_sortBy};
+            };
+
+            // Grid luck: a sample that lands on a lip, a bevel or a seam between two floor
+            // pieces sees a slanted face, and the floor there was missed (moving the logic
+            // half a metre "fixed" it). Look again a little to each side and keep the
+            // flattest floor found close by.
+            if (!_parkour) then {
+                private _off = _s * 0.35;
+                {
+                    _x params ["_p", "_normal", "_obj"];
+                    private _nz = _normal select 2;
+                    if (!isNull _obj && {_nz > 0.2} && {_nz < 0.92}) then {
+                        private _best = [];
+                        private _bestZ = _nz;
+                        {
+                            private _q = _p vectorAdd _x;
+                            {
+                                if (!isNull (_x select 2) && {((_x select 1) select 2) > _bestZ + 0.08}) then {
+                                    _best = _x;
+                                    _bestZ = (_x select 1) select 2;
+                                };
+                            } forEach ([_q vectorAdd [0, 0, 0.5], _q vectorAdd [0, 0, -0.5], 1] call FUNC(rayHits));
+                        } forEach [[_off, 0, 0], [-_off, 0, 0], [0, _off, 0], [0, -_off, 0]];
+                        if (_best isNotEqualTo []) then {
+                            _hits set [_forEachIndex, _best];
+                            _area set ["resampled", (_area getOrDefault ["resampled", 0]) + 1];
+                        };
+                    };
+                } forEach _hits;
             };
 
             private _prevZ = _top + 100;
@@ -574,6 +611,11 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             private _reached = _area get "reached";
             if (count _reached > 0 && {!(_i in _reached)}) then {
+                // Kept for the editor's gap view (floors that were found but cut off).
+                if (_area get "eden" && {!(_i in _dead)}) then {
+                    private _drop = _area getOrDefault ["dropped", []];
+                    if (count _drop < 6000) then {_drop pushBack (_pos select _i); _area set ["dropped", _drop]};
+                };
                 _dead set [_i, true];
                 _edges set [_i, []];
             };
@@ -749,7 +791,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged, %9 moved back from ledges), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0], _area getOrDefault ["ledges", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged, %9 moved back from ledges, %10 resampled off lips/seams), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0], _area getOrDefault ["ledges", 0], _area getOrDefault ["resampled", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);

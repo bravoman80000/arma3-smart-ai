@@ -65,4 +65,6 @@ private _seen = createHashMap;
     } forEach ([_c, _r] call FUNC(findLadders));
 } forEach (_area getOrDefault ["parts", [[_area get "center", _area get "radius"]]]);
 if (_added > 0) then {diag_log format ["[TrueNavMesh] Network %1: %2 ladder link(s)", _area get "id", _added]};
+// Walk Links placed in Eden are applied at the same moments.
+[_area] call FUNC(manualLinks);
 _added

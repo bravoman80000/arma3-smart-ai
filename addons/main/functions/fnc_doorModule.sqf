@@ -2,7 +2,8 @@
 /*
  * Author: TrueNavMesh
  * Eden "Door" module: every prop synced to it (and every prop of the same class) is a
- * door to smart AI, for doors the scan can't recognise by itself.
+ * door, not a door, or never walked on (its "Synced props are" setting), for props the
+ * scan gets wrong.
  *
  * Arguments:
  * 0: Logic <OBJECT>
@@ -11,4 +12,11 @@
  */
 params ["_logic", "_objects", "_activated"];
 if (!isServer || {!_activated}) exitWith {};
-{GVAR(doorClasses) set [typeOf _x, true]} forEach (synchronizedObjects _logic);
+private _kind = _logic getVariable [QGVAR(doorKind), 0];
+{
+    if (_kind == 2) then {
+        GVAR(noWalk) set [toLowerANSI typeOf _x, true];
+    } else {
+        GVAR(doorClasses) set [typeOf _x, _kind == 0];
+    };
+} forEach (synchronizedObjects _logic);

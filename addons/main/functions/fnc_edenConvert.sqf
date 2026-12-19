@@ -4,7 +4,7 @@
  * Eden: swaps TrueNavMesh's modules for plain Game Logics and init lines (so players can
  * join without the mod: only the server/host needs it), or back again for editing.
  *
- * A mission lists the mods of every object placed in it, so a Walk Network, Door or
+ * A mission lists the mods of every object placed in it, so a Walk Network, Door, Walk Link or
  * Breachable module makes every joining player need TrueNavMesh. Plain Game Logics and
  * init lines don't: players without the mod just set a few variables nobody reads.
  *
@@ -42,17 +42,47 @@ collect3DENHistory {
             _n = _n + 1;
         } forEach (_all select {typeOf _x == QGVAR(navData)});
 
-        // Door modules -> one Game Logic listing the door classes
+        // Door modules -> one Game Logic listing the door (not door, never walk on) classes
         private _doors = _all select {typeOf _x == QGVAR(doorModule)};
         if (_doors isNotEqualTo []) then {
-            private _classes = [];
+            private _lists = [[], [], []];
             {
+                private _kind = (_x get3DENAttribute QGVAR(doorKind)) param [0, 0];
+                if !(_kind isEqualType 0) then {_kind = 0};
+                private _classes = _lists select (_kind max 0 min 2);
                 {_classes pushBackUnique typeOf _x} forEach ((get3DENConnections _x) apply {_x select 1} select {_x isEqualType objNull});
             } forEach _doors;
+            private _line = "";
+            {
+                if (_x isNotEqualTo []) then {
+                    private _var = [QGVAR(presetDoors), QGVAR(presetNotDoors), QGVAR(presetNoWalk)] select _forEachIndex;
+                    _line = _line + format ["%1 = (missionNamespace getVariable ['%1', []]) + %2; ", _var, str _x];
+                };
+            } forEach _lists;
             private _l = create3DENEntity ["Logic", "Logic", (_doors select 0) get3DENAttribute "position" select 0, true];
-            _l set3DENAttribute ["init", format ["%1 = (missionNamespace getVariable ['%1', []]) + %2;", QGVAR(presetDoors), str _classes]];
+            _l set3DENAttribute ["init", _line trim [" ", 0]];
             delete3DENEntities _doors;
             _n = _n + count _doors;
+        };
+
+        // Walk Link pairs -> a Game Logic each, listing both ends
+        private _links = _all select {typeOf _x == QGVAR(linkModule)};
+        private _done = [];
+        {
+            private _a = _x;
+            {
+                private _b = _x select 1;
+                if (_b isEqualType objNull && {typeOf _b == QGVAR(linkModule)} && {!(_b in _done)}) then {
+                    private _kind = ((_a get3DENAttribute QGVAR(linkKind)) param [0, 0]) max ((_b get3DENAttribute QGVAR(linkKind)) param [0, 0]);
+                    private _l = create3DENEntity ["Logic", "Logic", (_a get3DENAttribute "position") select 0, true];
+                    _l set3DENAttribute ["init", format ["%1 = (missionNamespace getVariable ['%1', []]) + [%2];", QGVAR(presetLinks), str [getPosASL _a, getPosASL _b, _kind]]];
+                };
+            } forEach (get3DENConnections _a);
+            _done pushBack _a;
+        } forEach _links;
+        if (_links isNotEqualTo []) then {
+            delete3DENEntities _links;
+            _n = _n + count _links;
         };
 
         // Breachable modules -> a line in each synced prop's init
@@ -91,16 +121,33 @@ collect3DENHistory {
                 delete3DENEntities [_l];
                 _n = _n + 1;
             };
-            if (_init find QGVAR(presetDoors) >= 0) then {
-                private _v = _init regexFind ["\+ (\[.*\]);"];
-                private _classes = if (_v isNotEqualTo []) then {parseSimpleArray (((_v select 0) select 1) select 0)} else {[]};
+            if (_init find QGVAR(presetDoors) >= 0 || {_init find QGVAR(presetNotDoors) >= 0} || {_init find QGVAR(presetNoWalk) >= 0}) then {
                 private _pos = (_l get3DENAttribute "position") select 0;
                 {
-                    private _cls = _x;
-                    private _m = create3DENEntity ["Logic", QGVAR(doorModule), _pos, true];
-                    private _door = (_all select {typeOf _x == _cls}) param [0, objNull];
-                    if (!isNull _door) then {add3DENConnection ["Sync", [_m], _door]};
-                } forEach _classes;
+                    private _kind = _forEachIndex;
+                    private _v = _init regexFind [format ["%1 = \(missionNamespace getVariable \['%1', \[\]\]\) \+ (\[[^;]*\]);", _x]];
+                    private _classes = if (_v isNotEqualTo []) then {parseSimpleArray (((_v select 0) select 1) select 0)} else {[]};
+                    {
+                        private _cls = _x;
+                        private _m = create3DENEntity ["Logic", QGVAR(doorModule), _pos, true];
+                        _m set3DENAttribute [QGVAR(doorKind), _kind];
+                        private _door = (_all select {typeOf _x == _cls}) param [0, objNull];
+                        if (!isNull _door) then {add3DENConnection ["Sync", [_m], _door]};
+                    } forEach _classes;
+                } forEach [QGVAR(presetDoors), QGVAR(presetNotDoors), QGVAR(presetNoWalk)];
+                delete3DENEntities [_l];
+                _n = _n + 1;
+            };
+            if (_init find QGVAR(presetLinks) >= 0) then {
+                private _v = _init regexFind ["\+ \[(\[.*\])\];"];
+                if (_v isNotEqualTo []) then {
+                    (parseSimpleArray (((_v select 0) select 1) select 0)) params ["_pa", "_pb", "_kind"];
+                    private _ma = create3DENEntity ["Logic", QGVAR(linkModule), ASLToATL _pa, true];
+                    private _mb = create3DENEntity ["Logic", QGVAR(linkModule), ASLToATL _pb, true];
+                    _ma set3DENAttribute [QGVAR(linkKind), _kind];
+                    _mb set3DENAttribute [QGVAR(linkKind), _kind];
+                    add3DENConnection ["Sync", [_ma], _mb];
+                };
                 delete3DENEntities [_l];
                 _n = _n + 1;
             };

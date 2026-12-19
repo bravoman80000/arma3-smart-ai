@@ -37,6 +37,7 @@ class CfgVehicles {
         class AttributesBase {
             class Edit;
             class Checkbox;
+            class Combo;
             class ModuleDescription;
         };
         class ModuleDescription;
@@ -132,6 +133,57 @@ class CfgVehicles {
         isTriggerActivated = 0;
         isDisposable = 0;
         is3DEN = 0;
+        class Attributes: AttributesBase {
+            class GVAR(doorKind): Combo {
+                property = QGVAR(doorKind);
+                displayName = "Synced props are";
+                tooltip = "Applies to every prop of the same type. Bake again after changing it.";
+                typeName = "NUMBER";
+                defaultValue = "0";
+                expression = "_this setVariable ['%s', _value];";
+                class Values {
+                    class door {name = "Doors (AI open them, the scan looks through them)"; value = 0;};
+                    class notDoor {name = "Not doors (solid, like walls or floor)"; value = 1;};
+                    class noWalk {name = "Never walk on"; value = 2;};
+                };
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+        class ModuleDescription: ModuleDescription {
+            description = "Sync props to it: their whole type becomes a door, not a door, or never walked on, for props the scan gets wrong. Bake again afterwards.";
+        };
+    };
+    // Two synced Walk Link modules: AI may go between them (an opening, ramp top or seam the scan missed).
+    class GVAR(linkModule): Module_F {
+        scope = 2;
+        scopeCurator = 0;
+        displayName = "Walk Link";
+        category = QGVAR(category);
+        icon = "\a3\ui_f\data\igui\cfg\simpletasks\types\move_ca.paa";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+        class Attributes: AttributesBase {
+            class GVAR(linkKind): Combo {
+                property = QGVAR(linkKind);
+                displayName = "Link";
+                tooltip = "How AI get between the two linked modules.";
+                typeName = "NUMBER";
+                defaultValue = "0";
+                expression = "_this setVariable ['%s', _value];";
+                class Values {
+                    class walk {name = "Walk (opens a door in the way)"; value = 0;};
+                    class climb {name = "Climb up, drop down"; value = 1;};
+                    class drop {name = "Drop down only"; value = 2;};
+                };
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+        class ModuleDescription: ModuleDescription {
+            description = "Place one on each side of a gap the walk network misses (on the floor), and sync them together. Not baked: it is added when the mission starts. Shown as a cyan line in the editor.";
+        };
     };
     // Sync props to it: smart AI may blow them when there's no other way through.
     class GVAR(breachable): Module_F {

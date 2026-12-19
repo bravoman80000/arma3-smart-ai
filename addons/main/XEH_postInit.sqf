@@ -32,6 +32,8 @@ addMissionEventHandler ["EntityKilled", {
 
 // Door classes listed by a converted Game Logic
 {GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);
+{GVAR(doorClasses) set [_x, false]} forEach (missionNamespace getVariable [QGVAR(presetNotDoors), []]);
+{GVAR(noWalk) set [toLowerANSI _x, true]} forEach (missionNamespace getVariable [QGVAR(presetNoWalk), []]);
 
 // Headless client: runs the smart groups and guided AI local to it, with copies of the
 // server's walk networks.
@@ -52,6 +54,21 @@ if (!isServer) exitWith {
 
 // Walk networks baked in the editor (Walk Network logics, also inside compositions)
 [{
+    // Walk Links: pairs of synced Walk Link modules, applied to networks as they load.
+    GVAR(manualLinks) = [];
+    private _linkMods = allMissionObjects QGVAR(linkModule);
+    {
+        private _a = _x;
+        {
+            if (typeOf _x == QGVAR(linkModule) && {_linkMods find _x > _linkMods find _a}) then {
+                private _kind = (_a getVariable [QGVAR(linkKind), 0]) max (_x getVariable [QGVAR(linkKind), 0]);
+                GVAR(manualLinks) pushBack [getPosASL _a, getPosASL _x, _kind];
+            };
+        } forEach (synchronizedObjects _a);
+    } forEach _linkMods;
+    GVAR(manualLinks) append (missionNamespace getVariable [QGVAR(presetLinks), []]);
+    if (GVAR(manualLinks) isNotEqualTo []) then {diag_log format ["[TrueNavMesh] Walk Links: %1", count GVAR(manualLinks)]};
+
     private _loaded = [];
     // Walk Network modules, and plain Game Logics converted for players without the mod
     private _logics = (allMissionObjects QGVAR(navData))
@@ -128,27 +145,9 @@ if (!isServer) exitWith {
 [QGVAR(addLink), {
     params ["_from", "_to"];
     private _area = [[_from, _to]] call FUNC(findArea);
-    if (count _area == 0 || {!(_area get "ready")}) exitWith {["Link: both ends must be inside one scanned area"] call FUNC(feedback)};
-    private _a = [_area, _from] call FUNC(nearestNode);
-    private _b = [_area, _to] call FUNC(nearestNode);
-    if (_a < 0 || {_b < 0} || {_a == _b}) exitWith {["Link: no walk network at one of the ends (or both ends are in the same spot)"] call FUNC(feedback)};
-    // A door in the way becomes a door link, so the AI open it.
-    private _hits = ([_from vectorAdd [0, 0, 1], _to vectorAdd [0, 0, 1], 8] call FUNC(rayHits));
-    private _door = [_hits] call FUNC(doorFromHits);
-    if (_door isEqualTo [] && {_hits isNotEqualTo []}) then {
-        // Something else in the way (modded door with odd names): open whatever it is.
-        private _obj = (_hits select 0) select 3;
-        if (isNull _obj) then {_obj = (_hits select 0) select 2};
-        if (!isNull _obj) then {_door = [_obj, 1]};
-    };
-    private _type = [EDGE_WALK, EDGE_DOOR] select (_door isNotEqualTo []);
-    private _pos = _area get "pos";
-    private _cost = ((_pos select _a) distance _from) + (_from distance _to) + (_to distance (_pos select _b)) + 0.5;
-    ((_area get "edges") select _a) pushBack [_b, _cost, _type, _door, [_from, _to]];
-    ((_area get "edges") select _b) pushBack [_a, _cost, _type, _door, [_to, _from]];
-    (_area get "blocked") deleteAt [_a, _b];
-    (_area get "blocked") deleteAt [_b, _a];
-    [format ["Linked (%1)", ["walk", "door"] select (_type == EDGE_DOOR)]] call FUNC(feedback);
+    private _res = [_area, _from, _to] call FUNC(addLink);
+    if (_res isEqualType "") exitWith {[format ["Link: %1", _res]] call FUNC(feedback)};
+    [format ["Linked (%1)", ["walk", "door"] select (_res == EDGE_DOOR)]] call FUNC(feedback);
     [_area] call FUNC(sendNetwork);
 }] call CBA_fnc_addEventHandler;
 

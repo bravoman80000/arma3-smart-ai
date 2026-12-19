@@ -1,4 +1,5 @@
 PREP(act);
+PREP(addLink);
 PREP(autoTick);
 PREP(avsFunction);
 PREP(bake);
@@ -36,6 +37,7 @@ PREP(linkLadders);
 PREP(loadBaked);
 PREP(logicRadius);
 PREP(makeSmart);
+PREP(manualLinks);
 PREP(markSeen);
 PREP(moveAnim);
 PREP(moveToward);
