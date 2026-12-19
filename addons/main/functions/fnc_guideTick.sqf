@@ -204,6 +204,10 @@ private _fnc_release = {
     };
 
     if (!(_g get "planning") && {(_g get "path") isEqualTo [] || {_goal distance (_g get "tgtPos") > 4} || {_now > (_g get "planT") + 8}}) then {
+        if (GVAR(debug) && {_goal distance (_g get "tgtPos") > 4}) then {
+            diag_log format ["[TrueNavMesh] Guiding %1 (%2) to %3, %4 m away: %5", _unit, typeOf _unit, _goal, round (_me distance _goal),
+                ["own AI " + _mode + " (expected " + str _edPos + ")", "following leader", "Zeus move"] select ([0, [1, 2] select (_ordered isNotEqualTo [])] select ((_g get "follow") || {_ordered isNotEqualTo []}))];
+        };
         _g set ["tgtPos", _goal];
         _g set ["planT", _now];
         private _skip = [[], _noJump] select (_wbk || {!_local} || {!([_unit] call FUNC(canClimb))});
@@ -250,6 +254,19 @@ private _fnc_release = {
             if (_type in EDGES_ACT) exitWith {};
             if (_type in [EDGE_WALK, EDGE_DOOR] && {(_p distance _me) < 15} && {[_me, _p] call FUNC(canWalk)}) then {_dest = _p};
         };
+    };
+    // Stuck on a steep stretch the game's walking won't climb (a ramp's crest): help
+    // him up it with a push along the network.
+    private _prog = _g getOrDefault ["prog", [_me, _now]];
+    if ((_me distance (_prog select 0)) > 0.6) then {_prog = [_me, _now]};
+    _g set ["prog", _prog];
+    if (_local && {_now - (_prog select 1) > 2.5} && {!(_ntype in EDGES_ACT)} && {isTouchingGround _unit}
+        && {((_dest select 2) - (_me select 2)) > 0.3} && {(_me distance2D _dest) > 0.8}
+        && {[_me, _dest] call FUNC(canWalk)}
+    ) then {
+        private _dir = (_dest vectorDiff _me) vectorMultiply [1, 1, 0];
+        private _v = (vectorNormalized _dir) vectorMultiply 2.2;
+        _unit setVelocity [_v select 0, _v select 1, 1.6];
     };
     // Move him on (again, if his own AI sent him elsewhere since: Webknight's AI re-orders
     // every few seconds, so the walk network's way wins until he can see his target).

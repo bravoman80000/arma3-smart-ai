@@ -28,7 +28,7 @@ collect3DENHistory {
             private _line = format [
                 "this setVariable ['%1', %2]; this setVariable ['%3', %4]; this setVariable ['%5', %6]; this setVariable ['%7', %8]; this setVariable ['%9', %10];",
                 QGVAR(navData), str ((_m get3DENAttribute QGVAR(navData)) param [0, ""]),
-                QGVAR(radius), (_m get3DENAttribute QGVAR(radius)) param [0, 30],
+                QGVAR(radius), [_m] call FUNC(logicRadius),
                 QGVAR(up), (_m get3DENAttribute QGVAR(up)) param [0, 25],
                 QGVAR(down), (_m get3DENAttribute QGVAR(down)) param [0, 15],
                 QGVAR(spotSize), (_m get3DENAttribute QGVAR(spotSize)) param [0, 0]
@@ -85,7 +85,9 @@ collect3DENHistory {
                 private _m = create3DENEntity ["Logic", QGVAR(navData), _pos, true];
                 _m set3DENAttribute ["position", _pos];
                 _m set3DENAttribute ["rotation", _rot];
-                {_m set3DENAttribute [_x, _y]} forEach _vars;
+                {
+                    if (_x == QGVAR(radius)) then {_m set3DENAttribute ["size3", [_y, _y, -1]]} else {_m set3DENAttribute [_x, _y]};
+                } forEach _vars;
                 delete3DENEntities [_l];
                 _n = _n + 1;
             };

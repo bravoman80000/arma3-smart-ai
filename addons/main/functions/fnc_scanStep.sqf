@@ -105,6 +105,26 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 if (!isNull (_last select 2) && {count _h < 20}) exitWith {};
                 _from = (_last select 0) vectorAdd [0, 0, -0.03];
             };
+            // Floors that only exist in a model's visual shape (some curved ramps and decks
+            // have no solid geometry where men walk, only a walking surface): an upward face
+            // of a structure with no solid floor within 0.4 m of it counts too.
+            if (GVAR(visualFloors)) then {
+                private _added = false;
+                {
+                    _x params ["_vp", "_vn", "_vo", "_vpar"];
+                    private _vz = _vp select 2;
+                    if (!isNull _vo && {(_vn select 2) > 0.6} && {!(_vpar isKindOf "AllVehicles")} && {!(_vo isKindOf "AllVehicles")}
+                        && {!(_vo in GVAR(rayIgnore))} && {!(_vpar in GVAR(rayIgnore))}
+                        && {_hits findIf {abs (((_x select 0) select 2) - _vz) < 0.4} == -1}
+                    ) then {
+                        _hits pushBack [_vp, _vn, _vo, _vpar];
+                        _added = true;
+                        _area set ["visual", (_area getOrDefault ["visual", 0]) + 1];
+                    };
+                } forEach (lineIntersectsSurfaces [[_x, _y, _top], [_x, _y, _bottom], objNull, objNull, true, 12, "VIEW", "NONE", true]);
+                // Top to bottom again.
+                if (_added) then {_hits = [_hits, [], {-((_x select 0) select 2)}, "ASCEND"] call BIS_fnc_sortBy};
+            };
 
             private _prevZ = _top + 100;
             private _prevTerrain = false;
@@ -187,8 +207,15 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     private _j = _x;
                     private _b = _pos select _j;
                     private _dz = (_b select 2) - (_a select 2);
+                    // A slope steeper than a step between columns (a ramp's crest): still a walk
+                    // if the floor runs smoothly between them.
+                    private _slope = abs _dz > _maxStep && {abs _dz <= ((_a distance2D _b) * 1.25)} && {
+                        private _m = (_a vectorAdd _b) vectorMultiply 0.5;
+                        private _mh = [_m vectorAdd [0, 0, 0.6], _m vectorAdd [0, 0, -0.6], 3] call FUNC(rayHits);
+                        _mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.2}
+                    };
                     if (_j in _dead) then {
-                    } else { if (abs _dz <= _maxStep) then {
+                    } else { if (abs _dz <= _maxStep || {_slope}) then {
                         // Knee height checked at both shoulders, so men don't clip corners.
                         private _side = vectorNormalized [(_a select 1) - (_b select 1), (_b select 0) - (_a select 0), 0] vectorMultiply 0.25;
                         private _r1 = ([(_a vectorAdd _side) vectorAdd [0, 0, 0.5], (_b vectorAdd _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits))
@@ -658,7 +685,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points, %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);

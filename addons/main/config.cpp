@@ -55,15 +55,16 @@ class CfgVehicles {
         isTriggerActivated = 0;
         isDisposable = 0;
         is3DEN = 0;
+        // The area to bake is the logic's own editor circle (drag its edge, or set it under
+        // Transformation), up to 150 m. Several logics with overlapping circles are joined.
+        canSetArea = 1;
+        canSetAreaShape = 0;
+        canSetAreaHeight = 0;
+        class AttributeValues {
+            size3[] = {30, 30, -1};
+            isRectangle = 0;
+        };
         class Attributes: AttributesBase {
-            class GVAR(radius): Edit {
-                property = QGVAR(radius);
-                displayName = "Radius (m)";
-                tooltip = "Area around the logic to bake, up to 150 m. For a big structure, place several Walk Network logics with overlapping circles: they are joined into one network.";
-                typeName = "NUMBER";
-                defaultValue = "30";
-                expression = "_this setVariable ['%s', _value];";
-            };
             class GVAR(up): Edit {
                 property = QGVAR(up);
                 displayName = "Height above (m)";
@@ -115,7 +116,7 @@ class CfgVehicles {
             class ModuleDescription: ModuleDescription {};
         };
         class ModuleDescription: ModuleDescription {
-            description = "TrueNavMesh walk network baked into the mission. Place it in the middle of a structure or composition, set the radius, then use Tools > Bake TrueNavMesh walk networks. Bake again after changing the structure.";
+            description = "TrueNavMesh walk network baked into the mission. Place it in the middle of a structure or composition, drag its circle over the area to bake (up to 150 m; overlapping circles are joined), then use Tools > Bake TrueNavMesh walk networks. Bake again after changing the structure.";
         };
     };
     // Sync door props to it that the scan doesn't recognise (their whole class counts).

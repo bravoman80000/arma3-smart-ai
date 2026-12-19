@@ -23,6 +23,8 @@ if (([_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) is
 
 // Floor all along: sample about every 0.7 m.
 private _steps = ceil (_len / 0.7);
+// Up to a step, or a slope as steep as a ramp's crest (a real step blocks the knee rays).
+private _rise = GVAR(maxStep) max ((_len / _steps) * 1.25);
 private _z = _a select 2;
 private _ok = true;
 for "_k" from 1 to _steps do {
@@ -33,8 +35,8 @@ for "_k" from 1 to _steps do {
             _ok = false;
         } else {
             private _hz = ((_h select 0) select 0) select 2;
-            if (abs (_hz - _z) > GVAR(maxStep)) then {_ok = false} else {_z = _hz};
+            if (abs (_hz - _z) > _rise) then {_ok = false} else {_z = _hz};
         };
     };
 };
-_ok && {abs ((_b select 2) - _z) < GVAR(maxStep) + 0.1}
+_ok && {abs ((_b select 2) - _z) < _rise + 0.1}

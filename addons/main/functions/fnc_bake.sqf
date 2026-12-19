@@ -37,7 +37,7 @@ _pick spawn {
     {
         private _logic = _x;
         if (isNull _logic) then {continue};
-        private _radius = ((_logic get3DENAttribute QGVAR(radius)) param [0, 30]) max 5 min 150;
+        private _radius = [_logic] call FUNC(logicRadius);
         private _origin = getPosASL _logic;
         private _dir = getDir _logic;
         [format ["Baking %1 of %2 (%3 m)...", _forEachIndex + 1, count _logics, round _radius]] call FUNC(feedback);

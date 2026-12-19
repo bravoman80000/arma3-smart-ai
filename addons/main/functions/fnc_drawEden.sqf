@@ -16,7 +16,7 @@ private _cam = getPosASL get3DENCamera;
     private _o = getPosASL _logic;
     // A logic deleted since the list was made is null for up to a second: skip it.
     if (!isNull _logic && {_o distance2D _cam < 1500}) then {
-        private _r = ((_logic get3DENAttribute QGVAR(radius)) param [0, 30]) max 5 min 150;
+        private _r = [_logic] call FUNC(logicRadius);
         private _up = (_logic get3DENAttribute QGVAR(up)) param [0, 25];
         private _down = (_logic get3DENAttribute QGVAR(down)) param [0, 15];
         // The stored network can be big: read it once a second, not every frame.
@@ -37,11 +37,11 @@ private _cam = getPosASL get3DENCamera;
             private _p2 = _o vectorAdd [_r * sin _a2, _r * cos _a2, 0];
             drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, _up]), ASLToAGL (_p2 vectorAdd [0, 0, _up]), _colDim];
             drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, -_down]), ASLToAGL (_p2 vectorAdd [0, 0, -_down]), _colDim];
-            drawLine3D [ASLToAGL _p1, ASLToAGL _p2, _col];
             if (_k % 12 == 0) then {
                 drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, _up]), ASLToAGL (_p1 vectorAdd [0, 0, -_down]), _colDim];
             };
         };
+        // The area itself is the logic's own editor circle; these rings show the height.
         drawIcon3D ["", _col, ASLToAGL (_o vectorAdd [0, 0, 2]), 0, 0, 0,
             format ["Walk Network %1 m%2", round _r, ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
 

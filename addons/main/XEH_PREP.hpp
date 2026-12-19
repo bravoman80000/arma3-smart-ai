@@ -31,6 +31,7 @@ PREP(joinBaked);
 PREP(ladderEnds);
 PREP(linkLadders);
 PREP(loadBaked);
+PREP(logicRadius);
 PREP(makeSmart);
 PREP(markSeen);
 PREP(moveAnim);

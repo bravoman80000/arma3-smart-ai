@@ -3,6 +3,12 @@
 private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
 [
+    QGVAR(visualFloors), "CHECKBOX",
+    ["Floors from visual shapes", "Also find floors on a model's visual surface where it has no solid geometry (some curved ramps and decks are only walkable surfaces). Turn off if the network appears on glass, decals or other things nobody can stand on."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(noWalkList), "EDITBOX",
     ["Never walk on (class names)", "Props the AI must never walk on, by class name, separated by commas (hover a prop in Zeus or Eden to see its class). Their tops get no walk network: decorations, pipes, consoles, hull edges... Zeus can also add types with This prop > Don't walk on this. Scan or bake again afterwards."],
     _category, "", 1, {
