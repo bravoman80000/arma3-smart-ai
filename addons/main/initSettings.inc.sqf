@@ -3,6 +3,18 @@
 private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
 [
+    QGVAR(noWalkList), "EDITBOX",
+    ["Never walk on (class names)", "Props the AI must never walk on, by class name, separated by commas (hover a prop in Zeus or Eden to see its class). Their tops get no walk network: decorations, pipes, consoles, hull edges... Zeus can also add types with This prop > Don't walk on this. Scan or bake again afterwards."],
+    _category, "", 1, {
+        GVAR(noWalk) = createHashMap;
+        {
+            private _c = toLowerANSI (_x trim [" ", 0]);
+            if (_c != "") then {GVAR(noWalk) set [_c, true]};
+        } forEach (_this splitString ",;");
+    }
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(spacing), "SLIDER",
     ["Scan spacing (m)", "Distance between sample points. Smaller finds narrow doorways more reliably but scans slower. 0.75 suits most buildings."],
     _category, [0.5, 1.5, 0.75, 2], 1

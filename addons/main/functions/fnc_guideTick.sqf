@@ -174,6 +174,8 @@ private _fnc_release = {
         // a man walking to one behind a wall squeezes through it. Otherwise he waits here.
         if ((_g get "follow") && {_inNet}) then {
             private _slot = AGLToASL (formationPosition _unit);
+            // Formation places can sit on the terrain under a raised structure: his own level.
+            if (abs ((_slot select 2) - (_me select 2)) > 1.5 && {count ([[_slot]] call FUNC(findArea)) == 0 || {(getTerrainHeightASL _slot) > (_slot select 2) - 0.5}}) then {_slot set [2, _me select 2]};
             if (!_stuck && {[_me, _slot] call FUNC(canWalk)}) then {
                 [_unit, _g] call _fnc_release;
             } else {

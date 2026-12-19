@@ -13,6 +13,7 @@ GVAR(lastTick) = 0;
 GVAR(netClients) = [];
 GVAR(hcClients) = [];             // headless clients (server): owner ids
 GVAR(rayIgnore) = [];         // objects rays look through (door props while scanning)
+GVAR(noWalk) = createHashMap;     // lowercase class -> never walked on (setting + Zeus)
 GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop
 GVAR(busyLinks) = createHashMap;  // ladder or jump -> the man on it now
 GVAR(guideActs) = [];             // guided men in a climb, ladder or jump: [unit, guide, to, type, extra]

@@ -96,6 +96,19 @@ if (!isServer) exitWith {
 }] call CBA_fnc_addEventHandler;
 
 
+// Zeus: never walk on these prop types (until the mission ends; for good, add them to the
+// "Never walk on" setting).
+[QGVAR(markNoWalk), {
+    params ["_objects"];
+    private _classes = [];
+    {
+        GVAR(noWalk) set [toLowerANSI typeOf _x, true];
+        _classes pushBackUnique typeOf _x;
+    } forEach _objects;
+    [format ["Never walked on: %1. Forget and rescan the walk network there to use this. To keep it for good (and for Eden bakes), add the names to the Never walk on setting.", _classes joinString ", "]] call FUNC(feedback);
+    diag_log format ["[TrueNavMesh] Never walk on (Zeus): %1", _classes joinString ","];
+}] call CBA_fnc_addEventHandler;
+
 // Zeus links two spots by hand (an opening the scan missed).
 [QGVAR(addLink), {
     params ["_from", "_to"];

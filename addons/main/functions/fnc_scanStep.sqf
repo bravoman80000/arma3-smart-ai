@@ -109,9 +109,13 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             private _prevZ = _top + 100;
             private _prevTerrain = false;
             {
-                _x params ["_p", "_normal", "_obj"];
-                // A floor faces up, has headroom, and is not buried right under the terrain.
-                if (_normal select 2 > 0.6 && {_prevZ - (_p select 2) >= _headroom} && {!_prevTerrain}) then {
+                _x params ["_p", "_normal", "_obj", ["_parent", objNull]];
+                if (isNull _parent) then {_parent = _obj};
+                // A floor faces up, has headroom, is not buried right under the terrain, and
+                // is not on a prop the AI must never walk on.
+                if (_normal select 2 > 0.6 && {_prevZ - (_p select 2) >= _headroom} && {!_prevTerrain}
+                    && {isNull _parent || {!(toLowerANSI typeOf _parent in GVAR(noWalk))}}
+                ) then {
                     private _idx = count _pos;
                     _pos pushBack _p;
                     _col pushBack [_ix, _iy];
