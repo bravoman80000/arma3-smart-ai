@@ -63,7 +63,7 @@ if (_wpi < count _wps && {(waypointType [_group, _wpi]) in ["MOVE", "SAD", "DEST
 } else {
     if (_idle) then {
         (expectedDestination _leader) params [["_ed", [0, 0, 0]], ["_mode", "DoNotPlan"]];
-        if (_ed isNotEqualTo [0, 0, 0] && {_mode in ["LEADER PLANNED", "LEADER DIRECT", "DoNotPlan"]}) then {
+        if (_ed isNotEqualTo [0, 0, 0] && {_mode in ["LEADER PLANNED", "LEADER DIRECT"]}) then {
             private _p = [AGLToASL _ed] call _fnc_level;
             // Not where it was told to stand by TrueNavMesh itself.
             private _last = _state getOrDefault ["autoGoal", []];

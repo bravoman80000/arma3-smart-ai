@@ -267,8 +267,8 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
     QGVAR(takeOver), "CHECKBOX",
-    ["Walk AI inside walk networks", "AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
-    _category, true, 1
+    ["Walk AI inside walk networks", "Off by default (guiding instead). AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
+    _category, false, 1
 ] call CBA_fnc_addSetting;
 
 [

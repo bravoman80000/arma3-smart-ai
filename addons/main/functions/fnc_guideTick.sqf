@@ -175,7 +175,9 @@ private _fnc_release = {
                     if ((_me distance (_last select 0)) > 1) then {_g set ["lastPos", [_me, _now]]; _last = [_me, _now]};
                     if ((_unit distance _leader) > 12 && {_now - (_last select 1) > 6}) then {_g set ["follow", true]};
                 };
-                case (_mode in ["LEADER PLANNED", "LEADER DIRECT", "DoNotPlan"] && {_edPos isNotEqualTo [0, 0, 0]} && {(_ed distance _me) > 2}): {
+                // "DoNotPlan" means he isn't going anywhere: its position is stale (often a
+                // spot far off), and following it sent freshly placed AI running off.
+                case (_mode in ["LEADER PLANNED", "LEADER DIRECT"] && {_edPos isNotEqualTo [0, 0, 0]} && {(_ed distance _me) > 2}): {
                     // Zeus waypoints sit on the terrain: under a floor of a composition he's on,
                     // aim for his own level.
                     if (abs ((_ed select 2) - (_me select 2)) > 2 && {count ([[_ed vectorAdd [0, 0, (_me select 2) - (_ed select 2)]]] call FUNC(findArea)) > 0}
