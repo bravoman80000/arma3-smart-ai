@@ -18,7 +18,8 @@ GVAR(busyLinks) = createHashMap;  // ladder or jump -> the man on it now
 GVAR(guideActs) = [];             // guided men in a climb, ladder or jump: [unit, guide, to, type, extra]
 GVAR(guideActPfh) = -1;
 GVAR(guidedCount) = 0;
-GVAR(wallGuardUnits) = [];        // Webknight units in a walk network (wall guard)            // men guided right now (cap: guideMax)
+GVAR(wallGuardUnits) = [];        // men inside a walk network (wall guard)
+GVAR(wallGuardNext) = 0;            // men guided right now (cap: guideMax)
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton

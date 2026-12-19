@@ -211,7 +211,7 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
     QGVAR(wallGuard), "CHECKBOX",
-    ["Wall guard (Webknight AI)", "Webknight units (Covenant...) inside a walk network can't leap, dodge, strafe or get knocked through walls, floors or ceilings: a move that crosses one is undone."],
+    ["Wall guard", "Inside a walk network, Webknight units (Covenant...) and Brutes can't leap, dodge, strafe or get knocked through walls, floors or ceilings, and nobody (players too) can be thrown through one by a Brute's hammer or a knockback: a move that crosses one is undone."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 

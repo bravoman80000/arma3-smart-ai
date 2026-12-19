@@ -73,12 +73,6 @@ private _fnc_release = {
     };
     private _me = getPosASL _unit;
 
-    // Webknight units inside a walk network are watched by the wall guard.
-    if (_wbk && {_local}) then {
-        private _in = count ([[_me]] call FUNC(findArea)) > 0;
-        _unit setVariable [QGVAR(inNet), _in];
-        if (_in) then {GVAR(wallGuardUnits) pushBackUnique _unit};
-    };
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure
     // (scripted strafing and dodges can push AI through thin walls) and lands somewhere
