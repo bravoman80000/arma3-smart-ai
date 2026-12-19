@@ -9,10 +9,14 @@ private _camera = getPosASL curatorCamera;
 if (EGVAR(main,zeusLabels)) then {
     if (diag_tickTime > GVAR(nextScan)) then {
         GVAR(nextScan) = diag_tickTime + 2;
-        GVAR(groups) = allGroups select {_x getVariable [QEGVAR(main,smart), false]};
+        GVAR(groups) = allGroups select {_x getVariable [QEGVAR(main,smart), false] || {(_x getVariable [QEGVAR(main,guided), ""]) != ""}};
     };
     {
+        // A group with a TrueNavMesh order shows the order; any other group near a walk
+        // network shows what guiding does for it.
         private _label = _x getVariable [QEGVAR(main,status), ""];
+        private _guided = _x getVariable [QEGVAR(main,guided), ""];
+        if (_guided != "" && {!(_x getVariable [QEGVAR(main,smart), false]) || {_label == ""}}) then {_label = _guided};
         private _leader = leader _x;
         if (_label != "" && {alive _leader}) then {
             private _pos = ASLToAGL (getPosASL _leader) vectorAdd [0, 0, 2.4];

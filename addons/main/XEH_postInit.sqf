@@ -23,7 +23,7 @@ if (!isServer && {hasInterface}) exitWith {};
 if (!isServer) exitWith {
     [QGVAR(areaData), LINKFUNC(receiveArea)] call CBA_fnc_addEventHandler;
     [QGVAR(netForget), {GVAR(areas) deleteAt (_this select 0)}] call CBA_fnc_addEventHandler;
-    [QGVAR(markDoorHC), {{GVAR(doorClasses) set [_x, true]} forEach (_this select 0)}] call CBA_fnc_addEventHandler;
+    [QGVAR(markDoorHC), {{GVAR(doorClasses) set _x} forEach (_this select 0)}] call CBA_fnc_addEventHandler;
     [QGVAR(hcHello), [clientOwner]] call CBA_fnc_serverEvent;
 };
 
@@ -32,7 +32,7 @@ if (!isServer) exitWith {
     params ["_owner"];
     GVAR(hcClients) pushBackUnique _owner;
     {if (_y get "ready") then {[_y, _owner] call FUNC(sendToHC)}} forEach GVAR(areas);
-    if (count GVAR(doorClasses) > 0) then {[QGVAR(markDoorHC), [keys GVAR(doorClasses)], _owner] call CBA_fnc_ownerEvent};
+    if (count GVAR(doorClasses) > 0) then {[QGVAR(markDoorHC), [GVAR(doorClasses) apply {[_x, _y]}], _owner] call CBA_fnc_ownerEvent};
 }] call CBA_fnc_addEventHandler;
 
 // Walk networks baked in the editor (Walk Network logics, also inside compositions)
@@ -84,14 +84,15 @@ if (!isServer) exitWith {
 
 // Zeus marks a prop's class as a door (all props of that type count as doors from now on)
 [QGVAR(markDoor), {
-    params ["_objects"];
+    params ["_objects", ["_isDoor", true]];
     private _classes = [];
     {
-        GVAR(doorClasses) set [typeOf _x, true];
+        GVAR(doorClasses) set [typeOf _x, _isDoor];
+        _x setVariable [QGVAR(isDoor), nil];
         _classes pushBackUnique typeOf _x;
     } forEach _objects;
-    {[QGVAR(markDoorHC), [_classes], _x] call CBA_fnc_ownerEvent} forEach GVAR(hcClients);
-    [format ["Marked as doors: %1. Forget and rescan the walk network there to use them.", _classes joinString ", "]] call FUNC(feedback);
+    {[QGVAR(markDoorHC), [_classes apply {[_x, _isDoor]}], _x] call CBA_fnc_ownerEvent} forEach GVAR(hcClients);
+    [format ["%1: %2. Forget and rescan the walk network there to use this.", ["Not doors", "Marked as doors"] select _isDoor, _classes joinString ", "]] call FUNC(feedback);
 }] call CBA_fnc_addEventHandler;
 
 

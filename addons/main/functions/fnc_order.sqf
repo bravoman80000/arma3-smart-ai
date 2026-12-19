@@ -114,6 +114,8 @@ _state set ["lookUntil", 0];
         private _act = _u getOrDefault ["act", []];
         if (_act isNotEqualTo []) then {
             _x setPosASL (_act select 1);
+            _x setVariable [QGVAR(acting), nil];
+            _x setVariable [QGVAR(lastGood), nil];
             _u set ["act", []];
             _u set ["mode", "STAND"];
             _x enableAI "ANIM";

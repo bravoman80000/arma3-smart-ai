@@ -12,6 +12,8 @@ private _state = _unit getVariable QGVAR(state);
 if (isNil "_state") exitWith {};
 private _act = _state getOrDefault ["act", []];
 if (_act isNotEqualTo []) then {_unit setPosASL (_act select 1)};
+_unit setVariable [QGVAR(acting), nil];
+_unit setVariable [QGVAR(lastGood), nil];
 if (alive _unit && {(_state get "mode") in ["MOVE", "ACT"]}) then {
     private _stop = [_unit, "STOP"] call FUNC(moveAnim);
     if (_stop != "") then {_unit playMoveNow _stop};

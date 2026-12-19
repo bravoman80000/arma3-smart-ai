@@ -107,6 +107,7 @@ if (_direct) then {
     if (_safe isNotEqualTo [] && {!GVAR(parkourFalls) || {!(_u getOrDefault ["parkour", false])}} && {(_pos select 2) < (_safe select 2) - 2.5} && {(_target select 2) > (_pos select 2) + 1.5}) exitWith {
         _unit setVelocity [0, 0, 0];
         _unit setPosASL _safe;
+        _unit setVariable [QGVAR(lastGood), _safe];
         _u set ["safePos", []];
         0
     };

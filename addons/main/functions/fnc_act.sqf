@@ -91,6 +91,8 @@ if (_act isEqualTo []) then {
     _act = [_from, _to, _type, _now, _dur, _kind, _line];
     _u set ["act", _act];
     _u set ["mode", "ACT"];
+    // The wall guard leaves him alone: a climb or vault crosses the ledge on purpose.
+    _unit setVariable [QGVAR(acting), true];
 };
 
 _act params ["_from", "_to", "_type", "_t0", "_dur", "_kind", ["_line", []]];
@@ -158,11 +160,15 @@ if (_kind == KIND_AVS && {!_landed}) exitWith {
     // AVS refused or went elsewhere: do it the TrueNavMesh way from here.
     _u set ["act", []];
     _u set ["avsFailed", true];
+    _unit setVariable [QGVAR(acting), nil];
+    _unit setVariable [QGVAR(lastGood), nil];
     false
 };
 
 if (!_landed) then {_unit setPosASL _to};
 _u set ["act", []];
+_unit setVariable [QGVAR(acting), nil];
+_unit setVariable [QGVAR(lastGood), nil];
 _u set ["avsFailed", false];
 _unit setVariable ["lambs_danger_disableAI", nil];
 _u set ["mode", "STAND"];

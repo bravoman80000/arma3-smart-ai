@@ -74,6 +74,13 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             _area set ["doors", _doors];
             GVAR(rayIgnore) = _doors;
+            // Which props count as doors here (seen through by the scan, opened by the AI).
+            // A ramp or floor piece wrongly taken for a door would leave a hole in the network.
+            if (_doors isNotEqualTo []) then {
+                private _types = [];
+                {_types pushBackUnique typeOf _x} forEach _doors;
+                diag_log format ["[TrueNavMesh] Scan %1: %2 door props (%3)", _area get "id", count _doors, _types joinString ", "];
+            };
             _phase = "FLOORS";
             _i = 0;
         };

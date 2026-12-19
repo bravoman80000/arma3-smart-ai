@@ -78,6 +78,16 @@ _holder set ["planFail", ""];
         if (count _bFrom > 0 && {count _bTo == 0}) then {
             private _s = [_bFrom, _from] call FUNC(nearestNode);
             private _out = [_bFrom, _to] call _fnc_door;
+            // No way out to open ground (a ship, a sealed bunker, a floating composition),
+            // or the destination is right by the network (a spot slightly off it, a flanking
+            // point inside a wall): go to the spot nearest to it instead of walking off.
+            private _near = -1;
+            private _nd = 1e9;
+            {
+                private _d = _x distance _to;
+                if (_d < _nd) then {_nd = _d; _near = _forEachIndex};
+            } forEach (_bFrom get "pos");
+            if (_out < 0 || {_nd < 25}) then {_out = _near};
             if (_s < 0 || {_out < 0}) exitWith {};
             private _nodes = [_bFrom, _s, _out, _skip] call FUNC(findPath);
             if (_nodes isEqualTo []) exitWith {};
@@ -86,7 +96,8 @@ _holder set ["planFail", ""];
         };
     };
     if (_route isEqualTo []) then {
-    if (_dist > FAR_TRIP || {_dist / 2 + 12 > GVAR(maxRadius)}) then {
+    // Far, unless one walk network holds both ends (a big ship or structure): then it's planned through.
+    if ((_dist > FAR_TRIP || {_dist / 2 + 12 > GVAR(maxRadius)}) && {count ([[_from, _to]] call FUNC(findArea)) == 0}) then {
         // Far: inside a structure, first find the way out to open ground.
         if !([_from] call FUNC(outdoors)) then {
             _area = [_from, _from] call FUNC(requestArea);

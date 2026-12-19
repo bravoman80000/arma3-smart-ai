@@ -36,6 +36,8 @@ params ["", "_handle"];
         _g set ["wp", (_g get "wp") + 1];
         _g set ["acting", false];
         _g set ["sent", []];
+        _unit setVariable [QGVAR(acting), nil];
+        _unit setVariable [QGVAR(lastGood), nil];
         GVAR(guideActs) set [_forEachIndex, objNull];
     };
 } forEach GVAR(guideActs);

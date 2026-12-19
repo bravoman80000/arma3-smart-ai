@@ -2,11 +2,13 @@
 /*
  * Author: TrueNavMesh
  * Wall guard, ten times a second, for men inside a walk network:
- *  - Webknight units (Covenant...) and Brutes (Project Brute) leap, dodge, strafe and get
- *    knocked back with scripted moves that can carry them straight through a thin wall,
- *    floor or ceiling.
- *  - Anyone else (players too) is only guarded while thrown: moving faster than a sprint,
- *    or knocked out (a Brute's hammer or punch launches its target).
+ *  - Every AI man. The game's own pathfinding doesn't know the walls of compositions, so
+ *    AI pushing into one can squeeze through it. Webknight units (Covenant...) and Brutes
+ *    (Project Brute) also leap, dodge, strafe and get knocked back with scripted moves
+ *    that can carry them through a thin wall, floor or ceiling.
+ *  - Players only while thrown: moving faster than a sprint, or knocked out (a Brute's
+ *    hammer or punch launches its target).
+ * Climbs, vaults, drops and ladders TrueNavMesh does itself are left alone.
  * If such a move crossed a wall, floor or ceiling, the man is put back where he was.
  * Moves that stay on his side of the walls are left alone.
  *
@@ -19,19 +21,22 @@ if (!GVAR(wallGuard) || {count GVAR(areas) == 0}) exitWith {};
 // Who's inside a walk network (every half second).
 if (diag_tickTime > GVAR(wallGuardNext)) then {
     GVAR(wallGuardNext) = diag_tickTime + 0.5;
-    {_x setVariable [QGVAR(lastGood), nil]} forEach GVAR(wallGuardUnits);
+    private _was = GVAR(wallGuardUnits);
     GVAR(wallGuardUnits) = allUnits select {
         alive _x && {isNull objectParent _x} && {local _x || {isServer && {isPlayer _x}}}
         && {count ([[getPosASL _x]] call FUNC(findArea)) > 0}
     };
+    // Men who left every walk network start afresh when they come back.
+    {_x setVariable [QGVAR(lastGood), nil]} forEach (_was - GVAR(wallGuardUnits));
     {
-        _x setVariable [QGVAR(wallGuardAlways), !isNil {_x getVariable "WBK_AI_AttachedHandlers"} || {"brute" in toLowerANSI typeOf _x}];
+        _x setVariable [QGVAR(wallGuardAlways), !isPlayer _x];
     } forEach GVAR(wallGuardUnits);
 };
 
 {
     private _unit = _x;
     if (!alive _unit || {!isNull objectParent _unit}) then {continue};
+    if (_unit getVariable [QGVAR(acting), false]) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     private _p = getPosASL _unit;
     private _last = _unit getVariable [QGVAR(lastGood), []];
     if (_last isEqualTo [] || {(_p distance _last) > 25}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};
@@ -55,6 +60,13 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
             [_unit, [0, 0, 0]] remoteExec ["setVelocity", _unit];
             [_unit, _last] remoteExec ["setPosASL", _unit];
         };
+        // Put back again and again: whatever he's walking to is behind that wall. Have the
+        // guiding plan him a real way there, now.
+        private _hits = (_unit getVariable [QGVAR(wallHits), []]) select {_x > CBA_missionTime - 5};
+        _hits pushBack CBA_missionTime;
+        _unit setVariable [QGVAR(wallHits), _hits];
+        private _g = _unit getVariable QGVAR(guide);
+        if (count _hits >= 2 && {!isNil "_g"}) then {_g set ["wallStuck", CBA_missionTime]; _g set ["planT", -1e9]};
         if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] Wall guard: %1 went through a wall, put back", _unit]};
     } else {
         _unit setVariable [QGVAR(lastGood), _p];

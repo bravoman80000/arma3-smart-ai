@@ -28,6 +28,15 @@ if (count GVAR(areas) == 0) exitWith {};
 private _now = CBA_missionTime;
 private _noJump = [EDGE_CLIMB, EDGE_DROP, EDGE_VAULT, EDGE_LADDER, EDGE_JUMP];
 private _guided = 0;
+// Zeus labels: what guiding is doing for each group near a walk network.
+private _lblGroups = [];
+private _lblTexts = [];
+private _fnc_label = {
+    params ["_grp", "_text", "_pri"];
+    private _k = _lblGroups find _grp;
+    if (_k < 0) exitWith {_lblGroups pushBack _grp; _lblTexts pushBack [_text, _pri]};
+    if (_pri > ((_lblTexts select _k) select 1)) then {_lblTexts set [_k, [_text, _pri]]};
+};
 
 // Stop guiding: back to his own AI (a follower goes back into formation).
 private _fnc_release = {
@@ -60,9 +69,13 @@ private _fnc_release = {
     private _local = local _unit;
     // Each machine guides its own men; the server also the AI in players' groups.
     if (!_local && {!isServer || {!_players}}) then {continue};
-    if (_wbk && {!GVAR(guideWebknight) || {_group getVariable [QGVAR(noGuide), false]}}) then {continue};
+    if (_group getVariable [QGVAR(noGuide), false]) then {
+        if (_unit == _leader && {count ([[getPosASL _unit]] call FUNC(findArea)) > 0}) then {[_group, "Guiding off", 0] call _fnc_label};
+        continue;
+    };
+    if (_wbk && {!GVAR(guideWebknight)}) then {continue};
     if (_players && {!GVAR(guidePlayers)}) then {continue};
-    if (!_wbk && {!_players} && {!GVAR(guideAI) || {_group getVariable [QGVAR(noGuide), false]}}) then {continue};
+    if (!_wbk && {!_players} && {!GVAR(guideAI)}) then {continue};
 
     if (isNil "_g") then {
         _g = createHashMapFromArray [
@@ -72,7 +85,8 @@ private _fnc_release = {
         _unit setVariable [QGVAR(guide), _g];
     };
     private _me = getPosASL _unit;
-
+    private _inNet = count ([[_me]] call FUNC(findArea)) > 0;
+    if (_inNet) then {[_group, "Guided (walking freely)", 1] call _fnc_label};
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure
     // (scripted strafing and dodges can push AI through thin walls) and lands somewhere
@@ -102,7 +116,11 @@ private _fnc_release = {
             && {([_en, "FIRE", _unit] checkVisibility [aimPos _unit, eyePos _en]) >= 0.5}
         ) then {_g set ["fighting", true]} else {_g set ["fighting", false]};
     };
-    if (_g getOrDefault ["fighting", false]) then {[_unit, _g] call _fnc_release; continue};
+    if (_g getOrDefault ["fighting", false]) then {
+        if (_inNet) then {[_group, "Guided (own AI fighting)", 2] call _fnc_label};
+        [_unit, _g] call _fnc_release;
+        continue;
+    };
 
     // Where is he going? Where his own AI sends him (Zeus waypoints, LAMBS, Webknight's
     // flanking moves...), or a Zeus "Move here" given to a group that takes no orders
@@ -147,16 +165,39 @@ private _fnc_release = {
         if (_g get "follow") then {_goal = getPosASL _leader};
     };
 
+    // Pushed back off a wall again and again lately: no shortcuts, follow the network.
+    private _stuck = _now - (_g getOrDefault ["wallStuck", -1e9]) < 10;
     private _near = [8, 3] select (_goal isNotEqualTo [] && {!(_g get "follow")});
-    if (_goal isEqualTo [] || {(_me distance _goal) < _near}) then {[_unit, _g] call _fnc_release; continue};
+    if (_goal isEqualTo [] || {(_me distance _goal) < _near}) then {
+        // Back with his leader: into formation, but only if his place in it is a straight
+        // walk away. The game's formation places don't know the walls of compositions, and
+        // a man walking to one behind a wall squeezes through it. Otherwise he waits here.
+        if ((_g get "follow") && {_inNet}) then {
+            private _slot = AGLToASL (formationPosition _unit);
+            if (!_stuck && {[_me, _slot] call FUNC(canWalk)}) then {
+                [_unit, _g] call _fnc_release;
+            } else {
+                _g set ["path", []];
+                if ((_g get "sent") isEqualTo [] || {((_g get "sent") distance _me) > 2}) then {
+                    _g set ["sent", _me];
+                    if (_local) then {_unit doMove (ASLToAGL _me)} else {[_unit, ASLToAGL _me] remoteExec ["doMove", _unit]};
+                };
+                _g set ["active", true];
+                [_group, "Guided (keeping off walls)", 2] call _fnc_label;
+            };
+        } else {
+            [_unit, _g] call _fnc_release;
+        };
+        continue;
+    };
     // Only around walk networks, and only where walking straight there won't do.
-    if (count ([[_me]] call FUNC(findArea)) == 0 && {count ([[_goal]] call FUNC(findArea)) == 0}) then {[_unit, _g] call _fnc_release; continue};
-    if ((_g get "path") isEqualTo [] && {!(_g get "planning")} && {(_me distance _goal) < 30} && {[_me, _goal] call FUNC(canWalk)}) then {
+    if (!_inNet && {count ([[_goal]] call FUNC(findArea)) == 0}) then {[_unit, _g] call _fnc_release; continue};
+    if (!_stuck && {(_g get "path") isEqualTo []} && {!(_g get "planning")} && {(_me distance _goal) < 30} && {[_me, _goal] call FUNC(canWalk)}) then {
         [_unit, _g] call _fnc_release;
         continue;
     };
     if (!_wbk) then {
-        if (_guided >= GVAR(guideMax) && {!(_g get "active")}) then {continue};
+        if (_guided >= GVAR(guideMax) && {!(_g get "active")}) then {[_group, "Not guided (too many guided)", 1] call _fnc_label; continue};
         _guided = _guided + 1;
     };
 
@@ -169,6 +210,7 @@ private _fnc_release = {
     private _path = _g get "path";
     if (_path isEqualTo []) then {continue};
     _g set ["active", true];
+    [_group, "Guided (on a route)", 3] call _fnc_label;
     private _wp = _g get "wp";
     while {_wp < count _path && {
         (_path select _wp) params ["_p", "_type"];
@@ -200,7 +242,7 @@ private _fnc_release = {
     };
     // The farthest of the next few route points he can walk straight to.
     private _dest = _np;
-    if (!(_ntype in EDGES_ACT) && {((_path select _wp) param [5, 0]) != 2}) then {
+    if (!_stuck && {!(_ntype in EDGES_ACT)} && {((_path select _wp) param [5, 0]) != 2}) then {
         for "_j" from (_wp + 1) to ((_wp + 6) min (count _path - 1)) do {
             (_path select _j) params ["_p", "_type"];
             if (_type in EDGES_ACT) exitWith {};
@@ -217,3 +259,13 @@ private _fnc_release = {
     };
 } forEach allUnits;
 GVAR(guidedCount) = _guided;
+
+// Labels for Zeus, sent only when they change.
+{
+    if (!isNull _x && {!(_x in _lblGroups)} && {(_x getVariable [QGVAR(guided), ""]) != ""}) then {_x setVariable [QGVAR(guided), "", true]};
+} forEach GVAR(guideLabeled);
+GVAR(guideLabeled) = _lblGroups;
+{
+    private _text = (_lblTexts select _forEachIndex) select 0;
+    if ((_x getVariable [QGVAR(guided), ""]) != _text) then {_x setVariable [QGVAR(guided), _text, true]};
+} forEach _lblGroups;

@@ -114,6 +114,9 @@ private _fnc_props = {
 [QGVAR(markDoor), "Mark as door (whole type)", {
     [QEGVAR(main,markDoor), [call _args]] call CBA_fnc_serverEvent;
 }, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
+[QGVAR(unmarkDoor), "Not a door (whole type)", {
+    [QEGVAR(main,markDoor), [call _args, false]] call CBA_fnc_serverEvent;
+}, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
 [QGVAR(markBreach), "Mark breachable", {
     [QEGVAR(main,markBreach), [call _args, true]] call CBA_fnc_serverEvent;
 }, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
