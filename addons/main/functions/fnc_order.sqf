@@ -22,7 +22,11 @@
 params ["_group", "_task", ["_args", []], ["_reacting", false]];
 
 if (isNull _group) exitWith {};
-if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
+if (_task == "NORMAL") exitWith {
+    // Released from an automatic walk: it stays off until Zeus guides it again.
+    if (((_group getVariable [QGVAR(state), createHashMap]) getOrDefault ["auto", false])) then {_group setVariable [QGVAR(noGuide), true, true]};
+    [_group] call FUNC(unmake);
+};
 
 // Webknight AI (Covenant, Flood...) keep their own AI: a move order is carried out by
 // guiding them there (see guideTick) instead of walking them.

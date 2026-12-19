@@ -1,4 +1,5 @@
 PREP(act);
+PREP(autoTick);
 PREP(avsFunction);
 PREP(bake);
 PREP(breachModule);

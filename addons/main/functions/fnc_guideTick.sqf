@@ -86,6 +86,29 @@ private _fnc_release = {
     };
     private _me = getPosASL _unit;
     private _inNet = count ([[_me]] call FUNC(findArea)) > 0;
+    // Inside a walk network a whole group is walked by TrueNavMesh (its own AI still picks
+    // where to go and fights): see autoTick. The leader decides for the group.
+    if (_inNet && {GVAR(takeOver)} && {!_wbk} && {!_players} && {_unit == _leader} && {local _group}
+        && {isNil {_group getVariable QGVAR(state)}}
+        && {(units _group) findIf {!isNull objectParent _x} == -1}
+    ) then {
+        private _men = 0;
+        {if (_x getOrDefault ["auto", false]) then {_men = _men + count units (_x getOrDefault ["group", grpNull])}} forEach (GVAR(groups) apply {_x getVariable [QGVAR(state), createHashMap]});
+        if (_men + count units _group <= GVAR(takeOverMax)) then {
+            [_group, "HOLD"] call FUNC(order);
+            private _st = _group getVariable QGVAR(state);
+            if (!isNil "_st") then {
+                _st set ["auto", true];
+                _st set ["group", _group];
+                _st set ["autoIn", _now];
+                {
+                    private _gg = _x getVariable QGVAR(guide);
+                    if (!isNil "_gg") then {[_x, _gg] call _fnc_release};
+                } forEach units _group;
+            };
+        };
+        if (!isNil {_group getVariable QGVAR(state)}) then {continue};
+    };
     if (_inNet) then {[_group, "Guided (walking freely)", 1] call _fnc_label};
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure

@@ -204,6 +204,18 @@ _category = [SETTINGS_CATEGORY, "Extras: breaching squads"];
 _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
+    QGVAR(takeOver), "CHECKBOX",
+    ["Walk AI inside walk networks", "AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(takeOverMax), "SLIDER",
+    ["Most men walked at once", "Cap on AI walked inside walk networks at the same time, per machine (server or headless client). Groups over the cap are guided instead."],
+    _category, [5, 200, 40, 0], 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(guideAI), "CHECKBOX",
     ["Guide all AI through walk networks", "All AI keep their own AI (vanilla or LAMBS: spotting, cover, fighting, where to go), but when they're inside a walk network, or heading into one, and can't walk straight there, TrueNavMesh hands them the real way through as move points, opens doors and does climbs and ladders.."],
     _category, true, 1

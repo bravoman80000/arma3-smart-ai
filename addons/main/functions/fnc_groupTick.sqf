@@ -40,10 +40,13 @@ if (_state get "leader" != _leader) then {
     if ((_state get "task") == "CLEAR") then {_state set ["path", []]};
 };
 
+// Walked automatically inside a walk network: its own AI picks where to go.
+if (_state getOrDefault ["auto", false] && {!([_group, _state, _leader] call FUNC(autoTick))}) exitWith {false};
+
 // New Zeus waypoints win over the group's current order: it goes back to its own AI,
 // which follows them (guided through walk networks). Waypoints are never deleted.
 private _wpCount = count waypoints _group;
-if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
+if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false])} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
     _state set ["wpCount", _wpCount];
     [_group, "HOLD"] call FUNC(order);
     _state set ["stayPut", false];
