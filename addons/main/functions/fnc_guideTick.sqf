@@ -286,11 +286,12 @@ private _fnc_release = {
     _g set ["prog", _prog];
     if (_local && {_now - (_prog select 1) > 2.5} && {!(_ntype in EDGES_ACT)} && {isTouchingGround _unit}
         && {((_dest select 2) - (_me select 2)) > 0.3} && {(_me distance2D _dest) > 0.8}
+        && {((_dest select 2) - (_me select 2)) / ((_me distance2D _dest) max 0.1) > 0.4}
         && {[_me, _dest] call FUNC(canWalk)}
     ) then {
         private _dir = (_dest vectorDiff _me) vectorMultiply [1, 1, 0];
         private _v = (vectorNormalized _dir) vectorMultiply 2.2;
-        _unit setVelocity [_v select 0, _v select 1, 1.6];
+        _unit setVelocity [_v select 0, _v select 1, 0.7];
     };
     // Move him on (again, if his own AI sent him elsewhere since: Webknight's AI re-orders
     // every few seconds, so the walk network's way wins until he can see his target).
