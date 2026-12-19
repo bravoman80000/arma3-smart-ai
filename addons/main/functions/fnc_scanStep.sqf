@@ -490,9 +490,13 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     private _p = _pos select (_comp select (floor (_m * _step) min (count _comp - 1)));
                     if ((lineIntersectsSurfaces [_p vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 40], objNull, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo []) then {_roofed = _roofed + 1};
                 };
-                if (_roofed >= 4) then {
+                if (_roofed >= 4 || {GVAR(keepIslands) == "ALL"}) then {
                     {_reached set [_x, true]} forEach _comp;
                     _area set ["islands", (_area getOrDefault ["islands", 0]) + 1];
+                } else {
+                    // Logged, so a floor nothing walks to (a missed link) can be found.
+                    private _p = _pos select (_comp select 0);
+                    diag_log format ["[TrueNavMesh] Scan %1: dropped an open floor nothing walks to: %2 points, near ASL %3 (%4 m above the scan centre)", _area get "id", count _comp, _p apply {round _x}, round ((_p select 2) - _cz)];
                 };
             };
             _i = _i + 1;

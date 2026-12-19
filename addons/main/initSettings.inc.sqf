@@ -3,6 +3,12 @@
 private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 
 [
+    QGVAR(keepIslands), "LIST",
+    ["Keep floors nothing walks to", "Floors the scan can't reach on foot from the ground, people or the logic (a missed link, a floor only a lift reaches). Roofed only: rooms are kept, open tops (roofs, hull tops) dropped. All: every sizeable floor is kept. Dropped floors are listed in the RPT. Tip: a man placed on a floor in Eden makes it count as reached."],
+    _category, [["ROOFED", "ALL"], ["Roofed only (default)", "All"], 0], 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(visualFloors), "CHECKBOX",
     ["Floors from visual shapes", "Also find floors on a model's visual surface where it has no solid geometry (some curved ramps and decks are only walkable surfaces). Turn off if the network appears on glass, decals or other things nobody can stand on."],
     _category, true, 1
