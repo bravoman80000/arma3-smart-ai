@@ -69,3 +69,4 @@ PREP(tick);
 PREP(toggleEdenNet);
 PREP(unmake);
 PREP(walkPath);
+PREP(wallGuardTick);

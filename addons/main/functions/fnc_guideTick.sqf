@@ -73,6 +73,13 @@ private _fnc_release = {
     };
     private _me = getPosASL _unit;
 
+    // Webknight units inside a walk network are watched by the wall guard.
+    if (_wbk && {_local}) then {
+        private _in = count ([[_me]] call FUNC(findArea)) > 0;
+        _unit setVariable [QGVAR(inNet), _in];
+        if (_in) then {GVAR(wallGuardUnits) pushBackUnique _unit};
+    };
+
     // Fall guard: a man who drops through a floor or out of the hull of a structure
     // (scripted strafing and dodges can push AI through thin walls) and lands somewhere
     // with no walk network is put back where he last stood on one.
@@ -83,6 +90,7 @@ private _fnc_release = {
             if (count _a == 0 || {([_a, _me, 3] call FUNC(nearestNode)) < 0}) then {
                 _unit setVelocity [0, 0, 0];
                 _unit setPosASL (_safe select 0);
+                _unit setVariable [QGVAR(lastGood), _safe select 0];
                 _me = _safe select 0;
                 diag_log format ["[TrueNavMesh] %1 fell out of a walk network: put back", _unit];
             };

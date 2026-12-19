@@ -13,6 +13,7 @@ if (!isServer && {hasInterface}) exitWith {};
 
 // Any AI (and Webknight AI, and AI in players' squads) guided through walk networks
 [LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
+[LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
 
 // Door classes listed by a converted Game Logic
 {GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);

@@ -210,6 +210,12 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(wallGuard), "CHECKBOX",
+    ["Wall guard (Webknight AI)", "Webknight units (Covenant...) inside a walk network can't leap, dodge, strafe or get knocked through walls, floors or ceilings: a move that crosses one is undone."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(guideWebknight), "CHECKBOX",
     ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, TrueNavMesh gives them the real way there as their move point and opens doors for them."],
     _category, true, 1
