@@ -128,6 +128,20 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 ]];
 ```
 
+## Grav lifts
+
+Halo-style grav lifts: a glowing purple beam that carries anyone standing in it (players, AI, and vehicles if you allow it) to an exit somewhere else, such as up into a ship's belly. Players don't need the mod to use or see a lift; the server sends them the beam and the motion. The hum and whoosh sounds only play for players who have the mod.
+
+- **Exit above the beam:** they float up the beam, the screen fades, and they're standing at the exit.
+- **Exit below the beam:** they step on the pad, the screen fades, and they float down onto the exit. A beam shows coming down onto the exit.
+- For both ways, place two lifts. Keep each lift's pad a few metres away from the other lift's exit, or people bounce straight back.
+
+**Eden:** Systems > Modules > TrueNavMesh > **Grav Lift** where the beam starts (radius, lift time, vehicles, AI may use it), and a **Grav Lift Exit** where people come out, facing the way they should face. Sync the lift to the exit. Both work inside floating compositions: their height is saved with the mission.
+
+**Zeus:** module **TrueNavMesh > Grav Lift** where the beam starts, set radius and time, then left-click where people come out. **Grav Lift on / off** and **Remove Grav Lift** act on the nearest lift (beam or exit within 15 m).
+
+**AI:** when a unit's destination is on another walk network (or out on open ground) and a lift joins the two sides, TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. This works for TrueNavMesh orders, guided AI (Zeus waypoints) and Webknight Covenant. A plain way in on the ground wins when it's shorter. Untick *AI may use it* to keep the AI off a lift.
+
 ## Settings
 
 Everything is in **Addon Options > TrueNavMesh**. *Zeus chat messages* sets how chatty TrueNavMesh is in Zeus chat (off, important only by default, or everything), and *Debug log* copies every message into the RPT. Other settings: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **guiding** (all AI, players' squads, Webknight AI, and how many men at once), **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, parkour falls, the Extras (hunting, breaching squads), Zeus labels and network draw range.

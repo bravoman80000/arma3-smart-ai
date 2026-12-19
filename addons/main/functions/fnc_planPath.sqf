@@ -57,6 +57,71 @@ _holder set ["planFail", ""];
         } forEach (_a get "info");
         _best
     };
+    // Grav lifts (listed by the gravlift add-on): when the destination is on another walk
+    // network, or on open ground, and a lift joins the two sides, go by lift. A plain way in
+    // on the ground (a door of the network) wins when it's shorter.
+    private _links = missionNamespace getVariable [QGVAR(navLinks), []];
+    if (_links isNotEqualTo [] && {!(EDGE_LIFT in _skip)}) then {
+        // Which network a point stands on (-1 = none, open ground)
+        private _fnc_zone = {
+            params ["_p"];
+            private _a = [[_p]] call FUNC(findArea);
+            if (count _a == 0 || {!(_a get "ready")} || {([_a, _p, 4] call FUNC(nearestNode)) < 0}) then {-1} else {_a get "id"}
+        };
+        private _zFrom = [_from] call _fnc_zone;
+        private _zTo = [_to] call _fnc_zone;
+        if (_zFrom isEqualTo _zTo) exitWith {};
+        private _best = [];
+        private _bestCost = 1e9;
+        {
+            _x params ["_in", "_out", "_obj"];
+            if (isNull _obj) then {continue};
+            if !(([_in] call _fnc_zone) isEqualTo _zFrom && {([_out] call _fnc_zone) isEqualTo _zTo}) then {continue};
+            private _c = (_from distance _in) + (_out distance _to);
+            if (_c < _bestCost) then {_bestCost = _c; _best = _x};
+        } forEach _links;
+        if (_best isEqualTo []) exitWith {};
+        // A walk network at one end only: is its own way in or out on the ground shorter?
+        if (_zFrom isEqualTo -1 || {_zTo isEqualTo -1}) then {
+            private _net = GVAR(areas) get ([_zFrom, _zTo] select (_zFrom isEqualTo -1));
+            private _door = [_net, [_to, _from] select (_zFrom isEqualTo -1)] call _fnc_door;
+            if (_door >= 0) then {
+                private _dp = (_net get "pos") select _door;
+                if ((_from distance2D _dp) + (_dp distance _to) < _bestCost) then {_best = []};
+            };
+        };
+        if (_best isEqualTo []) exitWith {};
+        _best params ["_in", "_out", "_obj", ["_radius", 1.5]];
+        private _ok = true;
+        // To the pad
+        private _leg1 = [];
+        if (_zFrom isNotEqualTo -1) then {
+            private _a = GVAR(areas) get _zFrom;
+            private _s = [_a, _from] call FUNC(nearestNode);
+            private _g = [_a, _in, 4] call FUNC(nearestNode);
+            private _nodes = if (_s < 0 || {_g < 0}) then {[]} else {[_a, _s, _g, _skip] call FUNC(findPath)};
+            if (_nodes isEqualTo []) exitWith {_ok = false};
+            _leg1 = [_a, _nodes, _from, _in] call FUNC(buildRoute);
+            _area = _a;
+        };
+        if (!_ok) exitWith {};
+        // From the exit
+        private _leg2 = [[_to, EDGE_WALK, [], -1, -1, 2, 3]];
+        if (_zTo isNotEqualTo -1) then {
+            private _a = GVAR(areas) get _zTo;
+            private _s = [_a, _out, 4] call FUNC(nearestNode);
+            private _g = [_a, _to, 5] call FUNC(nearestNode);
+            if (_s < 0 || {_g < 0 && {!_closest}}) exitWith {_ok = false};
+            private _nodes = [_a, _s, _g, _skip, [[], _to] select _closest] call FUNC(findPath);
+            if (_nodes isEqualTo []) exitWith {_ok = false};
+            _partial = _g < 0 || {((_nodes select -1) select 0) != _g};
+            _leg2 = [_a, _nodes, _out, [_to, []] select _partial] call FUNC(buildRoute);
+            _area = _a;
+        };
+        if (!_ok) exitWith {_partial = false};
+        _route = _leg1 + [[_in, EDGE_LIFT, [_out, _radius, _obj], -1, -1, 2, 0.5]] + _leg2;
+    };
+    if (_route isEqualTo []) then {
     if (count ([[_from, _to]] call FUNC(findArea)) == 0) then {
         private _bTo = [_to] call _fnc_baked;
         private _bFrom = [_from] call _fnc_baked;
@@ -84,6 +149,7 @@ _holder set ["planFail", ""];
             _route = ([_bFrom, _nodes, _from] call FUNC(buildRoute)) + [[_to, EDGE_WALK, [], -1, -1, 2]];
             _area = _bFrom;
         };
+    };
     };
     if (_route isEqualTo []) then {
     if (_dist > FAR_TRIP || {_dist / 2 + 12 > GVAR(maxRadius)}) then {

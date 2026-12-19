@@ -22,6 +22,9 @@
 #define EDGE_VAULT 4
 #define EDGE_LADDER 5
 #define EDGE_JUMP 6
+// Route step only (never a network link): a grav lift or other teleport from an add-on.
+// Extra: [exit ASL, pad radius, pad object]. Lifts are listed in sai_main_navLinks.
+#define EDGE_LIFT 7
 // Link types a man can't simply walk (climbs, drops, vaults, ladders, jumps)
 #define EDGES_ACT [2, 3, 4, 5, 6]
 

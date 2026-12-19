@@ -33,6 +33,34 @@ if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
 _u set ["parkour", _parkour];
 private _recordTrail = "trail" in _holder;
 
+// Grav lift: walk onto its pad, then wait while the lift carries him to its exit.
+if (_type == EDGE_LIFT) exitWith {
+    _extra params [["_exit", _tp], ["_radius", 1.5]];
+    private _me = getPosASL _unit;
+    if ((_me distance _exit) < 3) exitWith {
+        _u deleteAt "liftT";
+        _holder set ["wp", _wp + 1];
+        _u set ["prep", false];
+        if (_recordTrail) then {(_holder get "trail") pushBack [_exit, EDGE_WALK, [], -1, -1]};
+        "MOVING"
+    };
+    private _t0 = _u getOrDefault ["liftT", -1];
+    private _onPad = (_me distance2D _tp) < ((_radius * 0.7) max 0.6) && {abs ((_me select 2) - (_tp select 2)) < 2};
+    if (_onPad && {_t0 < 0}) then {
+        _t0 = _now;
+        _u set ["liftT", _now];
+        [_unit, _u] call FUNC(stand);
+        if (_recordTrail) then {(_holder get "trail") pushBack [_tp, EDGE_LIFT, _extra, -1, -1]};
+    };
+    // On the pad or being carried: wait for the lift (a lift that never takes him: stuck).
+    if (_t0 >= 0) exitWith {
+        if (_now - _t0 > 20) exitWith {_u deleteAt "liftT"; "STUCK"};
+        "WAIT"
+    };
+    if (([_unit, _u, _tp, _pace, _dt, 2, 0.5] call FUNC(moveToward)) == 2) exitWith {"STUCK"};
+    "MOVING"
+};
+
 // Climb, drop, vault, ladder, jump
 if (_type in EDGES_ACT) exitWith {
     private _starting = (_u getOrDefault ["act", []]) isEqualTo [];

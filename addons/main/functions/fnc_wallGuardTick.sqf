@@ -32,6 +32,8 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
 {
     private _unit = _x;
     if (!alive _unit || {!isNull objectParent _unit}) then {continue};
+    // Carried by a grav lift (or another teleport): not a wall crossing.
+    if ((_unit getVariable [QGVAR(teleportUntil), -1e9]) > CBA_missionTime) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     private _p = getPosASL _unit;
     private _last = _unit getVariable [QGVAR(lastGood), []];
     if (_last isEqualTo [] || {(_p distance _last) > 25}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};

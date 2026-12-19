@@ -72,6 +72,8 @@ private _fnc_release = {
         _unit setVariable [QGVAR(guide), _g];
     };
     private _me = getPosASL _unit;
+    // Carried by a grav lift (or another teleport) right now: hands off until he's out.
+    if ((_unit getVariable [QGVAR(teleportUntil), -1e9]) > _now) then {_g set ["safe", []]; continue};
 
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure
@@ -171,8 +173,11 @@ private _fnc_release = {
     _g set ["active", true];
     private _wp = _g get "wp";
     while {_wp < count _path && {
-        (_path select _wp) params ["_p", "_type"];
-        !(_type in EDGES_ACT) && {(_p distance2D _me) < 2} && {abs ((_p select 2) - (_me select 2)) < 1.5}
+        (_path select _wp) params ["_p", "_type", "_lx"];
+        // A grav lift is done once he stands at its exit.
+        if (_type == EDGE_LIFT) then {(_me distance (_lx select 0)) < 4} else {
+            !(_type in EDGES_ACT) && {(_p distance2D _me) < 2} && {abs ((_p select 2) - (_me select 2)) < 1.5}
+        }
     }} do {_wp = _wp + 1};
     _g set ["wp", _wp];
     if (_wp >= count _path) then {_g set ["path", []]; continue};
@@ -200,10 +205,10 @@ private _fnc_release = {
     };
     // The farthest of the next few route points he can walk straight to.
     private _dest = _np;
-    if (!(_ntype in EDGES_ACT) && {((_path select _wp) param [5, 0]) != 2}) then {
+    if (!(_ntype in EDGES_ACT) && {_ntype != EDGE_LIFT} && {((_path select _wp) param [5, 0]) != 2}) then {
         for "_j" from (_wp + 1) to ((_wp + 6) min (count _path - 1)) do {
             (_path select _j) params ["_p", "_type"];
-            if (_type in EDGES_ACT) exitWith {};
+            if (_type in EDGES_ACT || {_type == EDGE_LIFT}) exitWith {};
             if (_type in [EDGE_WALK, EDGE_DOOR] && {(_p distance _me) < 15} && {[_me, _p] call FUNC(canWalk)}) then {_dest = _p};
         };
     };
