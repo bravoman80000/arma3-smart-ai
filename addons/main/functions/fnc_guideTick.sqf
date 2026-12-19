@@ -15,8 +15,9 @@
  *    player. The move order is a plain game command, so players don't need the mod.
  *    AI that run on another player's machine are only helped back to the player (their
  *    exact orders can't be read from here) and skip climbs and ladders.
- *  - Webknight's scripted AI (Covenant, Flood...): toward their target when it's out of
- *    sight.
+ *  - Webknight's scripted AI (Covenant, Flood...): toward wherever their own AI sends them
+ *    (their target, flanking points, Zeus waypoints) or a Zeus "Move here", but only
+ *    while they can't see their target (in sight, their own AI strafes and fights).
  *
  * Runs every half second where AI are local (server, headless clients); the server also
  * guides the AI in players' groups.
@@ -48,17 +49,18 @@ private _fnc_release = {
     if (!isNil {_unit getVariable QGVAR(state)} && {!((group _unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["engine", false])}) then {continue};
     private _g = _unit getVariable QGVAR(guide);
     if (!isNil "_g" && {_g getOrDefault ["acting", false]}) then {continue};
-    // Garrison scripts switch pathing off: leave those men alone.
-    if (local _unit && {!(_unit checkAIFeature "PATH") || {!(_unit checkAIFeature "MOVE")}}) then {continue};
 
     private _group = group _unit;
     private _leader = leader _group;
     private _wbk = !isNil {_unit getVariable "WBK_AI_AttachedHandlers"};
+    // Garrison scripts switch pathing off: leave those men alone. (Webknight's AI switches
+    // MOVE off itself while strafing: those are still watched for falls.)
+    if (local _unit && {!_wbk} && {!(_unit checkAIFeature "PATH") || {!(_unit checkAIFeature "MOVE")}}) then {continue};
     private _players = !_wbk && {(units _group) findIf {isPlayer _x} != -1};
     private _local = local _unit;
     // Each machine guides its own men; the server also the AI in players' groups.
     if (!_local && {!isServer || {!_players}}) then {continue};
-    if (_wbk && {!GVAR(guideWebknight)}) then {continue};
+    if (_wbk && {!GVAR(guideWebknight) || {_group getVariable [QGVAR(noGuide), false]}}) then {continue};
     if (_players && {!GVAR(guidePlayers)}) then {continue};
     if (!_wbk && {!_players} && {!GVAR(guideAI) || {_group getVariable [QGVAR(noGuide), false]}}) then {continue};
 
@@ -71,18 +73,50 @@ private _fnc_release = {
     };
     private _me = getPosASL _unit;
 
-    // Where is he going?
-    private _goal = [];
+    // Fall guard: a man who drops through a floor or out of the hull of a structure
+    // (scripted strafing and dodges can push AI through thin walls) and lands somewhere
+    // with no walk network is put back where he last stood on one.
+    if (_local && {GVAR(catchFalls)}) then {
+        private _safe = _g getOrDefault ["safe", []];
+        if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < 4}) then {
+            private _a = [[_me]] call FUNC(findArea);
+            if (count _a == 0 || {([_a, _me, 3] call FUNC(nearestNode)) < 0}) then {
+                _unit setVelocity [0, 0, 0];
+                _unit setPosASL (_safe select 0);
+                _me = _safe select 0;
+                diag_log format ["[TrueNavMesh] %1 fell out of a walk network: put back", _unit];
+            };
+        };
+        if (isTouchingGround _unit && {abs ((velocity _unit) select 2) < 1}) then {
+            private _a = [[_me]] call FUNC(findArea);
+            if (count _a > 0 && {([_a, _me, 2] call FUNC(nearestNode)) >= 0}) then {_g set ["safe", [_me, _now]]};
+        };
+    };
+
+    // Webknight AI with its target in sight: their own AI fights (strafing, melee).
     if (_wbk) then {
         private _en = if (!isNil "WBK_Covie_FindTarget") then {_unit call WBK_Covie_FindTarget} else {_unit findNearestEnemy _unit};
-        // In sight: their own AI fights.
-        if (!isNil "_en" && {!isNull _en} && {alive _en} && {(_unit distance _en) < 200}
-            && {([_unit, "VIEW", _en] checkVisibility [eyePos _unit, eyePos _en]) <= 0.5}
-        ) then {_goal = getPosASL _en};
+        if (!isNil "_en" && {!isNull _en} && {alive _en} && {(_unit distance _en) < 620}
+            && {([_en, "FIRE", _unit] checkVisibility [aimPos _unit, eyePos _en]) >= 0.5}
+        ) then {_g set ["fighting", true]} else {_g set ["fighting", false]};
+    };
+    if (_g getOrDefault ["fighting", false]) then {[_unit, _g] call _fnc_release; continue};
+
+    // Where is he going? Where his own AI sends him (Zeus waypoints, LAMBS, Webknight's
+    // flanking moves...), or a Zeus "Move here" given to a group that takes no orders
+    // (Webknight AI), or (a follower) back to his leader.
+    private _goal = [];
+    private _ordered = if (_unit == _leader) then {_group getVariable [QGVAR(guideGoal), []]} else {[]};
+    (expectedDestination _unit) params [["_edPos", [0, 0, 0]], ["_mode", "DoNotPlan"]];
+    private _ed = AGLToASL _edPos;
+    private _sent = _g get "sent";
+    if (_ordered isNotEqualTo []) then {
+        _goal = _ordered;
+        _g set ["follow", false];
+        _g set ["goal", _goal];
+        // Arrived: the order is done.
+        if ((_me distance _goal) < 4) then {_group setVariable [QGVAR(guideGoal), nil]};
     } else {
-        (expectedDestination _unit) params [["_edPos", [0, 0, 0]], ["_mode", "DoNotPlan"]];
-        private _ed = AGLToASL _edPos;
-        private _sent = _g get "sent";
         if (_sent isNotEqualTo [] && {(_ed distance2D _sent) < 1.5}) then {
             // Our own move point coming back: still the same trip.
             _goal = _g get "goal";
@@ -128,7 +162,7 @@ private _fnc_release = {
         _g set ["tgtPos", _goal];
         _g set ["planT", _now];
         private _skip = [[], _noJump] select (_wbk || {!_local} || {!([_unit] call FUNC(canClimb))});
-        [_g, _me, _goal, _skip] call FUNC(planPath);
+        [_g, _me, _goal, _skip, false, _wbk] call FUNC(planPath);
     };
     private _path = _g get "path";
     if (_path isEqualTo []) then {continue};
@@ -171,13 +205,13 @@ private _fnc_release = {
             if (_type in [EDGE_WALK, EDGE_DOOR] && {(_p distance _me) < 15} && {[_me, _p] call FUNC(canWalk)}) then {_dest = _p};
         };
     };
-    if (_wbk) then {
-        if (((expectedDestination _unit) select 0) distance2D (ASLToAGL _dest) > 1.5) then {_unit doMove (ASLToAGL _dest)};
-    } else {
-        if ((_g get "sent") isEqualTo [] || {(_g get "sent") distance _dest > 1}) then {
-            _g set ["sent", _dest];
-            if (_local) then {_unit doMove (ASLToAGL _dest)} else {[_unit, ASLToAGL _dest] remoteExec ["doMove", _unit]};
-        };
+    // Move him on (again, if his own AI sent him elsewhere since: Webknight's AI re-orders
+    // every few seconds, so the walk network's way wins until he can see his target).
+    if ((_g get "sent") isEqualTo [] || {(_g get "sent") distance _dest > 1}
+        || {_local && {((expectedDestination _unit) select 0) distance2D (ASLToAGL _dest) > 1.5}}
+    ) then {
+        _g set ["sent", _dest];
+        if (_local) then {_unit doMove (ASLToAGL _dest)} else {[_unit, ASLToAGL _dest] remoteExec ["doMove", _unit]};
     };
 } forEach allUnits;
 GVAR(guidedCount) = _guided;

@@ -24,6 +24,27 @@ params ["_group", "_task", ["_args", []], ["_reacting", false]];
 if (isNull _group) exitWith {};
 if (_task == "NORMAL") exitWith {[_group] call FUNC(unmake)};
 
+// Webknight AI (Covenant, Flood...) keep their own AI: a move order is carried out by
+// guiding them there (see guideTick) instead of walking them.
+if (GVAR(skipWebknight) && {isNil {_group getVariable QGVAR(state)}} && {[_group] call FUNC(isWebknight)}) exitWith {
+    switch (_task) do {
+        case "MOVE": {
+            private _dest = _args select 0;
+            _group setVariable [QGVAR(guideGoal), _dest];
+            {
+                private _g = _x getVariable QGVAR(guide);
+                if (!isNil "_g") then {_g set ["planT", -1e9]; _g set ["sent", []]};
+            } forEach units _group;
+            [format ["%1 (Webknight AI): guided there; it still fights what it sees on the way", groupId _group], 2] call FUNC(feedback);
+        };
+        case "NORMAL";
+        case "HOLD": {_group setVariable [QGVAR(guideGoal), nil]};
+        default {
+            [format ["%1 is run by Webknight's AI: only Move / Run here work on it (it's guided there)", groupId _group]] call FUNC(feedback);
+        };
+    };
+};
+
 private _state = [_group] call FUNC(makeSmart);
 if (isNil "_state" || {_task == "SMART"}) exitWith {};
 

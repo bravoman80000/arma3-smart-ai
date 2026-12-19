@@ -204,6 +204,12 @@ _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(catchFalls), "CHECKBOX",
+    ["Catch falls out of walk networks", "A guided man who drops through a floor or out of a structure's hull (scripted strafes and dodges, like Webknight's, can push AI through thin walls) and lands where there's no walk network is put back where he last stood."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(guideWebknight), "CHECKBOX",
     ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, TrueNavMesh gives them the real way there as their move point and opens doors for them."],
     _category, true, 1
