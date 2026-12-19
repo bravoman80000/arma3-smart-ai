@@ -143,6 +143,12 @@ _holder set ["planFail", ""];
         _route = [_area, _nodes, _from, [_to, []] select _partial] call FUNC(buildRoute);
     };
     };
+    if (GVAR(debug)) then {
+        private _types = [];
+        {_types pushBackUnique (_x param [1, 0])} forEach _route;
+        diag_log format ["[TrueNavMesh] %1 Route %2 -> %3: %4", CBA_missionTime toFixed 1, _from apply {round _x}, _to apply {round _x},
+            [format ["%1 steps, %2 m, link types %3%4", count _route, round (_from distance _to), _types, ["", ", only partway (as close as it gets)"] select _partial], "FAILED: " + _fail] select (_fail != "")];
+    };
     if ((_holder get "planId") == _id) then {
         _holder set ["path", _route];
         _holder set ["wp", [0, 1 min (count _route - 1) max 0] select _moving];

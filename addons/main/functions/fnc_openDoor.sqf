@@ -16,6 +16,7 @@
 params ["_bld", "_n"];
 
 if (isNull _bld) exitWith {true};
+if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Opening door %2 of %3 at %4", CBA_missionTime toFixed 1, _n, typeOf _bld, (getPosASL _bld) apply {round _x}]};
 if ((_bld getVariable [format ["bis_disabled_Door_%1", _n], 0]) == 1) exitWith {false};
 if (!GVAR(openDoors)) exitWith {false};
 

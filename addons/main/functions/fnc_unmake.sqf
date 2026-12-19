@@ -7,6 +7,7 @@
  * 0: Group <GROUP>
  */
 params ["_group"];
+if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Back to normal AI: %2", CBA_missionTime toFixed 1, groupId _group]};
 
 {[_x] call FUNC(restoreUnit)} forEach units _group;
 if (!isNull _group) then {

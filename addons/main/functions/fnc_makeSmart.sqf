@@ -56,5 +56,6 @@ if (GVAR(pfh) < 0) then {
     GVAR(lastTick) = CBA_missionTime;
     GVAR(pfh) = [LINKFUNC(tick), 0, []] call CBA_fnc_addPerFrameHandler;
 };
+if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Made smart: %2 (%3 men, %4)", CBA_missionTime toFixed 1, groupId _group, count units _group, side _group]};
 [_group, "Smart, holding"] call FUNC(setStatus);
 _state

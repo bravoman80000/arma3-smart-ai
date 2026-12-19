@@ -310,10 +310,16 @@ GVAR(guidedCount) = _guided;
 
 // Labels for Zeus, sent only when they change.
 {
-    if (!isNull _x && {!(_x in _lblGroups)} && {(_x getVariable [QGVAR(guided), ""]) != ""}) then {_x setVariable [QGVAR(guided), "", true]};
+    if (!isNull _x && {!(_x in _lblGroups)} && {(_x getVariable [QGVAR(guided), ""]) != ""}) then {
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Guided %2: no longer guided", CBA_missionTime toFixed 1, groupId _x]};
+        _x setVariable [QGVAR(guided), "", true];
+    };
 } forEach GVAR(guideLabeled);
 GVAR(guideLabeled) = _lblGroups;
 {
     private _text = (_lblTexts select _forEachIndex) select 0;
-    if ((_x getVariable [QGVAR(guided), ""]) != _text) then {_x setVariable [QGVAR(guided), _text, true]};
+    if ((_x getVariable [QGVAR(guided), ""]) != _text) then {
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Guided %2 (%3, leader at %4): %5", CBA_missionTime toFixed 1, groupId _x, typeOf leader _x, (getPosASL leader _x) apply {round _x}, _text]};
+        _x setVariable [QGVAR(guided), _text, true];
+    };
 } forEach _lblGroups;

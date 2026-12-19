@@ -22,6 +22,7 @@
 params ["_group", "_task", ["_args", []], ["_reacting", false]];
 
 if (isNull _group) exitWith {};
+if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Order %2 -> %3 %4%5", CBA_missionTime toFixed 1, groupId _group, _task, _args apply {if (_x isEqualType []) then {_x apply {if (_x isEqualType 0) then {round _x} else {_x}}} else {_x}}, ["", " (reaction)"] select _reacting]};
 if (_task == "NORMAL") exitWith {
     // Released from an automatic walk: it stays off until Zeus guides it again.
     if (((_group getVariable [QGVAR(state), createHashMap]) getOrDefault ["auto", false])) then {_group setVariable [QGVAR(noGuide), true, true]};

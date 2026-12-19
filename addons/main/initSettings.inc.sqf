@@ -349,8 +349,8 @@ _category = [SETTINGS_CATEGORY, "Zeus"];
 
 [
     QGVAR(debug), "CHECKBOX",
-    ["Debug log", "Write every TrueNavMesh message to the RPT log too, for bug reports."],
-    _category, false, 1
+    ["Debug log", "Write what TrueNavMesh does to the RPT log, for bug reports: every message, each group's orders, labels and routes, doors, climbs, guards, and a status line every minute. On while testing."],
+    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [

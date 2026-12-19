@@ -26,6 +26,21 @@ addMissionEventHandler ["EntityKilled", {
     };
 }] call CBA_fnc_addEventHandler;
 
+// Debug log: what's running, once at start and then every minute.
+[{
+    diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: guideAI %4, takeOver %5, ownSpotting %6, reachFight %7, autoScan off, debug %8",
+        profileName, isServer, !hasInterface && {!isServer}, GVAR(guideAI), GVAR(takeOver), GVAR(ownSpotting),
+        missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
+}, [], 2] call CBA_fnc_waitAndExecute;
+[{
+    if (!GVAR(debug)) exitWith {};
+    private _spots = 0;
+    {_spots = _spots + count (_y getOrDefault ["pos", []])} forEach GVAR(areas);
+    diag_log format ["[TrueNavMesh] %1 Status: %2 networks (%3 spots), %4 smart groups, %5 guided men, %6 AI men, FPS %7",
+        CBA_missionTime toFixed 0, count GVAR(areas), _spots, count (GVAR(groups) select {!isNull _x}), GVAR(guidedCount),
+        {!isPlayer _x} count allUnits, round diag_fps];
+}, 60] call CBA_fnc_addPerFrameHandler;
+
 // Any AI (and Webknight AI, and AI in players' squads) guided through walk networks
 [LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;

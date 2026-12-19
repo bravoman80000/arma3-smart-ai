@@ -89,6 +89,9 @@ if (_act isEqualTo []) then {
         if (_anim != "") then {[_unit, _anim] remoteExec ["switchMove", 0]};
     };
     _act = [_from, _to, _type, _now, _dur, _kind, _line];
+    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 %3 from %4 to %5 (%6)", CBA_missionTime toFixed 1, _unit,
+        ["walk", "door", "climb", "drop", "vault", "ladder", "jump", "lift"] param [_type, str _type], _from apply {round _x}, _to apply {round _x},
+        ["own animation", "climb handler", "Advanced Vault System"] param [_kind, str _kind]]};
     _u set ["act", _act];
     _u set ["mode", "ACT"];
     // The wall guard leaves him alone: a climb or vault crosses the ledge on purpose.
