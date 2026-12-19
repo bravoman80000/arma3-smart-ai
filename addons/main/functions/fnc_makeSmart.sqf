@@ -35,10 +35,17 @@ _state = createHashMapFromArray [
     ["pace", GVAR(pace)],
     ["leader", objNull],
     ["replans", 0],
-    ["pending", createHashMap]
+    ["pending", createHashMap],
+    // Between orders its own AI picks where to go and TrueNavMesh walks it there (see
+    // autoTick); back to normal AI once out of every walk network (unless forced).
+    ["auto", true],
+    ["group", _group],
+    ["autoIn", CBA_missionTime]
 ];
 _group setVariable [QGVAR(state), _state];
 _group setVariable [QGVAR(smart), true, true];
+_group setBehaviour "AWARE";
+_group setVariable ["lambs_danger_disableGroupAI", true, true];
 
 {
     if (alive _x && {!isPlayer _x}) then {[_x] call FUNC(prepareUnit)};

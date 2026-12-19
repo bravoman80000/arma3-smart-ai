@@ -2,6 +2,21 @@
 
 if (!isServer && {hasInterface}) exitWith {};
 
+// Men killed: nearby groups of their side hear about it (and about the killer).
+GVAR(deaths) = [];
+addMissionEventHandler ["EntityKilled", {
+    params ["_unit", "_killer", "_instigator"];
+    if !(_unit isKindOf "CAManBase") exitWith {};
+    if (isNull _instigator) then {_instigator = _killer};
+    private _side = side group _unit;
+    private _kpos = [];
+    if (!isNull _instigator && {_instigator != _unit} && {(_side getFriend side group _instigator) < 0.6}) then {
+        _kpos = getPosASL _instigator;
+        [_unit, _instigator, 1.5] call FUNC(shareContact);
+    };
+    GVAR(deaths) pushBack [getPosASL _unit, CBA_missionTime, _side, _kpos];
+}];
+
 // Orders for groups this machine runs; others are passed to the machine that runs them.
 [QGVAR(order), {
     params ["_group"];

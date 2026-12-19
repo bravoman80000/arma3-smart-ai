@@ -50,7 +50,15 @@ if (GVAR(skipWebknight) && {isNil {_group getVariable QGVAR(state)}} && {[_group
 };
 
 private _state = [_group] call FUNC(makeSmart);
-if (isNil "_state" || {_task == "SMART"}) exitWith {};
+if (isNil "_state") exitWith {};
+if (_task == "SMART") exitWith {
+    // Made smart by Zeus: walked by TrueNavMesh everywhere (its own AI picks where to
+    // go, see autoTick), not only inside walk networks.
+    _state set ["auto", true];
+    _state set ["forced", true];
+    _state set ["group", _group];
+    _group setVariable [QGVAR(noGuide), nil, true];
+};
 
 // Breaching squad: stacks up and clears rooms at doors on its way.
 if (_task == "BREACHSQUAD") exitWith {
@@ -103,8 +111,6 @@ _state deleteAt "breach";
 _state deleteAt "entry";
 if (!_reacting) then {
     _state set ["breaches", 0];
-    // A Zeus order on an automatic group makes it a normal smart group.
-    _state set ["auto", false];
 };
 _state set ["huntOut", false];
 _state set ["trailId", (_state get "trailId") + 1];
@@ -129,6 +135,9 @@ _state set ["lookUntil", 0];
         _u set ["pauseUntil", 0];
     };
 } forEach units _group;
+
+// Standing up again (crouched while defending)
+if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
 
 switch (_task) do {
     case "MOVE": {
@@ -163,12 +172,28 @@ switch (_task) do {
         _state set ["lastTarget", CBA_missionTime];
         [_group, "Hunting"] call FUNC(setStatus);
     };
+    case "DEFEND": {
+        _args params ["_threat", ["_fromLosses", false]];
+        _state set ["threat", _threat];
+        _state set ["defendLosses", _fromLosses];
+        _state set ["defendUntil", CBA_missionTime + GVAR(defendTime)];
+        _state set ["losses", ([side _group, getPosASL _leader] call FUNC(recentLosses)) select 0];
+        _state set ["pace", "RUN"];
+        private _area = [[getPosASL _leader]] call FUNC(findArea);
+        private _slots = [_area, _leader, count units _group, _threat] call FUNC(defendSlots);
+        if (_slots isEqualTo []) then {_slots = [getPosASL _leader]};
+        _state set ["dest", _slots select 0];
+        _state set ["defSlots", _slots select [1]];
+        _state set ["needPlan", true];
+        {_x setUnitPos "MIDDLE"} forEach units _group;
+        [_group, "Defending"] call FUNC(setStatus);
+    };
     default {
         _state set ["task", "HOLD"];
         {
             private _u = _x getVariable QGVAR(state);
             if (!isNil "_u") then {[_x, _u] call FUNC(stand)};
         } forEach units _group;
-        [_group, ["Normal AI (guided)", "Holding"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
+        [_group, ["Standing by", "Holding"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
     };
 };

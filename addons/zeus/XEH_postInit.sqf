@@ -50,6 +50,21 @@ GVAR(onClick) = _fnc_onClick;
 #define CATEGORY "TrueNavMesh"
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
 
+[CATEGORY, "Make Smart", {
+    params ["_position", "_object"];
+    private _groups = [[_object], []] call FUNC(getGroups);
+    if (_groups isEqualTo []) exitWith {
+        [objNull, "Place this on an AI unit"] call BIS_fnc_showCuratorFeedbackMessage;
+    };
+    [_groups, "SMART", []] call EFUNC(main,sendOrder);
+    [objNull, "Group is now smart"] call BIS_fnc_showCuratorFeedbackMessage;
+}, ICON] call zen_custom_modules_fnc_register;
+
+[CATEGORY, "Make Smart (radius)", {
+    params ["_position"];
+    [[_position, 0] call FUNC(clickPos)] call FUNC(smartRadius);
+}, ICON] call zen_custom_modules_fnc_register;
+
 [CATEGORY, "Guiding on / off (group)", {
     params ["_position", "_object"];
     private _groups = [[_object], []] call FUNC(getGroups);

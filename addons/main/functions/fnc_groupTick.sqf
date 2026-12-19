@@ -59,9 +59,11 @@ if (_now >= (_state getOrDefault ["nextOut", 0])) then {
     _state set ["nextOut", _now + 1];
     _state set ["leaderOut", [getPosASL _leader] call FUNC(outdoors)];
 };
-private _wantEngine = !(_state get "planning") && {
+// Out in the open with nothing special to do, the group is normal Arma AI. Inside, and
+// for orders, TrueNavMesh walks it.
+private _wantEngine = GVAR(normalOutside) && {!(_state get "planning")} && {_state getOrDefault ["leaderOut", false]} && {
     ((_state get "task") == "HOLD" && {!(_state getOrDefault ["stayPut", false])})
-    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]} && {_state getOrDefault ["leaderOut", false]}}
+    || {(_state get "task") == "HUNT" && {_state getOrDefault ["huntOut", false]}}
 };
 [_group, _state, _wantEngine] call FUNC(engineMode);
 
@@ -86,7 +88,16 @@ if (_wantEngine) exitWith {
         };
         [_group, ["Hunting (normal AI outside)", "Reacting to contact (normal AI outside)"] select (_state getOrDefault ["reacting", false])] call FUNC(setStatus);
     } else {
-        [_group, "Normal AI (guided)"] call FUNC(setStatus);
+        // Holding outside: the game runs the fight, but an enemy inside a structure is ours.
+        if (GVAR(reactToContact) && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
+            _state set ["nextReact", _now + 2];
+            ([_group, _leader] call FUNC(huntTarget)) params ["_enemy", "_epos"];
+            if (!isNull _enemy && {!([_epos] call FUNC(outdoors))}) then {
+                [_group, "HUNT", [], true] call FUNC(order);
+                [format ["%1: enemy inside a structure, moving in", groupId _group], 2] call FUNC(feedback);
+            };
+        };
+        [_group, "Normal AI outside"] call FUNC(setStatus);
     };
     true
 };
@@ -173,6 +184,8 @@ private _fnc_sweep = {
 private _stayPut = _state getOrDefault ["stayPut", false];
 private _reacting = _state getOrDefault ["reacting", false];
 
+// Reactions to contact (hunt, defend, investigate, take cover)
+call FUNC(groupReact);
 
 // Breaching squads stack up at doors on their way (clearing, hunting, patrolling).
 if (_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {!("entry" in _state)}
@@ -218,6 +231,7 @@ switch (true) do {
     case (_leader in _fighting): {_status = "Engaging"};
 
     case (_task == "MOVE"): {call FUNC(taskMove)};
+    case (_task == "DEFEND"): {call FUNC(taskDefend)};
     case (_task == "CLEAR"): {call FUNC(taskClear)};
     case (_task == "PATROL"): {call FUNC(taskPatrol)};
     case (_task == "HUNT"): {call FUNC(taskHunt)};
@@ -226,6 +240,9 @@ switch (true) do {
         _status = ["Holding (alert)", "Holding"] select _stayPut;
     };
 };
+
+// Handed back to normal AI during this frame (investigators rejoined their group)
+if (isNil {_group getVariable QGVAR(state)}) exitWith {true};
 
 // Leader's footsteps for the stack
 if ((_lu get "mode") == "MOVE") then {
@@ -247,7 +264,11 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
-        private _slots = [_area, _leader, count _units - 1] call FUNC(spreadSlots);
+        private _slots = if ((_state get "task") == "DEFEND") then {
+            (_state getOrDefault ["defSlots", []]) select [0, count _units - 1]
+        } else {
+            [_area, _leader, count _units - 1] call FUNC(spreadSlots)
+        };
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
         _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];

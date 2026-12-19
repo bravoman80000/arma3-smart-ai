@@ -20,16 +20,20 @@
 params ["_group", "_state", "_leader"];
 
 private _now = CBA_missionTime;
-if (!GVAR(takeOver) || {_group getVariable [QGVAR(noGuide), false]}) exitWith {false};
-// Between moves it stands (TrueNavMesh's own standing and spreading, not the game's
-// formation, which doesn't know the walls).
-if ((_state get "task") == "HOLD") then {_state set ["stayPut", true]};
+private _forced = _state getOrDefault ["forced", false];
+if (!_forced && {!GVAR(takeOver) || {_group getVariable [QGVAR(noGuide), false]}}) exitWith {false};
+// Only while standing by (not under a Zeus order or reacting to contact), or on a move
+// of its own AI's that TrueNavMesh is walking.
+private _task = _state get "task";
+private _idle = _task == "HOLD" && {!(_state getOrDefault ["stayPut", false])};
+private _mine = _task == "MOVE" && {_state getOrDefault ["reacting", false]} && {(_state getOrDefault ["dest", []]) isEqualTo (_state getOrDefault ["autoGoal", []])};
+if (!_idle && {!_mine}) exitWith {true};
 if (_now < (_state getOrDefault ["nextAuto", 0])) exitWith {true};
 _state set ["nextAuto", _now + 1];
 
 private _me = getPosASL _leader;
 if (count ([[_me]] call FUNC(findArea)) > 0) then {_state set ["autoIn", _now]};
-if (_now - (_state getOrDefault ["autoIn", _now]) > 8 && {(_state get "task") == "HOLD"}) exitWith {false};
+if (!_forced && {_idle} && {_now - (_state getOrDefault ["autoIn", _now]) > 8}) exitWith {false};
 if ((units _group) findIf {!isNull objectParent _x} != -1) exitWith {false};
 
 // Destinations sit on the terrain when placed over a raised structure: its own level.
@@ -57,7 +61,7 @@ if (_wpi < count _wps && {(waypointType [_group, _wpi]) in ["MOVE", "SAD", "DEST
         _goal = [];
     };
 } else {
-    if ((_state get "task") == "HOLD") then {
+    if (_idle) then {
         (expectedDestination _leader) params [["_ed", [0, 0, 0]], ["_mode", "DoNotPlan"]];
         if (_ed isNotEqualTo [0, 0, 0] && {_mode in ["LEADER PLANNED", "LEADER DIRECT", "DoNotPlan"]}) then {
             private _p = [AGLToASL _ed] call _fnc_level;
@@ -69,12 +73,10 @@ if (_wpi < count _wps && {(waypointType [_group, _wpi]) in ["MOVE", "SAD", "DEST
 };
 
 if (_goal isEqualTo []) exitWith {true};
-if ((_state get "task") == "MOVE" && {((_state getOrDefault ["dest", []]) distance _goal) < 4}) exitWith {true};
-if ((_state get "task") != "HOLD" && {(_state get "task") != "MOVE"}) exitWith {true};
+if (_mine && {((_state getOrDefault ["dest", []]) distance _goal) < 4}) exitWith {true};
 
 private _pace = ["WALK", "RUN"] select (behaviour _leader == "COMBAT" || {speedMode _group == "FULL"});
-[_group, "MOVE", [_goal, _pace]] call FUNC(order);
-_state set ["auto", true];
 _state set ["autoGoal", _goal];
+[_group, "MOVE", [_goal, _pace], true] call FUNC(order);
 if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] Walking %1 to %2 (%3)", groupId _group, _goal, ["its own AI", "its waypoint"] select (_wpi < count _wps)]};
 true

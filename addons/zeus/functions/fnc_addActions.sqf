@@ -43,6 +43,11 @@ private _fnc_sub = {
     _parent = [_root, _name];
 };
 
+[QGVAR(makeSmart), "Make smart", _order, {
+    private _all = [_objects, _groups] call FUNC(getGroups);
+    _all findIf {!(_x getVariable [QEGVAR(main,smart), false])} != -1
+}, ["SMART"]] call _fnc_add;
+[QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
 [QGVAR(orders), "Orders", _any] call _fnc_sub;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];

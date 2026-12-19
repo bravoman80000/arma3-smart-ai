@@ -99,6 +99,7 @@ private _fnc_release = {
             private _st = _group getVariable QGVAR(state);
             if (!isNil "_st") then {
                 _st set ["auto", true];
+                _st set ["stayPut", false];
                 _st set ["group", _group];
                 _st set ["autoIn", _now];
                 {

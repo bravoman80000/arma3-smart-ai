@@ -33,6 +33,9 @@ private _fnc_watchOut = {
     params ["_awayFrom"];
     if !(_u getOrDefault ["watching", false]) then {
         _u set ["watching", true];
+        if ((_state get "task") == "DEFEND") exitWith {
+            _unit doWatch (ASLToAGL ((_state get "threat") vectorAdd [0, 0, 1.2]));
+        };
         private _dir = if (_myPos distance2D _awayFrom > 1) then {_awayFrom getDir _myPos} else {
             getDir _leader + ([-1, 1] select (_k % 2 == 0)) * (35 + 10 * (_k min 4))
         };

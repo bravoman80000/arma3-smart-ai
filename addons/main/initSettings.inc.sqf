@@ -201,6 +201,62 @@ _category = [SETTINGS_CATEGORY, "Extras: breaching squads"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+_category = [SETTINGS_CATEGORY, "Combat"];
+
+[
+    QGVAR(ownSpotting), "CHECKBOX",
+    ["TrueNavMesh spotting", "Men TrueNavMesh walks notice any enemy in plain sight within Close awareness at once, even behind them, and stop to shoot known enemies in sight within Engage range. Off: only what their own AI (vanilla or LAMBS) has spotted, closer to vanilla."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(spotRange), "SLIDER",
+    ["Close awareness (m)", "Men TrueNavMesh walks notice any enemy in plain sight within this range at once, even behind them."],
+    _category, [0, 60, 25, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(engageRange), "SLIDER",
+    ["Engage range (m)", "Men TrueNavMesh walks stop to shoot at known enemies in sight within this range."],
+    _category, [10, 400, 100, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(reactToContact), "CHECKBOX",
+    ["React to contact", "Groups TrueNavMesh walks that aren't under a Zeus Hold order go after enemies they know about (shots fired at or near them) but can't see: to the last known spot, then a search. Zeus Hold always holds."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(shareRange), "SLIDER",
+    ["Call out contacts (m)", "When a man TrueNavMesh walks is shot at or hit, friendly groups within this range learn where the shooter is, so the whole area reacts, not just the man who was shot. 0 = off."],
+    _category, [0, 300, 80, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendReact), "CHECKBOX",
+    ["Defend when unsure or taking losses", "Instead of always charging off after a contact, a group that only heard where the enemy is, or has seen two or more friends die nearby, takes up positions facing the threat (corners, long views toward it, crouched). If it only heard gunfire, one or two men go and look while the rest cover. After a quiet spell it searches carefully (if it only heard) or goes back to what it was doing (if men died)."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendTime), "SLIDER",
+    ["Defend for (s)", "How long a defending group holds its positions after the last loss nearby."],
+    _category, [20, 600, 90, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendRange), "SLIDER",
+    ["Losses count within (m)", "Friendly deaths this close to a group make it defend instead of hunting."],
+    _category, [10, 200, 50, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(defendMemory), "SLIDER",
+    ["Losses remembered for (s)", "How long a friendly death keeps counting."],
+    _category, [20, 120, 90, 0], 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
