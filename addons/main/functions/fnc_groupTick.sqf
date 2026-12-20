@@ -70,6 +70,26 @@ private _wantEngine = !(_state get "planning") && {
 };
 [_group, _state, _wantEngine] call FUNC(engineMode);
 
+// Walked by TrueNavMesh but standing still (holding, dug in): the game's own cover
+// behaviour comes back on, so men lean and peek out and take cover where they stand
+// (pathing stays off, so it doesn't walk them off). Off again as soon as they move.
+private _still = !_wantEngine && {(_state get "task") in ["HOLD", "DEFEND"]};
+if ((_state getOrDefault ["coverOn", false]) isNotEqualTo _still) then {
+    _state set ["coverOn", _still];
+    {
+        if (alive _x && {!isPlayer _x}) then {
+            if (_still) then {
+                _x enableAI "COVER";
+                _x enableAI "SUPPRESSION";
+                if ((_state get "task") == "HOLD") then {_x setUnitPos "AUTO"};
+            } else {
+                _x disableAI "COVER";
+                _x disableAI "SUPPRESSION";
+            };
+        };
+    } forEach units _group;
+};
+
 if (_wantEngine) exitWith {
     if ((_state get "task") == "HUNT") then {
         if (_now >= (_state get "nextHunt")) then {

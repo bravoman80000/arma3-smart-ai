@@ -231,6 +231,13 @@ private _fnc_release = {
             };
         } else {
             [_unit, _g] call _fnc_release;
+            // Got to his place for a fight: he stays there (in cover, if it has any) and
+            // fights from it, instead of his own AI wandering off again.
+            if (_intentGo && {(_g getOrDefault ["arrivedAt", []]) isNotEqualTo _goal}) then {
+                _g set ["arrivedAt", _goal];
+                if (_local) then {doStop _unit} else {[_unit] remoteExec ["doStop", _unit]};
+                _unit setVariable [QGVAR(intentArrived), CBA_missionTime];
+            };
         };
         continue;
     };
@@ -290,9 +297,11 @@ private _fnc_release = {
     };
 
     // Doors close ahead: open them.
-    for "_j" from _wp to ((_wp + 2) min (count _path - 1)) do {
+    // (From a few metres off: slow sci-fi doors take a moment, and a man who reaches a
+    // closed door before it opens presses into its corner.)
+    for "_j" from _wp to ((_wp + 3) min (count _path - 1)) do {
         (_path select _j) params ["_p", "_type", "_extra"];
-        if (_type == EDGE_DOOR && {(_p distance _me) < 4}) then {
+        if (_type == EDGE_DOOR && {(_p distance _me) < 8}) then {
             _extra params [["_bld", objNull], ["_n", 0]];
             [_bld, _n] call FUNC(openDoor);
         };

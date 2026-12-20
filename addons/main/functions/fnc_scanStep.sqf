@@ -64,8 +64,8 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             // In the editor, props synced to a Door module are doors (their whole class).
             if (is3DEN) then {
                 {
-                    if (typeOf _x == QGVAR(doorModule)) then {
-                        private _kind = (_x get3DENAttribute QGVAR(doorKind)) param [0, 0];
+                    if (typeOf _x in [QGVAR(doorModule), QGVAR(avoidModule)]) then {
+                        private _kind = if (typeOf _x == QGVAR(avoidModule)) then {2} else {(_x get3DENAttribute QGVAR(doorKind)) param [0, 0]};
                         if !(_kind isEqualType 0) then {_kind = 0};
                         {
                             private _o = _x select 1;

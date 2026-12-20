@@ -45,6 +45,8 @@ _pick spawn {
         private _down = ((_logic get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
         private _spacing = (_logic get3DENAttribute QGVAR(spacing)) param [0, 0];
         if !(_spacing isEqualType 0) then {_spacing = 0};
+        // The module decides (older logics saved 0 = "the setting": 1 m now).
+        if (_spacing <= 0) then {_spacing = 1};
         private _parkour = (_logic get3DENAttribute QGVAR(parkour)) param [0, false];
         if !(_parkour isEqualType true) then {_parkour = false};
         private _area = [_origin, _radius, true, _up, _down, _spacing, _parkour] call FUNC(scanArea);

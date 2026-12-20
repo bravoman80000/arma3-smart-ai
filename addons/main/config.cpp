@@ -93,9 +93,9 @@ class CfgVehicles {
             class GVAR(spacing): Edit {
                 property = QGVAR(spacing);
                 displayName = "Scan spacing (m)";
-                tooltip = "How far apart the scan's sample points are (0.25 to 2). Smaller finds narrow doorways and thin walkways but bakes slower. 0 = the Scan spacing setting (0.35 in a parkour area).";
+                tooltip = "Pathing resolution: how far apart the scan's sample points are (0.25 to 2). Smaller finds narrow doorways and thin walkways but bakes slower. 1 is a good start; 0.5 for tight spaces. A parkour area always uses 0.35.";
                 typeName = "NUMBER";
-                defaultValue = "0";
+                defaultValue = "1";
                 expression = "_this setVariable ['%s', _value];";
             };
             class GVAR(parkour): Checkbox {
@@ -151,6 +151,23 @@ class CfgVehicles {
         };
         class ModuleDescription: ModuleDescription {
             description = "Sync props to it: their whole type becomes a door, not a door, or never walked on, for props the scan gets wrong. Bake again afterwards.";
+        };
+    };
+    // Sync props to it: AI never walk on or across them (their whole type).
+    class GVAR(avoidModule): Module_F {
+        scope = 2;
+        scopeCurator = 0;
+        displayName = "Avoid (never walk on)";
+        category = QGVAR(category);
+        icon = "\a3\ui_f\data\igui\cfg\simpletasks\types\danger_ca.paa";
+        function = QFUNC(doorModule);
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+        class ModuleDescription: ModuleDescription {
+            description = "Sync props to it (one of each type is enough): AI never walk on them; the walk network goes around them. Bake again afterwards.";
         };
     };
     // Two synced Walk Link modules: AI may go between them (an opening, ramp top or seam the scan missed).

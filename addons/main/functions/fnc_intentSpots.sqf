@@ -1,38 +1,78 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Reach the fight: spots of a walk network to go to for an enemy. Spots that can see
+ * Reach the fight: places in a walk network to go to for an enemy. Places that can see
  * where he is (a window, a ledge, a doorway), cheapest first: close to the group and on
- * its own level, so a window over a courtyard wins over walking down and around. If none
- * can see him, the spot closest to him.
+ * its own level, so a window over a courtyard wins over walking down and around. Only
+ * places the group can actually walk to count.
  *
- * Line of sight from each spot is cached per network (structures don't move), keyed by
- * the spot and the enemy's position to 2 m.
+ * Each place is then moved to cover close by if there is any: a low wall or railing in
+ * front (crouch behind it), or the edge of a corner or outcrop (only the head and gun
+ * show, the rest is behind the wall). If none can see him, the spot closest to him that
+ * the group can reach.
+ *
+ * Sight checks use both the view shape (what the game's AI see through) and the solid
+ * shape, and are cached per network keyed by the place and the enemy's position to 2 m.
  *
  * Arguments:
  * 0: Area <HASHMAP>
  * 1: Group position ASL <ARRAY>
- * 2: Enemy position ASL (as the group knows it) <ARRAY>
+ * 2: Enemy position ASL <ARRAY>
  * 3: Enemy <OBJECT>
- * 4: Most spots wanted <NUMBER>
- * 5: Only the closest spot to him (melee) <BOOL> (default: false)
+ * 4: Most places wanted <NUMBER>
+ * 5: Only the closest place to him (melee) <BOOL> (default: false)
  *
  * Return Value:
- * [[position ASL, can see him], ...] <ARRAY>
+ * [[position ASL, can see him, in cover], ...] <ARRAY>
  */
 params ["_area", "_from", "_P", "_en", "_n", ["_melee", false]];
 
 private _pos = _area get "pos";
+private _edges = _area get "edges";
+private _cells = _area get "cells";
+
+// Spots the group can walk to from where it is.
+private _start = [_area, _from] call FUNC(nearestNode);
+private _reach = createHashMap;
+if (_start >= 0) then {
+    _reach set [_start, true];
+    private _queue = [_start];
+    private _k = 0;
+    while {_k < count _queue} do {
+        {
+            private _to = _x select 0;
+            if !(_to in _reach) then {_reach set [_to, true]; _queue pushBack _to};
+        } forEach (_edges select (_queue select _k));
+        _k = _k + 1;
+    };
+};
+private _ok = {(_start < 0) || {_this in _reach}};
+
+private _cache = _area getOrDefault ["losCache", createHashMap];
+if (count _cache > 30000) then {_cache = createHashMap};
+_area set ["losCache", _cache];
+private _key0 = _P apply {round (_x / 2)};
+private _target = _P vectorAdd [0, 0, 1.2];
+// Can a man standing (eye height) at this floor point see him?
+private _fnc_sees = {
+    params ["_q", ["_h", 1.5]];
+    private _key = [_q apply {round (_x * 2)}, _h, _key0];
+    private _los = _cache get _key;
+    if (isNil "_los") then {
+        private _eye = _q vectorAdd [0, 0, _h];
+        _los = (([objNull, "VIEW", _en] checkVisibility [_eye, _target]) > 0.5)
+            && {(lineIntersectsSurfaces [_eye, _target, _en, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []};
+        _cache set [_key, _los];
+    };
+    _los
+};
+
 private _out = [];
 if (!_melee) then {
-    private _cache = _area getOrDefault ["losCache", createHashMap];
-    if (count _cache > 20000) then {_cache = createHashMap};
-    _area set ["losCache", _cache];
-    private _key0 = _P apply {round (_x / 2)};
     private _cands = [];
     {
         private _d = _x distance _P;
-        if (_d < 70 && {_d > 2.5}) then {
+        if (_d < 70 && {_d > 2.5} && {_forEachIndex call _ok}) then {
             _cands pushBack [(_x distance _from) + 3 * abs ((_x select 2) - (_from select 2)) + 0.3 * _d, _forEachIndex];
         };
     } forEach _pos;
@@ -43,24 +83,55 @@ if (!_melee) then {
         private _i = _x select 1;
         private _p = _pos select _i;
         if (_out findIf {((_x select 0) distance _p) < 2} == -1) then {
-            private _key = [_i, _key0];
-            private _los = _cache get _key;
-            if (isNil "_los") then {
-                _tested = _tested + 1;
-                _los = (lineIntersectsSurfaces [_p vectorAdd [0, 0, 1.5], _P vectorAdd [0, 0, 1.2], _en, objNull, true, 1, "FIRE", "GEOM"]) isEqualTo [];
-                _cache set [_key, _los];
+            _tested = _tested + 1;
+            if ([_p] call _fnc_sees) then {
+                // Cover close by: floor points of this spot within 3 m, nearest first.
+                private _best = [];
+                private _pts = [];
+                _p params ["_px", "_py"];
+                for "_dx" from -3 to 3 do {
+                    for "_dy" from -3 to 3 do {
+                        {
+                            if ((_x select 3) == _i) then {
+                                private _q = _x select [0, 3];
+                                private _dq = _q distance2D _p;
+                                if (_dq <= 3) then {_pts pushBack [_dq, _q]};
+                            };
+                        } forEach (_cells getOrDefault [[floor _px + _dx, floor _py + _dy], []]);
+                    };
+                };
+                _pts sort true;
+                private _toward = vectorNormalized ((_P vectorDiff _p) vectorMultiply [1, 1, 0]);
+                private _side = [-(_toward select 1), _toward select 0, 0];
+                {
+                    if (_forEachIndex >= 14) exitWith {};
+                    private _q = _x select 1;
+                    if ([_q] call _fnc_sees) then {
+                        private _t = vectorNormalized ((_P vectorDiff _q) vectorMultiply [1, 1, 0]);
+                        // Low cover: something in front at waist height.
+                        private _low = (lineIntersectsSurfaces [_q vectorAdd [0, 0, 0.8], (_q vectorAdd [0, 0, 0.8]) vectorAdd (_t vectorMultiply 1.5), _en, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo [];
+                        // Corner: half a metre to one side the enemy can't be seen.
+                        private _corner = !_low && {
+                            !([_q vectorAdd (_side vectorMultiply 0.6)] call _fnc_sees) || {!([_q vectorAdd (_side vectorMultiply -0.6)] call _fnc_sees)}
+                        };
+                        if (_low || {_corner}) exitWith {_best = _q};
+                    };
+                } forEach _pts;
+                if (_best isNotEqualTo []) then {_out pushBack [_best, true, true]} else {_out pushBack [_p, true, false]};
             };
-            if (_los) then {_out pushBack [_p, true]};
         };
     } forEach _cands;
+    // Places in cover first, keeping the cheapest order otherwise.
+    private _covered = _out select {_x select 2};
+    _out = _covered + (_out - _covered);
 };
 if (_out isEqualTo []) then {
     private _best = -1;
     private _bd = 1e9;
     {
         private _d = _x distance _P;
-        if (_d < _bd) then {_bd = _d; _best = _forEachIndex};
+        if (_d < _bd && {_forEachIndex call _ok}) then {_bd = _d; _best = _forEachIndex};
     } forEach _pos;
-    if (_best >= 0) then {_out pushBack [_pos select _best, false]};
+    if (_best >= 0) then {_out pushBack [_pos select _best, false, false]};
 };
 _out

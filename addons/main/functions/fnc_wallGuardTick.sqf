@@ -49,10 +49,22 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
         || {"ragdoll" in toLowerANSI animationState _unit || {"unconscious" in toLowerANSI animationState _unit}};
     // Knee and chest height from where he was to where he is now (a drop through a floor
     // also crosses it low down).
+    // Only a wall he walked INTO counts: a surface facing him as he moved, steep enough to be
+    // a wall (not a step, ramp or threshold). Leaving a surface, or rubbing along a wall his
+    // position is already touching, isn't going through it. (Counting those put men back
+    // over and over, many times a second: they walked a step, were put back, stopped...)
+    private _dir = vectorNormalized (_p vectorDiff _last);
+    private _fnc_enters = {
+        params ["_a", "_b"];
+        (([_a, _b, 3] call FUNC(rayHits)) findIf {
+            private _nrm = _x select 1;
+            abs (_nrm select 2) < 0.5 && {(_nrm vectorDotProduct _dir) < -0.3}
+        }) != -1
+    };
     private _through = _guard && {
-        ([_last vectorAdd [0, 0, 0.6], _p vectorAdd [0, 0, 0.6], 1] call FUNC(rayHits)) isNotEqualTo []
-        || {([_last vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 1.2], 1] call FUNC(rayHits)) isNotEqualTo []}
-        || {(_p select 2) < (_last select 2) - 0.3 && {([_last vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, 0.2], 1] call FUNC(rayHits)) isNotEqualTo []}}
+        [_last vectorAdd [0, 0, 0.6], _p vectorAdd [0, 0, 0.6]] call _fnc_enters
+        || {[_last vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 1.2]] call _fnc_enters}
+        || {(_p select 2) < (_last select 2) - 0.3 && {(([_last vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, 0.2], 3] call FUNC(rayHits)) findIf {((_x select 1) select 2) > 0.5}) != -1}}
     };
     if (_through) then {
         // Pushing into the same wall again and again: put him back a little further off it,

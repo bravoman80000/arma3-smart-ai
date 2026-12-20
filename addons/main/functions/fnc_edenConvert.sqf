@@ -43,11 +43,11 @@ collect3DENHistory {
         } forEach (_all select {typeOf _x == QGVAR(navData)});
 
         // Door modules -> one Game Logic listing the door (not door, never walk on) classes
-        private _doors = _all select {typeOf _x == QGVAR(doorModule)};
+        private _doors = _all select {typeOf _x in [QGVAR(doorModule), QGVAR(avoidModule)]};
         if (_doors isNotEqualTo []) then {
             private _lists = [[], [], []];
             {
-                private _kind = (_x get3DENAttribute QGVAR(doorKind)) param [0, 0];
+                private _kind = if (typeOf _x == QGVAR(avoidModule)) then {2} else {(_x get3DENAttribute QGVAR(doorKind)) param [0, 0]};
                 if !(_kind isEqualType 0) then {_kind = 0};
                 private _classes = _lists select (_kind max 0 min 2);
                 {_classes pushBackUnique typeOf _x} forEach ((get3DENConnections _x) apply {_x select 1} select {_x isEqualType objNull});
@@ -129,8 +129,8 @@ collect3DENHistory {
                     private _classes = if (_v isNotEqualTo []) then {parseSimpleArray (((_v select 0) select 1) select 0)} else {[]};
                     {
                         private _cls = _x;
-                        private _m = create3DENEntity ["Logic", QGVAR(doorModule), _pos, true];
-                        _m set3DENAttribute [QGVAR(doorKind), _kind];
+                        private _m = create3DENEntity ["Logic", [QGVAR(doorModule), QGVAR(avoidModule)] select (_kind == 2), _pos, true];
+                        if (_kind < 2) then {_m set3DENAttribute [QGVAR(doorKind), _kind]};
                         private _door = (_all select {typeOf _x == _cls}) param [0, objNull];
                         if (!isNull _door) then {add3DENConnection ["Sync", [_m], _door]};
                     } forEach _classes;

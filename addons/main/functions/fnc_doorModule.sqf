@@ -12,7 +12,7 @@
  */
 params ["_logic", "_objects", "_activated"];
 if (!isServer || {!_activated}) exitWith {};
-private _kind = _logic getVariable [QGVAR(doorKind), 0];
+private _kind = if (typeOf _logic == QGVAR(avoidModule)) then {2} else {_logic getVariable [QGVAR(doorKind), 0]};
 {
     if (_kind == 2) then {
         GVAR(noWalk) set [toLowerANSI typeOf _x, true];
