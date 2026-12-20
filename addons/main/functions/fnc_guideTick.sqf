@@ -255,7 +255,7 @@ private _fnc_release = {
     };
 
     if (!(_g get "planning") && {(_g get "path") isEqualTo [] || {_goal distance (_g get "tgtPos") > 4} || {_now > (_g get "planT") + 8}}) then {
-        if (GVAR(debug) && {_goal distance (_g get "tgtPos") > 4}) then {
+        if (GVAR(debug) && {(_g get "tgtPos") isEqualTo [] || {_goal distance (_g get "tgtPos") > 4}}) then {
             diag_log format ["[TrueNavMesh] Guiding %1 (%2) to %3, %4 m away: %5", _unit, typeOf _unit, _goal, round (_me distance _goal),
                 ["own AI " + _mode + " (expected " + str _edPos + ")", "following leader", "Zeus move"] select ([0, [1, 2] select (_ordered isNotEqualTo [])] select ((_g get "follow") || {_ordered isNotEqualTo []}))];
         };

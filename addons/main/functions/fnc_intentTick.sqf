@@ -138,7 +138,10 @@ private _fnc_group = {
     };
     if (isNull _en) exitWith {["enemy gone or forgotten"] call _fnc_stop};
     private _k = _leader targetKnowledge _en;
-    private _P = _k param [6, getPosASL _en];
+    // Where he is. (targetKnowledge's position isn't sea level based, which made floors
+    // come out wrong: "enemy 12 floors down" for the floor below. For finding the way there
+    // his real position will do.)
+    private _P = getPosASL _en;
     if (time - (_k param [2, time]) > 120 && {time - (_k param [3, time]) > 120}) exitWith {["enemy not seen or heard for 2 min"] call _fnc_stop};
 
     // Only inside (or right by) a walk network.

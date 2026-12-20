@@ -165,6 +165,21 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 } forEach _hits;
             };
 
+            // Door props are floor only at their threshold: the top of a door's frame (its
+            // lintel, a few metres up) isn't somewhere to stand, and meshing it made climbs
+            // and drops up and down every door face.
+            private _doorList = _area getOrDefault ["doors", []];
+            if (_doorList isNotEqualTo []) then {
+                _hits = _hits select {
+                    private _o = _x select 3;
+                    if (isNull _o) then {_o = _x select 2};
+                    if (isNull _o || {!(_o in _doorList)}) then {true} else {
+                        private _bottom = ((_o modelToWorldWorld [0, 0, ((boundingBoxReal _o) select 0) select 2]) select 2);
+                        (((_x select 0) select 2) - _bottom) < 1.5
+                    };
+                };
+            };
+
             private _prevZ = _top + 100;
             private _prevTerrain = false;
             {
