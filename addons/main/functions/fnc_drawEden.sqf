@@ -67,16 +67,6 @@ private _cam = getPosASL get3DENCamera;
                 };
             };
         };
-        // Gap view: floors the last bake found but cut off (until the logic is moved).
-        (_logic getVariable [QGVAR(dropped), [[], []]]) params ["_drop", "_at"];
-        if (_drop isNotEqualTo [] && {_at isEqualTo _o} && {missionNamespace getVariable [QGVAR(edenShowNet), true]} && {_o distance _cam < _r + 150}) then {
-            {
-                if (_x distance _cam < 60) then {
-                    drawLine3D [ASLToAGL (_x vectorAdd [-0.2, 0, 0.1]), ASLToAGL (_x vectorAdd [0.2, 0, 0.1]), [1, 0.1, 0.1, 1]];
-                    drawLine3D [ASLToAGL (_x vectorAdd [0, -0.2, 0.1]), ASLToAGL (_x vectorAdd [0, 0.2, 0.1]), [1, 0.1, 0.1, 1]];
-                };
-            } forEach _drop;
-        };
     };
 } forEach (missionNamespace getVariable [QGVAR(edenLogics), []]);
 

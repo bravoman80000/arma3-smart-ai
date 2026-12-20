@@ -182,12 +182,24 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
 
             private _prevZ = _top + 100;
             private _prevTerrain = false;
+            private _claims = _area getOrDefault ["claims", []];
+            private _myC = [_cx, _cy];
             {
                 _x params ["_p", "_normal", "_obj", ["_parent", objNull]];
+                // Left to an overlapping Walk Network whose centre is closer (editor bakes).
+                private _claimed = _claims isNotEqualTo [] && {
+                    private _dMe = _p distance2D _myC;
+                    _claims findIf {
+                        _x params ["_o", "_r", "_z0", "_z1"];
+                        private _d = _p distance2D _o;
+                        _d < _r && {(_p select 2) >= _z0} && {(_p select 2) <= _z1} && {_dMe - _d > 1.5}
+                    } != -1
+                };
+                if (_claimed) then {_area set ["claimed", (_area getOrDefault ["claimed", 0]) + 1]};
                 if (isNull _parent) then {_parent = _obj};
                 // A floor faces up, has headroom, is not buried right under the terrain, and
                 // is not on a prop the AI must never walk on.
-                if (_normal select 2 > 0.6 && {_prevZ - (_p select 2) >= _headroom} && {!_prevTerrain}
+                if (!_claimed && {_normal select 2 > 0.6} && {_prevZ - (_p select 2) >= _headroom} && {!_prevTerrain}
                     && {isNull _parent || {!(toLowerANSI typeOf _parent in GVAR(noWalk))}}
                 ) then {
                     private _idx = count _pos;
@@ -626,10 +638,11 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             };
             private _reached = _area get "reached";
             if (count _reached > 0 && {!(_i in _reached)}) then {
-                // Kept for the editor's gap view (floors that were found but cut off).
+                // Counted for the bake's note (floors that were found but cut off).
                 if (_area get "eden" && {!(_i in _dead)}) then {
                     private _drop = _area getOrDefault ["dropped", []];
-                    if (count _drop < 6000) then {_drop pushBack (_pos select _i); _area set ["dropped", _drop]};
+                    _drop pushBack _i;
+                    _area set ["dropped", _drop];
                 };
                 _dead set [_i, true];
                 _edges set [_i, []];

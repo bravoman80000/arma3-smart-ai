@@ -50,6 +50,22 @@ _pick spawn {
         private _parkour = (_logic get3DENAttribute QGVAR(parkour)) param [0, false];
         if !(_parkour isEqualType true) then {_parkour = false};
         private _area = [_origin, _radius, true, _up, _down, _spacing, _parkour] call FUNC(scanArea);
+        // Overlapping logics: each floor point is meshed only by the logic whose centre is
+        // closest (plus a 1.5 m margin each way so the seams join at mission start), so
+        // overlapping networks don't double up.
+        private _claims = [];
+        {
+            if (_x != _logic && {!isNull _x}) then {
+                private _o = getPosASL _x;
+                private _r = [_x] call FUNC(logicRadius);
+                if ((_o distance2D _origin) < _r + _radius) then {
+                    private _u = ((_x get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
+                    private _dn = ((_x get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
+                    _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u];
+                };
+            };
+        } forEach (((all3DENEntities select 3) + (all3DENEntities select 0)) select {typeOf _x == QGVAR(navData)});
+        _area set ["claims", _claims];
         private _spot = (_logic get3DENAttribute QGVAR(spotSize)) param [0, 0];
         if (_spot isEqualType 0 && {_spot > 0}) then {_area set ["spotSize", _spot max 1 min 4]};
         // Fast: most of each frame (the editor slows down). Background: keep editing while it bakes.
@@ -74,11 +90,12 @@ _pick spawn {
         };
         private _data = [_area, _origin, _dir] call FUNC(serializeArea);
         _logic set3DENAttribute [QGVAR(navData), _data];
-        // Gap view: floors found but cut off from the network (red in the editor preview).
-        _logic setVariable [QGVAR(dropped), [_area getOrDefault ["dropped", []], getPosASL _logic]];
         private _nDrop = count (_area getOrDefault ["dropped", []]);
         if (_nDrop > 0) then {
-            [format ["Baked %1 of %2: %3 floor points were cut off (shown as red marks near the camera). If a floor there should be walkable, put a man or another Walk Network on it, or join it with a Walk Link.", _forEachIndex + 1, count _logics, _nDrop]] call FUNC(feedback);
+            [format ["Baked %1 of %2: %3 floor points were cut off (listed in the RPT). If a floor there should be walkable, put a man or another Walk Network on it, or join it with a Walk Link.", _forEachIndex + 1, count _logics, _nDrop]] call FUNC(feedback);
+        };
+        if ((_area getOrDefault ["claimed", 0]) > 0) then {
+            diag_log format ["[TrueNavMesh] Bake %1: %2 floor points left to overlapping Walk Network(s) closer to them", _forEachIndex + 1, _area get "claimed"];
         };
         _total = _total + count (_area get "pos");
     } forEach _logics;

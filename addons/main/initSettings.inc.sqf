@@ -263,12 +263,30 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, [20, 120, 90, 0], 1
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(crouchInContact), "CHECKBOX",
+    ["Crouch when enemies are about", "Men TrueNavMesh walks move crouched (tactical pace) while their group knows of an enemy or is reaching a fight."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(coverMoves), "CHECKBOX",
+    ["Small cover moves when stopped", "Men TrueNavMesh walks may step a few metres off their spot by themselves to take cover while standing still (the game's own cover moves). They're put back if they go over 4 m away, up or down a level, or off the walk network."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(peeks), "CHECKBOX",
+    ["Peek around corners", "Men holding a spot with an enemy known close by (60 m) but out of sight lean out to the side (side-peek stance), or step out and lean for a wider corner, fire, and lean back in."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
 
 [
     QGVAR(takeOver), "CHECKBOX",
-    ["Walk AI inside walk networks", "Off by default (guiding instead). AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
-    _category, false, 1
+    ["Walk AI inside walk networks", "On by default. AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
+    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [

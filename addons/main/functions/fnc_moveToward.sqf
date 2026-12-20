@@ -50,8 +50,13 @@ if ((_u get "mode") != "MOVE") then {
     if (_direct) then {
         _unit enableAI "PATH";
     } else {
+        // (Pathing may be on from a cover move while he stood: the game mustn't walk him too.)
+        _unit disableAI "PATH";
         _unit disableAI "ANIM";
     };
+    // Coming out of a peek.
+    if ((_u getOrDefault ["peek", []]) isNotEqualTo []) then {_u set ["peek", []]};
+    _unit setVariable [QGVAR(coverAnchor), nil];
 };
 
 // Progress check

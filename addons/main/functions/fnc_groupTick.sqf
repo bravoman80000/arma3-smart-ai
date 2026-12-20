@@ -77,17 +77,92 @@ private _still = !_wantEngine && {(_state get "task") in ["HOLD", "DEFEND"]};
 if ((_state getOrDefault ["coverOn", false]) isNotEqualTo _still) then {
     _state set ["coverOn", _still];
     {
+        if (!isNil {_x getVariable QGVAR(coverAnchor)}) then {
+            _x setVariable [QGVAR(coverAnchor), nil];
+            if (!_wantEngine) then {_x disableAI "PATH"};
+        };
         if (alive _x && {!isPlayer _x}) then {
             if (_still) then {
                 _x enableAI "COVER";
                 _x enableAI "SUPPRESSION";
-                if ((_state get "task") == "HOLD") then {_x setUnitPos "AUTO"};
             } else {
                 _x disableAI "COVER";
                 _x disableAI "SUPPRESSION";
             };
         };
     } forEach units _group;
+};
+
+// Once a second: crouched while enemies are about, stance, and small cover moves.
+if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
+    _state set ["nextStance", _now + 1];
+    private _alert = GVAR(crouchInContact) && {
+        !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}}
+        || {!isNull (_leader findNearestEnemy _leader)}
+    };
+    private _task = _state get "task";
+    private _posMode = switch (true) do {
+        case (_task == "DEFEND"): {"MIDDLE"};
+        case (_still): {"AUTO"};
+        case (_alert): {"MIDDLE"};
+        default {"UP"};
+    };
+    private _setPos = (_state getOrDefault ["posMode", ""]) != _posMode;
+    _state set ["posMode", _posMode];
+    private _area = createHashMap;
+    {
+        private _uu = _x getVariable QGVAR(state);
+        if (!isNil "_uu") then {
+            if ((_x getVariable [QGVAR(crouch), false]) isNotEqualTo _alert) then {_x setVariable [QGVAR(crouch), _alert]};
+            if (_setPos) then {_x setUnitPos _posMode};
+            // Cover moves: pathing on while he stands, so the game's cover behaviour can
+            // move him a little. Back he comes if he goes too far, up or down, or off the mesh.
+            private _anchor = _x getVariable QGVAR(coverAnchor);
+            // (Not the leader: a stop order would cut him off from his own AI's moves, see autoTick.)
+            if (_still && {GVAR(coverMoves)} && {_x != _leader} && {(_uu getOrDefault ["mode", ""]) == "STAND"} && {!(_uu getOrDefault ["planning", false])}
+                && {(_uu getOrDefault ["peek", []]) isEqualTo []} && {_now >= (_x getVariable [QGVAR(coverCool), 0])}
+            ) then {
+                private _p = getPosASL _x;
+                if (isNil "_anchor") exitWith {
+                    _x setVariable [QGVAR(coverAnchor), _p];
+                    _x enableAI "PATH";
+                    doStop _x;
+                };
+                if !(_x checkAIFeature "PATH") then {_x enableAI "PATH"};
+                if (count _area == 0) then {_area = [[_p]] call FUNC(findArea)};
+                private _onMesh = count _area == 0 || {
+                    private _cells = _area get "cells";
+                    private _ok = false;
+                    for "_dx" from -1 to 1 do {
+                        for "_dy" from -1 to 1 do {
+                            if (!_ok) then {
+                                _ok = ((_cells getOrDefault [[floor (_p select 0) + _dx, floor (_p select 1) + _dy], []]) findIf {abs ((_x select 2) - (_p select 2)) < 0.8}) != -1;
+                            };
+                        };
+                    };
+                    _ok
+                };
+                private _far = (_p distance2D _anchor) > 4;
+                private _level = abs ((_p select 2) - (_anchor select 2)) > 1.5;
+                if (_far || {_level} || {!_onMesh}) then {
+                    _x disableAI "PATH";
+                    doStop _x;
+                    if (_level || {!_onMesh}) then {
+                        _x setVelocity [0, 0, 0];
+                        _x setPosASL _anchor;
+                    };
+                    _x setVariable [QGVAR(coverAnchor), nil];
+                    _x setVariable [QGVAR(coverCool), _now + 10];
+                    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Cover move of %2 undone (%3)", _now toFixed 1, _x, ["too far", "other level", "off the walk network"] select ([_far, _level, true] find true)]};
+                };
+            } else {
+                if (!isNil "_anchor") then {
+                    _x setVariable [QGVAR(coverAnchor), nil];
+                    if ((_uu getOrDefault ["mode", ""]) != "CLOSE" && {!(_uu getOrDefault ["direct", false]) || {(_uu getOrDefault ["mode", ""]) != "MOVE"}}) then {_x disableAI "PATH"};
+                };
+            };
+        };
+    } forEach _units;
 };
 
 if (_wantEngine) exitWith {
@@ -130,6 +205,12 @@ private _fighting = [];
 {
     private _u = _x getVariable QGVAR(state);
     if ([_x, _u] call FUNC(engageTick)) then {_fighting pushBack _x};
+} forEach _units;
+
+// Corner peeks while holding a spot.
+{
+    private _uu = _x getVariable QGVAR(state);
+    if (_still || {(_uu getOrDefault ["peek", []]) isNotEqualTo []}) then {[_x, _uu, _still] call FUNC(peekTick)};
 } forEach _units;
 
 private _lu = _leader getVariable QGVAR(state);
@@ -312,5 +393,8 @@ private _k = 0;
     };
 } forEach _units;
 
+// Reaching the fight (intentTick): its label says how.
+private _il = _group getVariable [QGVAR(intentLabel), ""];
+if (_il != "" && {_status in ["Holding (alert)", "Holding", "Arrived", "Moving", "Running", "Engaging", "Planning route"]}) then {_status = _il};
 if (_status != "") then {[_group, _status] call FUNC(setStatus)};
 true

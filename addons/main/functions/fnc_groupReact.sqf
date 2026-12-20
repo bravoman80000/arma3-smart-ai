@@ -4,10 +4,15 @@
  * A group's reaction to contact: hunt, defend, send investigators, or take cover.
  * Called from groupTick and runs in its scope (may change its _task and _reacting).
  */
+// Standing by inside a walk network, "Reach the fight" decides who goes where (intentTick).
+private _fnc_byIntent = {
+    !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}}
+        || {GVAR(reachFight) && {GVAR(guideAI)} && {_task == "HOLD"} && {count ([[getPosASL _leader]] call FUNC(findArea)) > 0}}
+};
 // Alert groups (not under a Zeus Hold, not already busy with an order) go after contacts.
 if (GVAR(reactToContact) && {!_stayPut} && {_task in ["HOLD", "PATROL"]} && {_fighting isEqualTo []}
-    && {!(_state get "planning")} && {_now >= (_state getOrDefault ["nextReact", 0])}) then {
-    _state set ["nextReact", _now + 1];
+    && {!(_state get "planning")} && {_now >= (_state getOrDefault ["nextReact", 0])}
+    && {_state set ["nextReact", _now + 1]; !(call _fnc_byIntent)}) then {
     ([_group, _leader] call FUNC(huntTarget)) params ["_enemy", "_epos"];
     if (!isNull _enemy) then {
         // Don't search the same spot again and again for someone who isn't there.

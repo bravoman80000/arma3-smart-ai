@@ -139,6 +139,8 @@ _state set ["lookUntil", 0];
 
 // Standing up again (crouched while defending)
 if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
+_state deleteAt "posMode";
+_state set ["nextStance", 0];
 
 switch (_task) do {
     case "MOVE": {

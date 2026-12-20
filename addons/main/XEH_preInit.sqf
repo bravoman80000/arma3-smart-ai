@@ -25,6 +25,7 @@ GVAR(wallGuardNext) = 0;            // men guided right now (cap: guideMax)
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 GVAR(intentGroups) = [];          // groups reaching a fight (intentTick)
 GVAR(intentQueue) = [];           // groups waiting their turn to think (intentTick)
+GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton (moveAnim, peekTick)
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.
