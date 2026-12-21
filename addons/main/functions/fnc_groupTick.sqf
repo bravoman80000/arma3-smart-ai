@@ -196,7 +196,7 @@ if (_wantEngine) exitWith {
                 [format ["%1: enemy inside a structure, moving in", groupId _group], 2] call FUNC(feedback);
             };
         };
-        [_group, "Normal AI outside"] call FUNC(setStatus);
+        [_group, "Own AI (out in the open)"] call FUNC(setStatus);
     };
     true
 };
@@ -342,7 +342,7 @@ switch (true) do {
     case (_task == "HUNT"): {call FUNC(taskHunt)};
     default {
         if !(_leader in _fighting) then {[_leader, _lu] call FUNC(stand)};
-        _status = ["Holding (alert)", "Holding"] select _stayPut;
+        _status = ["Standing by", "Holding (Zeus)"] select _stayPut;
     };
 };
 
@@ -396,6 +396,6 @@ private _k = 0;
 
 // Reaching the fight (intentTick): its label says how.
 private _il = _group getVariable [QGVAR(intentLabel), ""];
-if (_il != "" && {_status in ["Holding (alert)", "Holding", "Arrived", "Moving", "Running", "Engaging", "Planning route"]}) then {_status = _il};
+if (_il != "" && {_status in ["Standing by", "Holding (Zeus)", "Arrived", "Moving", "Running", "Engaging", "Planning route"]}) then {_status = _il};
 if (_status != "") then {[_group, _status] call FUNC(setStatus)};
 true

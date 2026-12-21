@@ -129,13 +129,12 @@ class CfgVehicles {
                 class Values {
                     class door {name = "Doors (AI open them, the scan looks through them)"; value = 0;};
                     class notDoor {name = "Not doors (solid, like walls or floor)"; value = 1;};
-                    class noWalk {name = "Never walk on"; value = 2;};
                 };
             };
             class ModuleDescription: ModuleDescription {};
         };
         class ModuleDescription: ModuleDescription {
-            description = "Sync props to it: their whole type becomes a door, not a door, or never walked on, for props the scan gets wrong. Bake again afterwards.";
+            description = "Sync props to it: their whole type becomes a door, or not a door, for props the scan gets wrong. (Props to never walk on: the Avoid module.) Bake again afterwards.";
         };
     };
     // Sync props to it: AI never walk on or across them (their whole type).

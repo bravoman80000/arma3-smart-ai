@@ -176,6 +176,6 @@ switch (_task) do {
             private _u = _x getVariable QGVAR(state);
             if (!isNil "_u") then {[_x, _u] call FUNC(stand)};
         } forEach units _group;
-        [_group, ["Standing by", "Holding"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
+        [_group, ["Standing by", "Holding (Zeus)"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
     };
 };

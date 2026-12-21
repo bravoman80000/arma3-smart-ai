@@ -8,8 +8,8 @@
  */
 params ["_position"];
 
-["Make smart in radius", [
-    ["SLIDER", ["Radius (m)", "Every AI group with a man inside this radius becomes smart."], [5, 500, 50, 0]],
+["Take over in radius", [
+    ["SLIDER", ["Radius (m)", "Every AI group with a man inside this radius is taken over (walked by TrueNavMesh everywhere until handed back)."], [5, 500, 50, 0]],
     ["COMBO", ["Side", "Only groups of this side."], [[0, 1, 2, 3, 4], ["All sides", "BLUFOR", "OPFOR", "Independent", "Civilian"], 0]]
 ], {
     params ["_values", "_position"];
@@ -24,5 +24,5 @@ params ["_position"];
     };
     if (_groups isEqualTo []) exitWith {[objNull, "No AI groups in that radius"] call BIS_fnc_showCuratorFeedbackMessage};
     [_groups, "SMART", []] call EFUNC(main,sendOrder);
-    [objNull, format ["%1 group(s) made smart", count _groups]] call BIS_fnc_showCuratorFeedbackMessage;
+    [objNull, format ["%1 group(s) taken over", count _groups]] call BIS_fnc_showCuratorFeedbackMessage;
 }, {}, _position] call zen_dialog_fnc_create;

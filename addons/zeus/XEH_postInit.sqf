@@ -67,17 +67,17 @@ GVAR(onClick) = _fnc_onClick;
 #define CATEGORY "TrueNavMesh"
 #define ICON "\a3\ui_f\data\igui\cfg\simpletasks\types\search_ca.paa"
 
-[CATEGORY, "Make Smart", {
+[CATEGORY, "Take Over", {
     params ["_position", "_object"];
     private _groups = [[_object], []] call FUNC(getGroups);
     if (_groups isEqualTo []) exitWith {
         [objNull, "Place this on an AI unit"] call BIS_fnc_showCuratorFeedbackMessage;
     };
     [_groups, "SMART", []] call EFUNC(main,sendOrder);
-    [objNull, "Group is now smart"] call BIS_fnc_showCuratorFeedbackMessage;
+    [objNull, "Taken over: walked by TrueNavMesh everywhere until handed back"] call BIS_fnc_showCuratorFeedbackMessage;
 }, ICON] call zen_custom_modules_fnc_register;
 
-[CATEGORY, "Make Smart (radius)", {
+[CATEGORY, "Take Over (radius)", {
     params ["_position"];
     [[_position, 0] call FUNC(clickPos)] call FUNC(smartRadius);
 }, ICON] call zen_custom_modules_fnc_register;
@@ -90,6 +90,7 @@ GVAR(onClick) = _fnc_onClick;
     };
     private _off = !((_groups select 0) getVariable [QEGVAR(main,noGuide), false]);
     {_x setVariable [QEGVAR(main,noGuide), _off, true]} forEach _groups;
+    if (_off) then {[_groups select {_x getVariable [QEGVAR(main,smart), false]}, "NORMAL", []] call EFUNC(main,sendOrder)};
     [objNull, ["TrueNavMesh takes this group again inside walk networks", "Group is left to its own AI (TrueNavMesh leaves it alone)"] select _off] call BIS_fnc_showCuratorFeedbackMessage;
 }, ICON] call zen_custom_modules_fnc_register;
 

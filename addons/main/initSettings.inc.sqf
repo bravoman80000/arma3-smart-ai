@@ -150,7 +150,7 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
     QGVAR(normalOutside), "CHECKBOX",
-    ["Hunters outside are normal AI", "A group hunting (Extras) an enemy who is out in the open is just normal Arma AI (and LAMBS) until the enemy goes inside."],
+    ["Own AI out in the open", "A taken-over group standing on open ground outdoors (and a group hunting an enemy who's out in the open) runs on its own AI (vanilla or LAMBS) until it goes back inside."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -168,12 +168,6 @@ _category = [SETTINGS_CATEGORY, "Extras: hunting"];
     _category, false, 1
 ] call CBA_fnc_addSetting;
 
-
-[
-    QGVAR(skipWebknight), "CHECKBOX",
-    ["Leave Webknight AI alone", "Off (default): Webknight's Covenant are walked inside walk networks like any AI while they can't see their target, and fight with their own AI (strafing, melee...) once they can. On: they're left to their own AI completely."],
-    _category, false, 1
-] call CBA_fnc_addSetting;
 
 _category = [SETTINGS_CATEGORY, "Extras: breaching squads"];
 
@@ -269,6 +263,12 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
     QGVAR(takeOverMax), "SLIDER",
     ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, reaching fights, cover and peeks inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client). AI in players' squads and garrisoned AI (pathing off) are left alone."],
     _category, [5, 200, 40, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(skipWebknight), "CHECKBOX",
+    ["Leave Webknight AI alone", "Off (default): Webknight's Covenant are walked inside walk networks like any AI while they can't see their target, and fight with their own AI (strafing, melee...) once they can. On: they're left to their own AI completely."],
+    _category, false, 1
 ] call CBA_fnc_addSetting;
 
 [

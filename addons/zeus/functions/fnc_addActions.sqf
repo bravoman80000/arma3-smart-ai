@@ -14,7 +14,6 @@ private _root = QGVAR(root);
 ] call zen_context_menu_fnc_addAction;
 
 private _any = {([_objects, _groups] call FUNC(getGroups)) isNotEqualTo []};
-private _smart = {([_objects, _groups, true] call FUNC(getGroups)) isNotEqualTo []};
 
 // Orders with no spot
 private _order = {
@@ -43,11 +42,11 @@ private _fnc_sub = {
     _parent = [_root, _name];
 };
 
-[QGVAR(makeSmart), "Make smart", _order, {
+[QGVAR(makeSmart), "Take over (everywhere, until handed back)", _order, {
     private _all = [_objects, _groups] call FUNC(getGroups);
     _all findIf {!(_x getVariable [QEGVAR(main,smart), false])} != -1
 }, ["SMART"]] call _fnc_add;
-[QGVAR(makeSmartRadius), "Make smart in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
+[QGVAR(makeSmartRadius), "Take over in radius...", {[[_position] call FUNC(clickPos)] call FUNC(smartRadius)}, {true}, []] call _fnc_add;
 [QGVAR(orders), "Orders", _any] call _fnc_sub;
 [QGVAR(move), "Move here", _atSpot, _any, ["Click where to move", {
     params ["_groups", "_spot"];
@@ -58,9 +57,6 @@ private _fnc_sub = {
     [_groups, "MOVE", [_spot, "RUN"]] call EFUNC(main,sendOrder);
 }]] call _fnc_add;
 [QGVAR(hold), "Hold (stay put)", _order, _any, ["HOLD"]] call _fnc_add;
-[QGVAR(noGuide), "Leave to its own AI (no TrueNavMesh)", {
-    {_x setVariable [QEGVAR(main,noGuide), true, true]} forEach ([_objects, _groups] call FUNC(getGroups));
-}, {([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,noGuide), false])} != -1}, []] call _fnc_add;
 [QGVAR(guide), "Let TrueNavMesh take it again", {
     {_x setVariable [QEGVAR(main,noGuide), nil, true]} forEach ([_objects, _groups] call FUNC(getGroups));
 }, {([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,noGuide), false]} != -1}, []] call _fnc_add;
@@ -91,7 +87,12 @@ _parent = [_root];
     ([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,breachSquad), false]} != -1
 }, ["UNBREACHSQUAD"]] call _fnc_add;
 _parent = [_root];
-[QGVAR(normal), "Release (back to its own AI)", _order, _smart, ["NORMAL"]] call _fnc_add;
+// Hand back: its own AI from now on, also inside walk networks (until taken again).
+[QGVAR(normal), "Hand back to its own AI", {
+    private _all = [_objects, _groups] call FUNC(getGroups);
+    {_x setVariable [QEGVAR(main,noGuide), true, true]} forEach _all;
+    [_all select {_x getVariable [QEGVAR(main,smart), false]}, "NORMAL", []] call EFUNC(main,sendOrder);
+}, {([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,noGuide), false])} != -1}, []] call _fnc_add;
 [QGVAR(network), "Walk network", {true}] call _fnc_sub;
 
 [QGVAR(scan), "Scan area here...", {[[_position] call FUNC(clickPos)] call FUNC(scanDialog)}, {true}, []] call _fnc_add;
@@ -115,7 +116,9 @@ private _fnc_props = {
     };
     _list
 };
-[QGVAR(props), "This prop", {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_sub;
+_parent = [_root, QGVAR(network)];
+[QGVAR(props), "This prop", {}, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
+_parent = [_root, QGVAR(network), QGVAR(props)];
 [QGVAR(markDoor), "Mark as door (whole type)", {
     [QEGVAR(main,markDoor), [call _args]] call CBA_fnc_serverEvent;
 }, {(call _args) isNotEqualTo []}, _fnc_props] call _fnc_add;
