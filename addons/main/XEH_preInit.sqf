@@ -26,7 +26,8 @@ GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton 
 GVAR(weaponKind) = createHashMap; // weapon class -> 0 close, 1 either, 2 from above (intentTick)
 GVAR(blockers) = [];              // vehicles and placed props cutting walk networks (blockTick)
 GVAR(dynProps) = [];              // props created during the mission (blockTick)
-GVAR(teams) = [];                 // squad brain teams run by this machine (brainTick)
+GVAR(teams) = [];
+GVAR(sideNades) = [];             // [[side, pos, time], ...] grenade throws (nadeTick)                 // squad brain teams run by this machine (brainTick)
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

@@ -25,6 +25,15 @@ private _ehs = [
             [_unit, _firer, 1.5] call FUNC(shareContact);
         };
     }],
+    // Grenade limit: a throw counts for his team and his side at this contact.
+    _unit addEventHandler ["Fired", {
+        params ["_unit", "_weapon", "", "", "", "_mag"];
+        if (_weapon != "Throw" || {!((toLowerANSI _mag) in (missionNamespace getVariable [QGVAR(nadeMags), createHashMap]))}) exitWith {};
+        group _unit setVariable [QGVAR(nadeT), CBA_missionTime];
+        GVAR(sideNades) pushBack [side group _unit, getPosASL _unit, CBA_missionTime];
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 threw %3 (grenade limit counts it)", CBA_missionTime toFixed 1, _unit, _mag]};
+        [_unit] call FUNC(nadeTick);
+    }],
     _unit addEventHandler ["Hit", {
         params ["_unit", "_source", "", "_instigator"];
         if (isNull _instigator) then {_instigator = _source};

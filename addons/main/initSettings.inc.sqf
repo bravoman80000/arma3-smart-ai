@@ -282,6 +282,12 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(grenadeLimit), "CHECKBOX",
+    ["Grenade limit", "The game's own AI throws every grenade it has in close fights. Walked men only carry the grenades they may throw: one throw per team every 45 s and one per side at the same contact every 20 s; each keeps his last grenade, breaching is free. Held-back grenades come back when allowed, on death (for looting) and when let go."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(overwatch), "CHECKBOX",
     ["Cover the men going", "While some of a group go for an enemy, the men holding who can see roughly where he is fire at it now and then to keep his head down."],
     _category, true, 1

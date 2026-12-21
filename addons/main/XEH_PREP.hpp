@@ -48,6 +48,8 @@ PREP(markSeen);
 PREP(meshReach);
 PREP(moveAnim);
 PREP(moveToward);
+PREP(nadeTick);
+PREP(nadesBack);
 PREP(navModule);
 PREP(nearestNode);
 PREP(openDoor);

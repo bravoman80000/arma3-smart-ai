@@ -21,11 +21,16 @@
  * 3: Enemy <OBJECT>
  * 4: Most places wanted <NUMBER>
  * 5: Only the closest place to him (melee) <BOOL> (default: false)
+ * 6: Only places on his floor (within 2 m of his height) <BOOL> (default: false)
+ * 7: Places not to use (no real view from there after all) <ARRAY> (default: [])
+ *
+ * Above him looking down is preferred; below him looking up is avoided (only taken when
+ * nothing else sees him), and steep angles (over 50 degrees up or down) don't count.
  *
  * Return Value:
  * [[position ASL, can see him, in cover], ...] <ARRAY>
  */
-params ["_area", "_from", "_P", "_en", "_n", ["_melee", false]];
+params ["_area", "_from", "_P", "_en", "_n", ["_melee", false], ["_floorOnly", false], ["_bad", []]];
 
 private _pos = _area get "pos";
 private _edges = _area get "edges";
@@ -110,8 +115,16 @@ if (!_melee) then {
     private _cands = [];
     {
         private _d = _x distance _P;
-        if (_d < 70 && {_d > 2.5} && {_forEachIndex call _ok}) then {
-            _cands pushBack [(_x distance _from) + 3 * abs ((_x select 2) - (_from select 2)) + 0.3 * _d, _forEachIndex];
+        private _el = (_x select 2) - (_P select 2);
+        private _d2 = (_x distance2D _P) max 0.5;
+        if (_d < 70 && {_d > 2.5} && {!_floorOnly || {abs _el < 2}} && {(atan (abs _el / _d2)) < 50}
+            && {_bad findIf {(_x distance (_pos select _forEachIndex)) < 2.5} == -1} && {_forEachIndex call _ok}
+        ) then {
+            private _c = (_x distance _from) + 3 * abs ((_x select 2) - (_from select 2)) + 0.3 * _d;
+            // Above him looking down: better. Below him looking up: only if nothing else.
+            if (_el > 2) then {_c = _c - 8};
+            if (_el < -2) then {_c = _c + 60};
+            _cands pushBack [_c, _forEachIndex];
         };
     } forEach _pos;
     _cands sort true;
@@ -135,7 +148,9 @@ if (!_melee) then {
     private _level = [];
     {
         private _d = _x distance2D _P;
-        if (abs ((_x select 2) - (_P select 2)) < 1.5 && {_d > 2.5} && {_d < 40} && {_forEachIndex call _ok}) then {_level pushBack [_d, _forEachIndex]};
+        if (abs ((_x select 2) - (_P select 2)) < 1.5 && {_d > 2.5} && {_d < 40} && {_forEachIndex call _ok}
+            && {_bad findIf {(_x distance (_pos select _forEachIndex)) < 2.5} == -1}
+        ) then {_level pushBack [_d, _forEachIndex]};
     } forEach _pos;
     _level sort true;
     private _added = 0;
@@ -154,7 +169,7 @@ if (_out isEqualTo []) then {
     private _bd = 1e9;
     {
         private _d = _x distance _P;
-        if (_d < _bd && {_forEachIndex call _ok}) then {_bd = _d; _best = _forEachIndex};
+        if (_d < _bd && {!_floorOnly || {abs ((_x select 2) - (_P select 2)) < 2}} && {_forEachIndex call _ok}) then {_bd = _d; _best = _forEachIndex};
     } forEach _pos;
     if (_best >= 0) then {_out pushBack [_pos select _best, false, false]};
 };

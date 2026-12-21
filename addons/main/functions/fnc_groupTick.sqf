@@ -374,10 +374,11 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
-        private _slots = if ((_state get "task") == "DEFEND") then {
-            (_state getOrDefault ["defSlots", []]) select [0, count _units - 1]
-        } else {
-            [_area, _leader, count _units - 1] call FUNC(spreadSlots)
+        private _slots = switch (true) do {
+            case ((_state get "task") == "DEFEND"): {(_state getOrDefault ["defSlots", []]) select [0, count _units - 1]};
+            // Squad brain team holding: a spot each facing the enemy's way in.
+            case ((_state getOrDefault ["teamSlots", []]) isNotEqualTo []): {(_state get "teamSlots") select [0, count _units - 1]};
+            default {[_area, _leader, count _units - 1] call FUNC(spreadSlots)};
         };
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];

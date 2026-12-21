@@ -62,8 +62,26 @@ private _fnc_stop = {
     if (_task != "HOLD") then {
         [_team, "HOLD", [], true] call FUNC(order);
         _st set ["stayPut", false];
+        // One spot per man, a few metres apart, each facing his way in (not all on the
+        // leader's spot).
+        private _P = _t getOrDefault ["P", []];
+        if (_P isNotEqualTo [] && {_n > 1} && {(_t get "job") != "IDLE"}) then {
+            _st set ["teamSlots", [_area, _leader, _n - 1, _P] call FUNC(defendSlots)];
+        } else {
+            _st set ["teamSlots", []];
+        };
+        _st set ["spread", []];
     };
     _t set ["sent", []];
+};
+// A spot that turned out to have no real view of him: not used again for this contact.
+private _fnc_bad = {
+    params ["_q"];
+    private _bad = _t getOrDefault ["bad", []];
+    _bad pushBack _q;
+    if (count _bad > 8) then {_bad deleteAt 0};
+    _t set ["bad", _bad];
+    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: team %2 sees nothing from %3, trying another spot", _now toFixed 1, groupId _team, _q apply {round _x}]};
 };
 private _fnc_idle = {
     params ["_why"];
@@ -72,6 +90,8 @@ private _fnc_idle = {
     _t set ["buddy", grpNull];
     _t set ["sent", []];
     _t set ["settled", -1];
+    _t set ["bad", []];
+    _st set ["teamSlots", []];
     if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: team %2 standing by (%3)", _now toFixed 1, groupId _team, _why]};
 };
 
@@ -176,22 +196,20 @@ switch (_job) do {
             call _fnc_stop;
             _team setVariable [QGVAR(intentLabel), format ["Assault team (%1): fighting%2", _n, _where]];
         };
-        // A spot it can reach that can see him: picked again when he moves.
+        // A spot on his floor (within 2 m of his height) that it can reach and that can see
+        // him, however long the way there; picked again when he moves.
         private _aSpot = _t getOrDefault ["aSpot", []];
         if (_aSpot isEqualTo [] || {((_t getOrDefault ["aP", [0, 0, -1e6]]) distance _P) > 6}) then {
             _t set ["aP", _P];
-            private _spots = [_area, _me, _P, _en, 6, false] call FUNC(intentSpots);
+            private _spots = [_area, _me, _P, _en, 6, false, true, _t getOrDefault ["bad", []]] call FUNC(intentSpots);
             private _first = _spots param [0, []];
-            _aSpot = switch (true) do {
-                case (_first isEqualTo []): {[]};
-                case (_first select 1): {_first select 0};
-                // Nobody can see him from any reachable spot: the closest one, if it's on
-                // his floor; else there's no way to him from here.
-                case (abs (((_first select 0) select 2) - (_P select 2)) < 2.5): {_first select 0};
-                default {[]};
-            };
+            // (None sees him: the closest spot on his floor. None on his floor reachable:
+            // no way to him from here.)
+            _aSpot = _first param [0, []];
             _t set ["aSpot", _aSpot];
+            _t set ["aLos", _first param [1, false]];
             _t set ["noWay", _aSpot isEqualTo []];
+            _t set ["atT", -1];
         };
         if (_t getOrDefault ["noWay", false]) exitWith {
             // He's on a floor we can't reach and no spot here sees him: hold and cover.
@@ -202,8 +220,14 @@ switch (_job) do {
             [_aSpot] call _fnc_go;
             _team setVariable [QGVAR(intentLabel), format ["Assault team (%1): %2%3", _n, ["moving in", "moving in, fighting"] select _see, _where]];
         };
-        // At the spot. Can't see him for a while: push on to where he is (same floor), or
-        // search around if he isn't there.
+        // At the spot. Can't see him for a while: a spot that should have seen him is
+        // dropped (another one next); else push on to where he is, or search around if he
+        // isn't there.
+        if (_task == "HOLD" && {(_t getOrDefault ["atT", -1]) < 0}) then {_t set ["atT", _now]};
+        if (!_see && {_t getOrDefault ["aLos", false]} && {_task == "HOLD"} && {_now - (_t get "atT") > 5} && {_now - (_t get "lastSee") > 5}) exitWith {
+            [_aSpot] call _fnc_bad;
+            _t set ["aSpot", []];
+        };
         if (!_see && {_now - (_t get "lastSee") > 6} && {_task == "HOLD"}) then {
             if (abs ((_P select 2) - (_me select 2)) < 2.5) then {
                 if ((_me distance _P) < 6) then {
@@ -211,6 +235,8 @@ switch (_job) do {
                     [_team, "CLEAR", [_P, 12], true] call FUNC(order);
                 } else {
                     _t set ["aSpot", _P];
+                    _t set ["aLos", false];
+                    _t set ["atT", -1];
                     [_P] call _fnc_go;
                 };
             };
@@ -261,7 +287,8 @@ switch (_job) do {
         // he moved a lot.
         if ((_t getOrDefault ["holdP", []]) isEqualTo [] || {((_t get "holdP") distance _P) > 15}) then {
             _t set ["holdP", _P];
-            private _spots = [_area, _me, _P, _en, 8, false] call FUNC(intentSpots);
+            _t set ["holdAt", -1];
+            private _spots = [_area, _me, _P, _en, 8, false, false, _t getOrDefault ["bad", []]] call FUNC(intentSpots);
             private _terr = _area getOrDefault ["terr", createHashMap];
             private _cells = _area get "cells";
             private _best = [];
@@ -283,6 +310,14 @@ switch (_job) do {
         };
         private _spot = _t getOrDefault ["holdSpot", []];
         if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {!_see}) then {[_spot] call _fnc_go} else {call _fnc_stop};
+        // Held a spot a while and never saw him from it: another one.
+        if (_spot isNotEqualTo [] && {_task == "HOLD"} && {(_me distance _spot) <= 2.5}) then {
+            if ((_t getOrDefault ["holdAt", -1]) < 0) then {_t set ["holdAt", _now]};
+            if (!_see && {_now - (_t get "holdAt") > 5} && {_now - (_t get "lastSee") > 5} && {((_t get "holdP") distance _P) < 3}) then {
+                [_spot] call _fnc_bad;
+                _t set ["holdP", []];
+            };
+        };
         _team setVariable [QGVAR(intentLabel), format ["Hold team (%1): %2%3", _n, ["taking position", "holding"] select (_task == "HOLD"), _where]];
     };
 };

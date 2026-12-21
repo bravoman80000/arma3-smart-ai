@@ -7,6 +7,8 @@ GVAR(deaths) = [];
 addMissionEventHandler ["EntityKilled", {
     params ["_unit", "_killer", "_instigator"];
     if !(_unit isKindOf "CAManBase") exitWith {};
+    // Grenades the limit held back are on his body for looting.
+    if (local _unit) then {[_unit] call FUNC(nadesBack)};
     if (isNull _instigator) then {_instigator = _killer};
     private _side = side group _unit;
     private _kpos = [];
@@ -48,6 +50,8 @@ addMissionEventHandler ["EntityKilled", {
 [LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
 // Squad brain: teams with jobs (replaces reach the fight while on).
 [LINKFUNC(brainTick), 1] call CBA_fnc_addPerFrameHandler;
+// Grenade limit (the game's own AI throws everything it has in close fights).
+[{[] call FUNC(nadeTick)}, 1] call CBA_fnc_addPerFrameHandler;
 // Vehicles and props placed during the mission cut walk networks.
 [LINKFUNC(blockTick), 2] call CBA_fnc_addPerFrameHandler;
 addMissionEventHandler ["EntityCreated", {
