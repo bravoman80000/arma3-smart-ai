@@ -40,6 +40,12 @@ private _me = getPosASL _leader;
 private _area = [[_me]] call FUNC(findArea);
 if (count _area == 0) exitWith {[_team, "left the walk network"] call FUNC(teamDisband)};
 private _job = _t get "job";
+// Under or beside the structure, with nothing to walk on, for 8 s: back to its own AI.
+if ([_me] call FUNC(onMesh)) then {_t set ["onT", _now]};
+if (_task == "HOLD" && {_now - (_t getOrDefault ["onT", _t get "made"]) > 8}) exitWith {
+    ["offmesh", ["team %1 at %2 is off the network's floor: let go", groupId _team, _me apply {round _x}]] call FUNC(debugLog);
+    [_team, "off the walk network's floor"] call FUNC(teamDisband);
+};
 private _n = count _units;
 
 // Breadcrumbs of the leader (overwatch follows them).
@@ -53,6 +59,10 @@ if (_crumbs isEqualTo [] || {((_crumbs select -1) distance _me) > 3}) then {
 // phase but the last look around ends by itself within 20 s).
 private _entry = _st getOrDefault ["entry", createHashMap];
 if (count _entry > 0 && {_now - (_entry get "t") < 30}) exitWith {
+    if !(_entry getOrDefault ["brainWaits", false]) then {
+        _entry set ["brainWaits", true];
+        ["breach", ["%1: squad brain (%2) waits until it's through the door", groupId _team, _job]] call FUNC(debugLog);
+    };
     _t set ["lastKnown", _now];
 };
 
@@ -72,14 +82,25 @@ private _fnc_stop = {
     };
     _t set ["sent", []];
 };
-// A spot that turned out to have no real view of him: not used again for this contact.
+// A spot that turned out to have no real view of him, or no way there: not used again for
+// this contact (nor the network spot it belongs to).
 private _fnc_bad = {
-    params ["_q"];
+    params ["_q", ["_base", []], ["_why", "sees nothing from"]];
     private _bad = _t getOrDefault ["bad", []];
     _bad pushBack _q;
-    if (count _bad > 8) then {_bad deleteAt 0};
+    if (_base isNotEqualTo []) then {_bad pushBack _base};
+    while {count _bad > 16} do {_bad deleteAt 0};
     _t set ["bad", _bad];
-    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: team %2 sees nothing from %3, trying another spot", _now toFixed 1, groupId _team, _q apply {round _x}]};
+    ["reach", ["team %1 %2 %3: trying another spot (%4 ruled out)", groupId _team, _why, _q apply {round _x}, count _bad]] call FUNC(debugLog);
+};
+// Sent there, stopped short of it: there's no way (or it keeps getting stuck).
+private _fnc_noWay = {
+    params ["_q"];
+    private _sent = _t get "sent";
+    _task == "HOLD" && {_sent isNotEqualTo []} && {(_sent distance _q) < 4} && {
+        private _dt = _now - (_t getOrDefault ["sentT", _now]);
+        _dt > 8 || {_dt > 2 && {_st getOrDefault ["partial", false]}}
+    }
 };
 private _fnc_idle = {
     params ["_why"];
@@ -117,7 +138,11 @@ private _en = _t get "enemy";
 if (!alive _en || {(_leader knowsAbout _en) < 0.1}) then {
     // Another enemy close to where he was, that the team knows about.
     private _P0 = _t get "P";
-    private _nx = ((_leader targets [true, GVAR(reachRange)]) select {alive _x && {(_x distance _P0) < 30}}) apply {[_x distance _P0, _x]};
+    private _nx = ((_leader targets [true, GVAR(reachRange)]) select {alive _x}) apply {
+        private _kp = [_leader, _x] call FUNC(knownPos);
+        [[_kp distance _P0, 1e9] select (_kp isEqualTo []), _x]
+    };
+    _nx = _nx select {(_x select 0) < 30};
     _nx sort true;
     if (_nx isNotEqualTo []) then {
         _en = (_nx select 0) select 1;
@@ -149,14 +174,29 @@ if (_searching) exitWith {
     };
 };
 private _P = _t get "P";
-if (_known) then {_P = getPosASL _en; _t set ["P", _P]};
-
 // Can anyone in the team see him?
 private _see = false;
 {
     if (_forEachIndex < 4 && {([_x, "VIEW", _en] checkVisibility [eyePos _x, aimPos _en]) > 0.3}) exitWith {_see = true};
 } forEach _units;
 if (_see) then {_t set ["lastSee", _now]};
+// Where he is: only while someone sees him. Else where he was last seen or heard (what the
+// game's own AI knows, when that's news), not where he really is.
+if (_known) then {
+    if (_see) then {_P = getPosASL _en} else {
+        private _kp = [_leader, _en] call FUNC(knownPos);
+        if (_kp isNotEqualTo [] && {(_t getOrDefault ["heardP", []]) isEqualTo [] || {((_t get "heardP") distance _kp) > 1}}) then {
+            _t set ["heardP", _kp];
+            _P = _kp;
+        };
+    };
+    _t set ["P", _P];
+    if (GVAR(debug) && {_see isNotEqualTo (_t getOrDefault ["sawHim", false]) || {!_see && {((_t getOrDefault ["logP", [0, 0, -1e6]]) distance _P) > 5}}}) then {
+        _t set ["sawHim", _see];
+        _t set ["logP", _P];
+        ["lastknown", [["team %1 lost sight of %2: works from where he was last seen or heard, %3 (%4 m from where he really is)", "team %1 sees %2 at %3"] select _see, groupId _team, _en, _P apply {round _x}, round (_P distance _en)]] call FUNC(debugLog);
+    };
+};
 
 // ---------- Picking up lone men on the way ----------
 if (_job in ["ASSAULT", "OVERWATCH"] && {_n < GVAR(teamSize)} && {_now >= (_t getOrDefault ["nextPick", 0])}) then {
@@ -196,22 +236,32 @@ switch (_job) do {
         // A spot on his floor (within 2 m of his height) that it can reach and that can see
         // him, however long the way there; picked again when he moves.
         private _aSpot = _t getOrDefault ["aSpot", []];
-        if (_aSpot isEqualTo [] || {((_t getOrDefault ["aP", [0, 0, -1e6]]) distance _P) > 6}) then {
+        if ((_aSpot isEqualTo [] && {!(_t getOrDefault ["noWay", false])}) || {((_t getOrDefault ["aP", [0, 0, -1e6]]) distance _P) > 6} || {_t getOrDefault ["noWay", false] && {_now - (_t getOrDefault ["aT", _now]) > 30}}) then {
+            // (No way to him last time: links open again, so another look every 30 s.)
+            if (_t getOrDefault ["noWay", false]) then {_t set ["bad", []]};
+            _t set ["aT", _now];
             _t set ["aP", _P];
-            private _spots = [_area, _me, _P, _en, 6, false, true, _t getOrDefault ["bad", []]] call FUNC(intentSpots);
+            private _spots = [_area, _me, _P, _en, 6, false, true, _t getOrDefault ["bad", []], _st getOrDefault ["skip", []]] call FUNC(intentSpots);
             private _first = _spots param [0, []];
             // (None sees him: the closest spot on his floor. None on his floor reachable:
             // no way to him from here.)
             _aSpot = _first param [0, []];
             _t set ["aSpot", _aSpot];
+            _t set ["aBase", _first param [3, []]];
             _t set ["aLos", _first param [1, false]];
             _t set ["noWay", _aSpot isEqualTo []];
+            if (_aSpot isEqualTo []) then {["reach", ["team %1: nowhere on his floor it can walk to, covering", groupId _team]] call FUNC(debugLog)};
             _t set ["atT", -1];
         };
         if (_t getOrDefault ["noWay", false]) exitWith {
             // He's on a floor we can't reach and no spot here sees him: hold and cover.
             call _fnc_stop;
             _team setVariable [QGVAR(intentLabel), format ["Assault team (%1): no way to him, covering%2", _n, _where]];
+        };
+        if ((_me distance _aSpot) >= 3 && {[_aSpot] call _fnc_noWay}) exitWith {
+            [_aSpot, _t getOrDefault ["aBase", []], "can't get to"] call _fnc_bad;
+            _t set ["aSpot", []];
+            _t set ["sent", []];
         };
         if ((_me distance _aSpot) >= 3) exitWith {
             [_aSpot] call _fnc_go;
@@ -222,7 +272,7 @@ switch (_job) do {
         // isn't there.
         if (_task == "HOLD" && {(_t getOrDefault ["atT", -1]) < 0}) then {_t set ["atT", _now]};
         if (!_see && {_t getOrDefault ["aLos", false]} && {_task == "HOLD"} && {_now - (_t get "atT") > 5} && {_now - (_t get "lastSee") > 5}) exitWith {
-            [_aSpot] call _fnc_bad;
+            [_aSpot, _t getOrDefault ["aBase", []]] call _fnc_bad;
             _t set ["aSpot", []];
         };
         if (!_see && {_now - (_t get "lastSee") > 6} && {_task == "HOLD"}) then {
@@ -232,6 +282,7 @@ switch (_job) do {
                     [_team, "CLEAR", [_P, 12], true] call FUNC(order);
                 } else {
                     _t set ["aSpot", _P];
+                    _t set ["aBase", []];
                     _t set ["aLos", false];
                     _t set ["atT", -1];
                     [_P] call _fnc_go;
@@ -285,13 +336,14 @@ switch (_job) do {
         if ((_t getOrDefault ["holdP", []]) isEqualTo [] || {((_t get "holdP") distance _P) > 15}) then {
             _t set ["holdP", _P];
             _t set ["holdAt", -1];
-            private _spots = [_area, _me, _P, _en, 8, false, false, _t getOrDefault ["bad", []]] call FUNC(intentSpots);
+            private _spots = [_area, _me, _P, _en, 8, false, false, _t getOrDefault ["bad", []], _st getOrDefault ["skip", []]] call FUNC(intentSpots);
             private _terr = _area getOrDefault ["terr", createHashMap];
             private _cells = _area get "cells";
             private _best = [];
             private _bestS = -1e9;
+            private _base = [];
             {
-                _x params ["_q", "_los", "_cover"];
+                _x params ["_q", "_los", "_cover", ["_spotAt", []]];
                 private _d = _q distance _me;
                 if (_d > 20) then {continue};
                 // Enemy ground (they were seen there lately): not there.
@@ -301,17 +353,23 @@ switch (_job) do {
                 } forEach (_cells getOrDefault [[floor (_q select 0), floor (_q select 1)], []]);
                 if (_bad) then {continue};
                 private _s = ([0, 30] select _los) + ([0, 15] select _cover) - _d;
-                if (_s > _bestS) then {_bestS = _s; _best = _q};
+                if (_s > _bestS) then {_bestS = _s; _best = _q; _base = _spotAt};
             } forEach _spots;
             _t set ["holdSpot", _best];
+            _t set ["holdBase", _base];
         };
         private _spot = _t getOrDefault ["holdSpot", []];
+        if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {[_spot] call _fnc_noWay}) exitWith {
+            [_spot, _t getOrDefault ["holdBase", []], "can't get to"] call _fnc_bad;
+            _t set ["holdP", []];
+            _t set ["sent", []];
+        };
         if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {!_see}) then {[_spot] call _fnc_go} else {call _fnc_stop};
         // Held a spot a while and never saw him from it: another one.
         if (_spot isNotEqualTo [] && {_task == "HOLD"} && {(_me distance _spot) <= 2.5}) then {
             if ((_t getOrDefault ["holdAt", -1]) < 0) then {_t set ["holdAt", _now]};
             if (!_see && {_now - (_t get "holdAt") > 5} && {_now - (_t get "lastSee") > 5} && {((_t get "holdP") distance _P) < 3}) then {
-                [_spot] call _fnc_bad;
+                [_spot, _t getOrDefault ["holdBase", []]] call _fnc_bad;
                 _t set ["holdP", []];
             };
         };

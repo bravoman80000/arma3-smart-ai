@@ -46,6 +46,7 @@ private _fnc_watch = {
 };
 private _fnc_finish = {
     params ["_why"];
+    ["breach", ["%1: entry over in phase %2 after %3 s (%4)", groupId _group, _phase, (_now - (_e getOrDefault ["began", _now])) toFixed 1, [_why, "regrouping"] select (_why == "")]] call FUNC(debugLog);
     private _done = _state getOrDefault ["doorsDone", createHashMap];
     _done set [str (_e get "doorKey"), _now];
     _state set ["doorsDone", _done];
@@ -115,6 +116,7 @@ switch (_phase) do {
         private _need = count _order - count (_order arrayIntersect _fighting);
         private _waited = _now - (_e get "t");
         if (_ready >= _need || {_waited > 4 && {_ready >= ((floor (_need / 2) + 1) max 2)} && {_entrants findIf {_x in _there} != -1}} || {_waited > 12}) then {
+            ["breach", ["%1: going in after %2 s, %3 of %4 in place, %5 fighting", groupId _group, _waited toFixed 1, _ready, _need, count (_order arrayIntersect _fighting)]] call FUNC(debugLog);
             // Those in place go first, latecomers after them.
             _entrants = (_entrants select {_x in _there}) + (_entrants select {!(_x in _there)});
             _e set ["entrants", _entrants];

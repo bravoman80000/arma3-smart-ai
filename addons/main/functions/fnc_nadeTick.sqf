@@ -59,4 +59,5 @@ private _units = if (isNull _only) then {allUnits select {local _x && {!isNil {_
         _held pushBack _m;
     };
     _unit setVariable [QGVAR(nadesHeld), _held];
+    ["nade", ["%1 (%2): carries %3, %4 held back (%5)", _unit, groupId group _unit, _total - count _held, count _held, ["may not throw now", "may throw, last one kept", "breaching or no limit"] select (parseNumber _free + parseNumber _all)]] call FUNC(debugLog);
 } forEach _units;

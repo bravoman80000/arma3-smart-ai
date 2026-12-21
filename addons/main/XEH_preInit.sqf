@@ -28,8 +28,12 @@ GVAR(blockers) = [];              // vehicles and placed props cutting walk netw
 GVAR(dynProps) = [];              // props Zeus placed during the mission (blockTick)
 GVAR(newProps) = [];              // [prop, time]: created lately, not known to be placed by Zeus (blockTick)
 GVAR(capMen) = [];                // men held in place by the walked men cap (guideTick)
-GVAR(teams) = [];
-GVAR(sideNades) = [];             // [[side, pos, time], ...] grenade throws (nadeTick)                 // squad brain teams run by this machine (brainTick)
+GVAR(teams) = [];                 // squad brain teams run by this machine (brainTick)
+GVAR(sideNades) = [];             // [[side, pos, time], ...] grenade throws (nadeTick)
+GVAR(stats) = createHashMap;      // debug log tag -> lines so far (debugLog)
+GVAR(clutter) = createHashMap;    // class -> props not counted as placed (debug log, blockTick)
+GVAR(guideSlice) = 0;             // which fifth of the men is checked next (guideTick)
+GVAR(brainSlice) = 0;             // which quarter of the teams thinks next (brainTick)
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

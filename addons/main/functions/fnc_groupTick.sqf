@@ -44,6 +44,7 @@ if (_state get "leader" != _leader) then {
 // are only made of groups with no waypoints left, so one that has any got it since).
 if (!isNil {_group getVariable QGVAR(team)} && {count waypoints _group > 1} && {(currentWaypoint _group) < count waypoints _group}) then {
     [_group, "given a Zeus waypoint"] call FUNC(teamDisband);
+    ["waypoint", ["%1 leaves the squad brain for its Zeus waypoint %2 of %3 at %4", groupId _group, currentWaypoint _group, count waypoints _group - 1, (waypointPosition [_group, currentWaypoint _group]) apply {round _x}]] call FUNC(debugLog);
 };
 
 // Walked automatically inside a walk network: its own AI picks where to go.
@@ -54,8 +55,8 @@ if (_state getOrDefault ["auto", false] && {!([_group, _state, _leader] call FUN
 private _wpCount = count waypoints _group;
 if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false]) || {!(_state getOrDefault ["reacting", false])}} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
     _state set ["wpCount", _wpCount];
-    [_group, "HOLD"] call FUNC(order);
-    _state set ["stayPut", false];
+    [_group, "HOLD", [], false, false] call FUNC(order);
+    ["waypoint", ["%1: new Zeus waypoint wins over the order it had", groupId _group]] call FUNC(debugLog);
 };
 _state set ["wpCount", _wpCount];
 
@@ -247,8 +248,17 @@ private _fnc_walk = {
         if (count _area > 0 && {_wp < count _path}) then {
             (_path select _wp) params ["", "", "", "_node", "_prev"];
             if (_node >= 0 && {_prev >= 0} && {_node != _prev}) then {
-                (_area get "blocked") set [[_prev, _node], true];
-                (_area get "blocked") set [[_node, _prev], true];
+                // Closed for a minute (each new jam there: twice as long, 8 min at most),
+                // then it's tried again (blockTick opens it).
+                private _jams = _area getOrDefault ["jams", createHashMap];
+                _area set ["jams", _jams];
+                private _key = [_prev min _node, _prev max _node];
+                private _times = (_jams getOrDefault [_key, 0]) + 1;
+                _jams set [_key, _times];
+                private _secs = (60 * 2 ^ (_times - 1)) min 480;
+                (_area get "blocked") set [[_prev, _node], _now + _secs];
+                (_area get "blocked") set [[_node, _prev], _now + _secs];
+                ["jam", ["%1 %2 on link %3-%4 at %5: closed for %6 s (jam no. %7 there)", groupId _group, toLower _res, _prev, _node, (getPosASL _leader) apply {round _x}, _secs, _times]] call FUNC(debugLog);
             };
         };
         private _replans = (_state get "replans") + 1;
@@ -396,6 +406,23 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
         _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];
+        if (count _team > 0) then {
+            ["spots", ["%1 stopped: %2 spot(s) for %3 follower(s)%4", groupId _group, count _slots, count _units - 1, ["", ", facing the enemy's way in"] select (_teamP isNotEqualTo [])]] call FUNC(debugLog);
+        };
+    };
+    // More men than spots (someone joined while it stood): spots for them too, the others
+    // keep theirs.
+    private _have = _state getOrDefault ["spread", []];
+    private _short = count _units - 1 - count _have;
+    if (_short > 0 && {_have isNotEqualTo []} && {_have isNotEqualTo [[]]} && {(_state get "task") != "DEFEND"} && {_now >= (_state getOrDefault ["nextSpots", 0])}) then {
+        _state set ["nextSpots", _now + 5];
+        private _area = [[getPosASL _leader]] call FUNC(findArea);
+        private _more = ([_area, _leader, 3 * count _units] call FUNC(spreadSlots)) select {
+            private _p = _x;
+            (_p distance2D _leader) > 1.2 && {_have findIf {(_x distance2D _p) < 1.5} == -1}
+        };
+        _have append (_more select [0, _short]);
+        if (_more isNotEqualTo []) then {["spots", ["%1: %2 more spot(s) for %3 man/men without one", groupId _group, count _more min _short, _short]] call FUNC(debugLog)};
     };
 } else {
     _state set ["standSince", -1];

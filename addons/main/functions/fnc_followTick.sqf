@@ -52,10 +52,12 @@ private _fnc_rejoin = {
     [_u, _myPos, (_trail select _index) select 0, _skip] call FUNC(planPath);
 };
 
-// New order: get onto the new trail.
-if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId")) exitWith {
+// New order (or he just joined this group): get onto the new trail.
+if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId") || {(_u getOrDefault ["trailOf", grpNull]) != group _unit}) exitWith {
     _u set ["trailId", _state get "trailId"];
-    _u set ["spreadId", _state getOrDefault ["spreadId", 0]];
+    _u set ["trailOf", group _unit];
+    // (The others stand spread out already: he goes to his spot next.)
+    _u set ["spreadId", [_state getOrDefault ["spreadId", 0], -1] select ((_state getOrDefault ["spread", []]) isNotEqualTo [])];
     private _start = (_trail select 0) select 0;
     if (_myPos distance _start < 5 && {([_myPos vectorAdd [0, 0, 1], _start vectorAdd [0, 0, 1]] call FUNC(rayHits)) isEqualTo []}) then {
         _u set ["fmode", "TRAIL"];

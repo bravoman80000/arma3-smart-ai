@@ -26,7 +26,9 @@ if (_now < (GVAR(doorNades) getOrDefault [_key, -1])) exitWith {false};
 // The enemy: inside, a few metres past the door.
 private _en = _unit findNearestEnemy _door;
 if (isNull _en || {!alive _en} || {(_unit knowsAbout _en) < 1}) exitWith {false};
-private _P = getPosASL _en;
+// (Where he's thought to be, not where he really is.)
+private _P = [_unit, _en] call FUNC(knownPos);
+if (_P isEqualTo []) exitWith {false};
 if ((_P distance _door) > 12 || {(_P distance _door) > (_P distance _unit) - 0.5} || {abs ((_P select 2) - (_door select 2)) > 2.5}) exitWith {false};
 private _side = side group _unit;
 if (((_P nearEntities [["CAManBase"], 7]) findIf {alive _x && {side group _x getFriend _side >= 0.6}}) != -1) exitWith {false};
@@ -51,7 +53,15 @@ _pick params ["_muzzle", "_mag", "_flash"];
 
 _u set ["nextNade", _now + 20];
 GVAR(doorNades) set [_key, _now + 15];
-_unit setDir (_unit getDir _en);
+// Out of a lean first: its pose would cut the throw off.
+private _pk = _u getOrDefault ["peek", []];
+if (_pk isNotEqualTo []) then {
+    _u set ["peek", []];
+    _unit playMoveNow (_pk select 1);
+    ["lean", ["%1 comes out of his lean to throw", _unit]] call FUNC(debugLog);
+};
+_u set ["nextPeek", _now + 3];
+_unit setDir (_unit getDir _P);
 _unit doWatch (ASLToAGL (_P vectorAdd [0, 0, 0.5]));
 _unit enableAI "ANIM";
 // A moment to turn, then throw (the game's own throw: mods' grenade scripts, like ACE's

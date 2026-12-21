@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Every half second where AI are local (server, headless clients): any AI group
+ * Every half second (a fifth of the men every tenth) where AI are local (server, headless clients): any AI group
  * (vanilla, LAMBS, Webknight's Covenant...) whose leader is inside a walk network is taken
  * over. From then on TrueNavMesh walks it (see autoTick, groupTick) up to a number of men,
  * and hands it back to its own AI 8 s after it leaves every network. AI in players'
@@ -14,13 +14,16 @@
 // Men whose pathing TrueNavMesh switched off get it back once it has no say over them any
 // more: those held by the cap, and walked men now in a group that isn't walked (a player's
 // squad, or one that left the walk networks).
-if (GVAR(capMen) isNotEqualTo []) then {call FUNC(capRelease)};
+GVAR(guideSlice) = (GVAR(guideSlice) + 1) % 5;
+if (GVAR(guideSlice) == 0) then {
+if (GVAR(capMen) isNotEqualTo []) then {[] call FUNC(capRelease)};
 {
     if (!isNil {_x getVariable QGVAR(state)} && {isNil {group _x getVariable QGVAR(state)}}) then {
-        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 is in a group that isn't walked (%3): back to normal AI", CBA_missionTime toFixed 1, _x, groupId group _x]};
+        ["frozen", ["%1 is in a group that isn't walked now (%2%3): pathing on, %4 grenade(s) back", _x, groupId group _x, ["", ", a player's"] select (((units group _x) findIf {isPlayer _x}) != -1), count (_x getVariable [QGVAR(nadesHeld), []])]] call FUNC(debugLog);
         [_x] call FUNC(restoreUnit);
     };
 } forEach allUnits;
+};
 
 if (count GVAR(areas) == 0) exitWith {};
 
@@ -40,6 +43,7 @@ private _sides = {_now - (_seen get _x) < 30} count (keys _seen);
 private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
 
 {
+    if (_forEachIndex % 5 != GVAR(guideSlice)) then {continue};
     private _unit = _x;
     if (!alive _unit || {isPlayer _unit} || {!isNull objectParent _unit} || {!local _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
     private _group = group _unit;
@@ -78,7 +82,14 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     private _held = _group getVariable [QGVAR(capHeld), false];
     if (!_wbk && {!_held} && {!(_unit checkAIFeature "PATH") || {!(_unit checkAIFeature "MOVE")}}) then {continue};
     if ((units _group) findIf {!isNull objectParent _x} != -1) then {continue};
-    if (count ([[_me]] call FUNC(findArea)) == 0) then {continue};
+    if !([_me] call FUNC(onMesh)) then {
+        // Inside its circle, but under or beside the structure: nothing to walk on there.
+        if (GVAR(debug) && {_now - (_group getVariable [QGVAR(offLog), -1e9]) > 60} && {count ([[_me]] call FUNC(findArea)) > 0}) then {
+            _group setVariable [QGVAR(offLog), _now];
+            ["offmesh", ["%1 at %2 is inside a network's circle but not on its floor: not taken over", groupId _group, _me apply {round _x}]] call FUNC(debugLog);
+        };
+        continue;
+    };
     private _side = side _group;
     if !(_side in _seen) then {
         _seen set [_side, _now];
@@ -100,7 +111,7 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     };
     if (_held) then {[_group] call FUNC(capRelease)};
     _group setVariable [QGVAR(guided), nil, true];
-    [_group, "HOLD"] call FUNC(order);
+    [_group, "HOLD", [], false, false] call FUNC(order);
     private _st = _group getVariable QGVAR(state);
     if (!isNil "_st") then {
         _st set ["auto", true];

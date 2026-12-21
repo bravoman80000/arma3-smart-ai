@@ -30,6 +30,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
+    diag_log "[TrueNavMesh] Build: review fixes (21 Dec 2026). Search this log for #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #nade #waypoint #frozen #wall #lean";
     diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, leave Webknight alone %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(skipWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
@@ -41,15 +42,27 @@ addMissionEventHandler ["EntityKilled", {
     diag_log format ["[TrueNavMesh] %1 Status: %2 networks (%3 spots), %4 walked groups, %5 walked men, %6 AI men, FPS %7",
         CBA_missionTime toFixed 0, count GVAR(areas), _spots, count (GVAR(groups) select {!isNull _x}), {!isNil {_x getVariable QGVAR(state)}} count allUnits,
         {!isPlayer _x} count allUnits, round diag_fps];
+    private _parts = [];
+    {_parts pushBack format ["#%1 %2", _x, _y]} forEach GVAR(stats);
+    _parts sort true;
+    private _cut = 0;
+    private _jam = 0;
+    {
+        _cut = _cut + count (_y getOrDefault ["objBlock", createHashMap]);
+        _jam = _jam + count (_y getOrDefault ["blocked", createHashMap]);
+    } forEach GVAR(areas);
+    diag_log format ["[TrueNavMesh] %1 Totals: %2 | links cut by props/vehicles now %3, closed after jams now %4, teams %5, held by the cap %6",
+        CBA_missionTime toFixed 0, _parts joinString ", ", _cut / 2, _jam / 2, count GVAR(teams), count GVAR(capMen)];
 }, 60] call CBA_fnc_addPerFrameHandler;
 
 // AI entering walk networks are taken over (and the fall guard)
-[LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
+// (A fifth of the men each time, a quarter of the teams each time: no spikes.)
+[LINKFUNC(guideTick), 0.1] call CBA_fnc_addPerFrameHandler;
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
 // Reach the fight: groups in walk networks go where they can see enemies they know about.
 [LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
 // Squad brain: teams with jobs (replaces reach the fight while on).
-[LINKFUNC(brainTick), 1] call CBA_fnc_addPerFrameHandler;
+[LINKFUNC(brainTick), 0.25] call CBA_fnc_addPerFrameHandler;
 // Grenade limit (the game's own AI throws everything it has in close fights).
 [{[] call FUNC(nadeTick)}, 1] call CBA_fnc_addPerFrameHandler;
 // Vehicles, and props Zeus places during the mission, cut walk networks.

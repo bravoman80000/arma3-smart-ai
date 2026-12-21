@@ -30,9 +30,10 @@ if (_pk isNotEqualTo []) exitWith {
         // can still be refused (mid-transition): force the lean pose if he isn't in it.
         if (_lean != "" && {_now >= _checkT}) then {
             _pk set [6, _now + 0.5];
-            if (toLowerANSI animationState _unit != _lean) then {
+            private _was = toLowerANSI animationState _unit;
+            if (_was != _lean) then {
                 _unit switchMove _lean;
-                if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Peek %2: lean forced (%3 instead)", _now toFixed 1, _unit, animationState _unit]};
+                ["lean", ["%1: lean forced (he was in %2)", _unit, _was]] call FUNC(debugLog);
             };
         };
     };

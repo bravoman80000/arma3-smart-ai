@@ -824,9 +824,20 @@ if (_phase == "DONE") then {
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);
     if !(_area get "eden") then {
-        // Overlapping networks (baked or scanned) become one, linked across the seams.
+        // Pieces Zeus placed before the scan are part of the network now: they don't block it.
         private _c = _area get "center";
         private _r = _area get "radius";
+        private _began = CBA_missionTime - (diag_tickTime - (_area get "started"));
+        private _in = 0;
+        {
+            _x params ["_obj", "_made"];
+            if (!isNull _obj && {_made <= _began} && {(_obj distance2D _c) < _r + (boundingBoxReal _obj) # 2}) then {
+                _obj setVariable [QGVAR(inScan), getPosASL _obj, true];
+                _in = _in + 1;
+            };
+        } forEach (GVAR(newProps) + (GVAR(dynProps) apply {[_x, _x getVariable [QGVAR(propMade), 0]]}));
+        ["placed", ["scan %1 done: %2 placed piece(s) are part of the network and don't block it", _area get "id", _in]] call FUNC(debugLog);
+        // Overlapping networks (baked or scanned) become one, linked across the seams.
         private _touch = (values GVAR(areas)) select {
             (_x get "ready") && {(_x get "id") isNotEqualTo (_area get "id")}
             && {((_x getOrDefault ["parts", [[_x get "center", _x get "radius"]]]) findIf {((_x select 0) distance2D _c) < (_x select 1) + _r}) != -1}

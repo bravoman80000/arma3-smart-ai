@@ -19,7 +19,7 @@ private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
 private _half = (_a distance2D _b) / 2;
 private _hit = false;
 {
-    _x params ["_obj", "_c", "_r", "_mins", "_maxs"];
+    _x params ["_obj", "_c", "_r", "_mins", "_maxs", ["_hollow", false]];
     if (!_hit && {!isNull _obj} && {(_c distance2D _mid) < (_r + _half)}) then {
         // In the object's own frame, at knee height.
         private _p = _obj worldToModel ASLToAGL (_a vectorAdd [0, 0, 0.7]);
@@ -44,7 +44,13 @@ private _hit = false;
                 _t1 = _t1 min _tb;
             };
         } forEach [[0, (_mins select 0) - 0.35, (_maxs select 0) + 0.35], [1, (_mins select 1) - 0.35, (_maxs select 1) + 0.35]];
-        if (_t0 <= _t1) then {_hit = true};
+        if (_t0 <= _t1) then {
+            _hit = !_hollow || {
+                [0.6, 1.2] findIf {
+                    ([_a vectorAdd [0, 0, _x], _b vectorAdd [0, 0, _x], 6] call FUNC(rayHits)) findIf {(_x select 2) isEqualTo _obj || {(_x select 3) isEqualTo _obj}} != -1
+                } != -1
+            };
+        };
     };
 } forEach _list;
 _hit

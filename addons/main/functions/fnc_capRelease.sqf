@@ -22,10 +22,11 @@ GVAR(capMen) = GVAR(capMen) select {
             && {isNil {_group getVariable QGVAR(state)}}
             && {!(_group getVariable [QGVAR(noGuide), false])}
             && {_men findIf {isPlayer _x || {!isNull objectParent _x}} == -1}
-            && {count ([[getPosASL leader _group]] call FUNC(findArea)) > 0};
+            && {[getPosASL leader _group] call FUNC(onMesh)};
         if (!_keep && {_group getVariable [QGVAR(capHeld), false]}) then {
             _group setVariable [QGVAR(capHeld), nil];
             _group setVariable [QGVAR(guided), nil, true];
+            ["frozen", ["%1 let go by the cap: pathing on (%2)", groupId _group, ["nothing holds it any more", "there's room, walked now"] select (_group == _only)]] call FUNC(debugLog);
         };
         _keep
     }, true];

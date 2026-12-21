@@ -39,7 +39,7 @@ _state set ["nextAuto", _now + 1];
 if (!_forced && {GVAR(skipWebknight)} && {[_group] call FUNC(isWebknight)}) exitWith {false};
 
 private _me = getPosASL _leader;
-if (count ([[_me]] call FUNC(findArea)) > 0) then {_state set ["autoIn", _now]};
+if ([_me] call FUNC(onMesh)) then {_state set ["autoIn", _now]};
 if (!_forced && {_idle} && {_now - (_state getOrDefault ["autoIn", _now]) > 8}) exitWith {false};
 if ((units _group) findIf {!isNull objectParent _x} != -1) exitWith {false};
 

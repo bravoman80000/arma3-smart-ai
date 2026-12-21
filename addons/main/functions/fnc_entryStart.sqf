@@ -150,6 +150,7 @@ private _sideCount = [0, 0];
 private _entry = createHashMapFromArray [
     ["phase", "GATHER"],
     ["t", CBA_missionTime],
+    ["began", CBA_missionTime],
     ["door", _door],
     ["dir", _dir],
     ["doorKey", [_bld, _n]],

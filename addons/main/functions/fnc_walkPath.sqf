@@ -73,14 +73,15 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
         _u set ["pauseUntil", _now + _wait];
         // With enemies about: lean into the doorway to slice the room (toward the way the
         // route goes on the other side).
-        if (_doorAlert) then {
+        // (Not when he throws a grenade in first.)
+        private _threw = [_unit, _u, _tp] call FUNC(throwGrenade);
+        if (_doorAlert && {!_threw}) then {
             private _after = (_path select ((_wp + 1) min (count _path - 1))) select 0;
             private _me0 = getPosASL _unit;
             private _signed = ((((_me0 getDir _after) - (_me0 getDir _tp)) + 540) % 360) - 180;
             private _side = [[-1, 1] select (_signed > 0), selectRandom [-1, 1]] select (abs _signed < 5);
             [_unit, _u, false, [_side, _wait, _tp vectorAdd [0, 0, 1.5]]] call FUNC(peekTick);
         };
-        [_unit, _u, _tp] call FUNC(throwGrenade);
         "WAIT"
     } else {
         "BLOCKED"

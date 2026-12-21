@@ -114,5 +114,13 @@ if (!_opened) then {
     } forEach animationNames _bld;
 };
 
+// What can be seen from where changes once it's open.
+if (_opened) then {
+    [{
+        {_y set ["losCache", createHashMap]} forEach GVAR(areas);
+        ["sight", "a door opened: view checks start afresh"] call FUNC(debugLog);
+    }, [], 2] call CBA_fnc_waitAndExecute;
+};
+
 // Nothing on it could be opened (a sealed prop door): treat it as locked.
 _opened

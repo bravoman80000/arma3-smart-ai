@@ -19,8 +19,9 @@ GVAR(lastTick) = _now;
     if (isNull _group || {isNil "_state"} || {!local _group}) then {
         GVAR(groups) = GVAR(groups) - [_group];
         // Moved to another machine (headless client, Zeus remote control...): it carries on there.
-        // (Not to a player's machine: a player leads it now, so it's let go.)
-        if (!isNull _group && {!isNil "_state"} && {isServer} && {!(groupOwner _group in GVAR(hcClients))}) exitWith {[_group] call FUNC(unmake)};
+        // (Not to a player's machine: a player leads it now, so it's let go. And with no Zeus
+        // order the other machine takes it over by itself, if it's in a walk network.)
+        if (!isNull _group && {!isNil "_state"} && {!("lastOrder" in _state || {_state getOrDefault ["forced", false]}) || {isServer && {!(groupOwner _group in GVAR(hcClients))}}}) exitWith {[_group] call FUNC(unmake)};
         if (!isNull _group && {!isNil "_state"} && {(units _group) findIf {alive _x} != -1}) then {
             _group setVariable [QGVAR(state), nil];
             {[_x] call FUNC(restoreUnit)} forEach units _group;

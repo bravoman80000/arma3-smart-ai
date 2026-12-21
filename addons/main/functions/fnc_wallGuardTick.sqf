@@ -68,9 +68,50 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
     };
     if (_through) then {
         // Pushing into the same wall again and again: put him back a little further off it,
-        // so he isn't left stuck against it.
+        // so he isn't left stuck against it. Still at it: onto the walk network's floor close
+        // by, and he finds his way again from there.
         private _back = _last;
-        if (count ((_unit getVariable [QGVAR(wallHits), []]) select {_x > CBA_missionTime - 5}) >= 1) then {
+        private _hits = (_unit getVariable [QGVAR(wallHits), []]) select {_x > CBA_missionTime - 5};
+        _hits pushBack CBA_missionTime;
+        _unit setVariable [QGVAR(wallHits), _hits];
+        private _total = (_unit getVariable [QGVAR(wallTotal), 0]) + 1;
+        _unit setVariable [QGVAR(wallTotal), _total];
+        private _moved = false;
+        if (count _hits >= 4 && {local _unit} && {!isPlayer _unit}) then {
+            private _area = [[_last]] call FUNC(findArea);
+            private _cells = _area getOrDefault ["cells", createHashMap];
+            private _cands = [];
+            for "_dx" from -3 to 3 do {
+                for "_dy" from -3 to 3 do {
+                    {
+                        private _q = _x select [0, 3];
+                        private _d = _q distance2D _last;
+                        if (abs ((_q select 2) - (_last select 2)) < 1 && {_d > 0.8} && {_d < 3.5}) then {_cands pushBack [_d, _q]};
+                    } forEach (_cells getOrDefault [[floor (_last select 0) + _dx, floor (_last select 1) + _dy], []]);
+                };
+            };
+            _cands sort true;
+            {
+                private _q = _x select 1;
+                if (_forEachIndex < 12 && {[_last, _q] call FUNC(canWalk)}) exitWith {_back = _q; _moved = true};
+            } forEach _cands;
+            if (_moved) then {
+                _unit setVariable [QGVAR(wallHits), []];
+                private _u = _unit getVariable QGVAR(state);
+                private _st = (group _unit) getVariable QGVAR(state);
+                if (!isNil "_u" && {!isNil "_st"} && {!("entry" in _st)}) then {
+                    if (_unit == leader group _unit) then {
+                        if ((_st get "task") in ["MOVE", "DEFEND"]) then {_st set ["path", []]; _st set ["needPlan", true]};
+                    } else {
+                        // (As after standing spread out: he finds his way back to the group.)
+                        _u set ["path", []];
+                        _u set ["fan", []];
+                        _u set ["fmode", "SPREAD"];
+                    };
+                };
+            };
+        };
+        if (!_moved && {count _hits >= 2}) then {
             private _dir = (_last vectorDiff _p) vectorMultiply [1, 1, 0];
             if ((vectorMagnitude _dir) > 0.01) then {
                 private _c = _last vectorAdd ((vectorNormalized _dir) vectorMultiply 0.4);
@@ -85,7 +126,9 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
             [_unit, [0, 0, 0]] remoteExec ["setVelocity", _unit];
             [_unit, _back] remoteExec ["setPosASL", _unit];
         };
-        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] Wall guard: %1 went through a wall, put back", _unit]};
+        if (_moved || {_total <= 3} || {_total % 10 == 0}) then {
+            ["wall", ["%1 went into a wall at %2 (%3 times so far): %4", _unit, _last apply {round _x}, _total, ["put back", "kept at it, moved to the network's floor close by"] select _moved]] call FUNC(debugLog);
+        };
     } else {
         _unit setVariable [QGVAR(lastGood), _p];
     };
