@@ -80,6 +80,7 @@ PREP(taskDefend);
 PREP(taskHunt);
 PREP(taskMove);
 PREP(taskPatrol);
+PREP(throwGrenade);
 PREP(tick);
 PREP(toggleEdenNet);
 PREP(unmake);

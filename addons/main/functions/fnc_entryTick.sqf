@@ -108,6 +108,10 @@ switch (_phase) do {
             _e set ["phase", "GO"];
             _e set ["t", _now];
             _e set ["nextSend", _now + 0.8];
+            // First man in the stack throws a grenade in first, if an enemy is known inside.
+            private _first = _order param [0, objNull];
+            private _fu = _first getVariable QGVAR(state);
+            if (!isNil "_fu" && {[_first, _fu, _door] call FUNC(throwGrenade)}) then {_e set ["nextSend", _now + 2.5]};
         };
         "Stacking up"
     };

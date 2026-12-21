@@ -257,6 +257,36 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(autoBreach), "CHECKBOX",
+    ["Stack up at doors on the way to a fight", "Groups of two or more TrueNavMesh walks stack up at each door on their way to a fight and go in one by one to the room's corners (like breaching squads do). Men on their own stop at the door and look in first."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(grenades), "CHECKBOX",
+    ["Grenades into rooms", "With an enemy known just inside a room, the man at the door throws a flashbang (ACE M84) or else a frag in first, if he carries one. Never with friendlies near the enemy."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(overwatch), "CHECKBOX",
+    ["Cover the men going", "While some of a group go for an enemy, the men holding who can see roughly where he is fire at it now and then to keep his head down."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(fallBack), "CHECKBOX",
+    ["Fall back from bad spots", "A man hit at (or on his way to) his spot for a fight falls back to another one, and spots where men were hit or killed are given up."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(searchAfter), "CHECKBOX",
+    ["Search when the enemy is lost", "When a group loses an enemy it went for (not killed), the men who went search the rooms around where he was last seen, then rejoin their group."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Walk networks"];
 
 [

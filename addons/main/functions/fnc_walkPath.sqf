@@ -67,11 +67,41 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
     if ([_bld, _n] call FUNC(openDoor)) then {
         [_unit, _u] call FUNC(stand);
         _unit doWatch (ASLToAGL (_tp vectorAdd [0, 0, 1.5]));
-        _u set ["pauseUntil", _now + (GVAR(pieTime) max 1.2)]; // sliding doors take a moment
+        // Sliding doors take a moment; with enemies about he takes longer, looking in first.
+        _u set ["pauseUntil", _now + ([GVAR(pieTime) max 1.2, (GVAR(pieTime) max 1.2) + 1] select (_unit getVariable [QGVAR(crouch), false]))];
+        [_unit, _u, _tp] call FUNC(throwGrenade);
         "WAIT"
     } else {
         "BLOCKED"
     };
+};
+
+// Watch corners: the gun points at the next opening or corner he can't see around yet
+// (the first route point well off his line, or a door), not just ahead, and he slows to a
+// walk in the last few metres before a sharp corner (slicing the pie).
+private _me = getPosASL _unit;
+private _alert = _unit getVariable [QGVAR(crouch), false];
+if (_now >= (_u getOrDefault ["nextWatch", 0]) && {isNull (_u getOrDefault ["target", objNull])}) then {
+    _u set ["nextWatch", _now + 0.5];
+    private _dir = _me getDir _tp;
+    private _look = [];
+    for "_j" from (_wp + 1) to ((_wp + 6) min (count _path - 1)) do {
+        (_path select _j) params ["_p", "_t"];
+        if ((_p distance _me) > 18) exitWith {};
+        private _off = abs ((((_me getDir _p) - _dir) + 540) % 360 - 180);
+        if (_t == EDGE_DOOR || {_off > 30}) exitWith {_look = _p};
+    };
+    if (_look isEqualTo []) then {
+        private _ahead = _me vectorAdd [10 * sin _dir, 10 * cos _dir, 0];
+        _look = [_tp, _ahead] select ((_tp distance2D _me) < 4);
+    };
+    _u set ["watchPt", _look];
+    _unit doWatch (ASLToAGL (_look vectorAdd [0, 0, 1.4]));
+};
+if (_alert && {_pace == "RUN"} && {_wp < count _path - 1} && {(_tp distance2D _me) < 3.5}) then {
+    private _next = (_path select (_wp + 1)) select 0;
+    private _prevP = if (_wp > 0) then {(_path select (_wp - 1)) select 0} else {_me};
+    if (abs (((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180) > 50) then {_pace = "WALK"};
 };
 
 private _res = [_unit, _u, _tp, _pace, _dt, _how, _arrive] call FUNC(moveToward);

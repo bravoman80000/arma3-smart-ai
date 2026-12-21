@@ -21,6 +21,7 @@ GVAR(wallGuardNext) = 0;            // men the wall guard watches
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 GVAR(intentGroups) = [];          // groups reaching a fight (intentTick)
 GVAR(intentQueue) = [];           // groups waiting their turn to think (intentTick)
+GVAR(doorNades) = createHashMap;  // doorway -> no more grenades through it until (throwGrenade)
 GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton (moveAnim, peekTick)
 GVAR(weaponKind) = createHashMap; // weapon class -> 0 close, 1 either, 2 from above (intentTick)
 

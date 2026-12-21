@@ -292,9 +292,13 @@ private _reacting = _state getOrDefault ["reacting", false];
 // Reactions to contact (hunt, defend, investigate, take cover)
 call FUNC(groupReact);
 
-// Breaching squads stack up at doors on their way (clearing, hunting, patrolling).
-if (_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {!("entry" in _state)}
-    && {_task in ["CLEAR", "HUNT", "PATROL"]} && {_fighting isEqualTo []} && {!(_state get "planning")}
+// Breaching squads stack up at doors on their way (clearing, hunting, patrolling), and
+// any group of two or more does on its way to a fight (reacting, reaching the fight).
+private _toFight = GVAR(autoBreach) && {_task in ["MOVE", "CLEAR", "HUNT"]} && {
+    _reacting || {!isNil {_group getVariable QGVAR(intent)}} || {!isNil {_group getVariable QGVAR(intentParent)}}
+};
+if ((_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {_task in ["CLEAR", "HUNT", "PATROL"]} || {_toFight})
+    && {!("entry" in _state)} && {_fighting isEqualTo []} && {!(_state get "planning")}
     && {count _units >= 2} && {_now >= (_state getOrDefault ["nextEntryCheck", 0])}) then {
     _state set ["nextEntryCheck", _now + 0.3];
     private _path = _state get "path";

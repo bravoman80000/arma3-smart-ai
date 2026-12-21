@@ -109,6 +109,8 @@ private _fnc_pick = {
         if (_wantHigh isEqualTo _high) then {_s = _s + 40};
         if (!_wantHigh && {abs _el < 1.5}) then {_s = _s + 10};
         if (_taken findIf {(_x distance _q) < 1.5} != -1) then {_s = _s - 60};
+        // Spots where men were hit or killed: given up (each costs more).
+        {if ((_x distance _q) < 3) then {_s = _s - 80}} forEach (_it getOrDefault ["bad", []]);
         if (_s > _bestS) then {_bestS = _s; _best = _q};
     } forEach _spots;
     _best
@@ -332,8 +334,39 @@ private _fnc_group = {
     private _backup = 0;
     {
         _x params ["_u", "_dmg"];
-        if (!alive _u) then {_backup = _backup + 1; _goers set [_forEachIndex, objNull]} else {
-            if (damage _u > _dmg + 0.05) then {_backup = _backup + 1; _x set [1, damage _u]};
+        private _spotWas = (_u getVariable [QGVAR(intentGoal), []]) param [0, []];
+        if (!alive _u) then {
+            _backup = _backup + 1;
+            _goers set [_forEachIndex, objNull];
+            if (_spotWas isNotEqualTo []) then {
+                private _bad = _it getOrDefault ["bad", []];
+                _bad pushBack _spotWas;
+                _it set ["bad", _bad];
+            };
+        } else {
+            if (damage _u > _dmg + 0.05) then {
+                _backup = _backup + 1;
+                _x set [1, damage _u];
+                // Hit at (or on the way to) his spot: fall back to another one.
+                if (_spotWas isNotEqualTo [] && {GVAR(fallBack)}) then {
+                    private _bad = _it getOrDefault ["bad", []];
+                    _bad pushBack _spotWas;
+                    _it set ["bad", _bad];
+                    private _new = [_u, _it] call _fnc_pick;
+                    if (_new isNotEqualTo [] && {(_new distance _spotWas) > 3}) then {
+                        _u setVariable [QGVAR(intentGoal), [_new, _now]];
+                        private _cg = _u getVariable [QGVAR(intentChild), grpNull];
+                        private _mover = [grpNull, _group] select (_it get "whole");
+                        if (!isNull _cg && {group _u == _cg}) then {_mover = _cg};
+                        if (!isNull _mover) then {
+                            _u setVariable [QGVAR(intentSent), _new];
+                            if (_it get "whole") then {_it set ["wholeSpot", _new]; _it set ["sent", _new]};
+                            [_mover, "MOVE", [_new, "RUN"], _it get "whole"] call FUNC(order);
+                            if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Reach fight %2: %3 hit at %4, falling back to %5", _now toFixed 1, groupId _group, _u, _spotWas apply {round _x}, _new apply {round _x}]};
+                        };
+                    };
+                };
+            };
         };
     } forEach _goers;
     _goers = _goers - [objNull];
@@ -345,6 +378,29 @@ private _fnc_group = {
         };
     };
     [_group, _it, _see] call _fnc_dispatch;
+    // Cover the men going: while one of them is on his way, a couple of those holding who
+    // can see roughly where the enemy is fire at it now and then.
+    if (GVAR(overwatch) && {!_see} && {!(_it get "whole")} && {_now >= (_it getOrDefault ["nextCover", 0])}) then {
+        _it set ["nextCover", _now + 3 + random 2];
+        private _moving = (_it get "children") findIf {
+            private _cs = _x getVariable QGVAR(state);
+            !isNull _x && {!isNil "_cs"} && {(_cs get "task") == "MOVE"}
+        } != -1;
+        if (_moving) then {
+            private _gone = (_it get "goers") apply {_x select 0};
+            private _n = 0;
+            {
+                private _uu = _x getVariable QGVAR(state);
+                if (_n < 2 && {alive _x} && {!(_x in _gone)} && {!isNil "_uu"} && {(_uu getOrDefault ["mode", ""]) == "STAND"}
+                    && {([_x, "VIEW", _en] checkVisibility [eyePos _x, _P vectorAdd [0, 0, 1]]) > 0.15}
+                ) then {
+                    _x doSuppressiveFire (ASLToAGL (_P vectorAdd [0, 0, 1]));
+                    _n = _n + 1;
+                };
+            } forEach units _group;
+            if (_n > 0 && {GVAR(debug)}) then {diag_log format ["[TrueNavMesh] %1 Reach fight %2: %3 man/men covering", _now toFixed 1, groupId _group, _n]};
+        };
+    };
 
     private _dz = round ((_P select 2) - (_me select 2));
     private _going = {alive (_x select 0)} count _goers;
