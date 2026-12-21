@@ -51,12 +51,17 @@ if (_to isNotEqualTo []) then {
 // the legs are always scripted.
 private _fnc_parkour = {(_info select _this) param [3, false]};
 
-// May the game walk a leg through these spots? Only over open floor (or open ground).
+// May the game walk a leg through these spots? (Setting) Open floor anywhere: the legs
+// are straight and checked clear, and the game's walking looks much less stiff. Outside
+// only: open ground outdoors. Never: every leg scripted.
 private _fnc_engineOk = {
     params ["_spots"];
     if (_spots findIf {_x call _fnc_parkour} != -1) exitWith {false};
-    // Only open ground outdoors: inside structures the game's own walking clips walls.
-    _spots findIf {(_info select _x) params ["_t", "_o", "_r"]; !(_t && {_o} && {!_r})} == -1
+    switch (GVAR(gameWalk)) do {
+        case "OPEN": {_spots findIf {!((_info select _x) select 1)} == -1};
+        case "OUTSIDE": {_spots findIf {(_info select _x) params ["_t", "_o", "_r"]; !(_t && {_o} && {!_r})} == -1};
+        default {false};
+    }
 };
 
 // Pull tight: from each kept point, skip ahead while the straight line is walkable.
@@ -74,7 +79,8 @@ while {_k < _count} do {
     if (_type == EDGE_WALK && {_k < _count - 1} && {!(_node call _fnc_parkour)}) then {
         private _next = _pts select (_k + 1);
         if ((_next select 1) == EDGE_WALK) then {
-            _skip = [(_pts select _anchor) select 0, _next select 0] call FUNC(canWalk);
+            private _pa = (_pts select _anchor) select 0;
+            _skip = [_pa, _next select 0] call FUNC(canWalk) && {!([_pa, _next select 0] call FUNC(segBlocked))};
         };
     };
     if (!_skip) then {

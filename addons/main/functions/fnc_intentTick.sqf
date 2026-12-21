@@ -21,10 +21,11 @@
  * walks to his spot and holds it, and rejoins his group when it's over (intentEnd).
  * Webknight AI (setting) and Brutes go straight for the enemy (melee), with the same limits.
  */
-if (!GVAR(reachFight)) exitWith {
+// (The squad brain does this job with teams when it's on, see brainTick.)
+if (!GVAR(reachFight) || {GVAR(squadBrain)}) exitWith {
     {
         private _it = _x getVariable QGVAR(intent);
-        if (!isNil "_it") then {_it set ["why", "setting off"]};
+        if (!isNil "_it") then {_it set ["why", ["setting off", "squad brain on"] select GVAR(squadBrain)]};
         [_x] call FUNC(intentEnd);
     } forEach +GVAR(intentGroups);
 };
@@ -291,10 +292,12 @@ private _fnc_group = {
         if (_see || {(_watch select 0) isNotEqualTo _en}) exitWith {_group setVariable [QGVAR(intentWatch), [_en, _now]]};
         if (_now - (_watch select 1) < 5) exitWith {};
         // Only heard (never seen by the group): a chance per wall in between.
-        if (_now - (_seen getOrDefault [hashValue _en, -1e9]) > 30 && {GVAR(reachMuffle) < 1}) then {
+        // (Close by, under 25 m, always: that was a fight next door they ignored.)
+        if (_now - (_seen getOrDefault [hashValue _en, -1e9]) > 30 && {GVAR(reachMuffle) < 1} && {(_leader distance _en) > 25}) then {
             private _walls = count (lineIntersectsSurfaces [eyePos _leader, _P vectorAdd [0, 0, 1.2], _leader, _en, true, 8, "GEOM", "NONE", true]);
             if (_walls > 0 && {random 1 > GVAR(reachMuffle) ^ _walls}) then {
-                _ignore set [hashValue _en, _now + 60];
+                // Rolled again in 20 s (the fight goes on, they hear more of it).
+                _ignore set [hashValue _en, _now + 20];
                 _group setVariable [QGVAR(intentIgnore), _ignore];
                 if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Reach fight %2: heard %3 through %4 wall(s), not going (rolled)", _now toFixed 1, groupId _group, _en, _walls]};
             } else {

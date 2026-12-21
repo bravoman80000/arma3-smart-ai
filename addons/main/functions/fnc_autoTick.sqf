@@ -28,8 +28,8 @@ private _task = _state get "task";
 private _idle = _task == "HOLD" && {!(_state getOrDefault ["stayPut", false])};
 private _mine = _task == "MOVE" && {_state getOrDefault ["reacting", false]} && {(_state getOrDefault ["dest", []]) isEqualTo (_state getOrDefault ["autoGoal", []])};
 if (!_idle && {!_mine}) exitWith {true};
-// Reaching the fight (intentTick) moves it, or it's a man split off to do so.
-if (!isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}}) exitWith {
+// Reaching the fight (intentTick) moves it, it's a man split off to do so, or a squad brain team.
+if (!isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}} || {!isNil {_group getVariable QGVAR(team)}}) exitWith {
     _state set ["autoIn", _now];
     true
 };

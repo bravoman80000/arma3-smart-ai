@@ -6,7 +6,8 @@
  * he looks whether leaning out to one side would see him. A short lean (the stance
  * alone, like a normal lean) if that's enough, else a wider one (a small step out
  * plus the stance, like a far lean). While out he fights as usual (engageTick sees the
- * enemy now), then leans back in and waits a moment before the next peek.
+ * enemy now), then leans back in and waits a moment before the next peek. The AI's own
+ * animation control is off while he is out, or it snaps him back at once.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -18,12 +19,25 @@ params ["_unit", "_u", "_still"];
 private _now = CBA_missionTime;
 private _pk = _u getOrDefault ["peek", []];
 if (_pk isNotEqualTo []) exitWith {
-    _pk params ["_until", "_base", "_from", "_stepped", "_t"];
-    if (_still && {_now < _until} && {alive _t} && {alive _unit}) exitWith {};
+    _pk params ["_until", "_base", "_from", "_stepped", "_t", ["_lean", ""], ["_checkT", 0]];
+    if (_still && {_now < _until} && {alive _t} && {alive _unit}) exitWith {
+        // Still out. The AI's own animation control is off while he leans, but a move
+        // can still be refused (mid-transition): force the lean pose if he isn't in it.
+        if (_lean != "" && {_now >= _checkT}) then {
+            _pk set [6, _now + 0.5];
+            if (toLowerANSI animationState _unit != _lean) then {
+                _unit switchMove _lean;
+                if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Peek %2: lean forced (%3 instead)", _now toFixed 1, _unit, animationState _unit]};
+            };
+        };
+    };
     // Back in.
     if (alive _unit) then {
         if (_stepped && {(getPosASL _unit) distance _from < 1.5}) then {_unit setPosASL _from};
         _unit playMoveNow _base;
+        // (His own animation control back; pathing comes back with the next cover move.)
+        _unit enableAI "ANIM";
+        _unit setVariable [QGVAR(coverCool), _now + 2];
     };
     _u set ["peek", []];
     _u set ["nextPeek", _now + 3 + random 4];
@@ -86,8 +100,14 @@ if (_off > 0.6) then {
         _stepped = true;
     };
 };
+// The AI's own animation control would put him straight back into his normal stance
+// (that was the "almost leaned"): off while he leans, so the pose holds. He still aims
+// and fires. Pathing off too, so a cover move can't walk him out of it.
+_unit disableAI "PATH";
+_unit disableAI "ANIM";
+doStop _unit;
 _unit playMoveNow _lean;
 _unit doWatch _t;
 _unit doTarget _t;
-_u set ["peek", [_now + 2.5 + random 1.5, _base, _from, _stepped, _t]];
+_u set ["peek", [_now + 2.5 + random 1.5, _base, _from, _stepped, _t, toLowerANSI _lean, _now + 0.6]];
 if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Peek %2 %3 (%4) at %5, %6 m away", _now toFixed 1, _unit, ["left", "right"] select (_side > 0), ["lean", "step out + lean"] select _stepped, _t, round (_unit distance _t)]};

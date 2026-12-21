@@ -125,6 +125,18 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(gameWalk), "LIST",
+    ["Game walks open floor", "Straight stretches of a route the game's own walking may do (looks less stiff). Open floor: any open floor, inside too; the stretches are checked clear first. Outside only: open ground outdoors. Never: every step scripted (stiffest, never clips)."],
+    _category, [["OPEN", "OUTSIDE", "NEVER"], ["Open floor (default)", "Outside only", "Never"], 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(dynamicBlock), "CHECKBOX",
+    ["Vehicles and placed props block", "Vehicles (wrecks too) and props placed during the mission cut the walk network where they stand; AI walk around them, and groups whose route runs through one plan again. Props placed in Eden before baking are already part of the network."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(turnRate), "SLIDER",
     ["Turn rate (degrees per second)", "How fast a unit walked by TrueNavMesh turns."],
     _category, [90, 720, 360, 0], 1
@@ -313,11 +325,49 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
+_category = [SETTINGS_CATEGORY, "Squad brain"];
+
+[
+    QGVAR(squadBrain), "CHECKBOX",
+    ["Squad brain", "One brain per side puts idle AI in walk networks into small temporary teams when there's an enemy about, and gives each a job: Assault (moves on the enemy), Overwatch (follows an assault team a room behind, covering) or Hold (takes a spot in its own ground watching his way in). Men are teamed up by walking distance, not straight-line distance. They go back to their own groups afterwards. Off: the older Reach the fight instead."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(teamSize), "SLIDER",
+    ["Men per team", "Teams are this big at most. Teams short of men pick up idle men they pass."],
+    _category, [2, 6, 3, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(teamRadius), "SLIDER",
+    ["Teaming distance (m, walking)", "Men only team up if they can walk to each other in this many metres on the walk network."],
+    _category, [5, 60, 20, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(assaultTeams), "SLIDER",
+    ["Assault teams per contact", "At most this many assault teams go for one group of enemies (one per 3 enemies)."],
+    _category, [1, 4, 2, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(overwatchTeams), "CHECKBOX",
+    ["Overwatch teams", "Each assault team gets a team following it about a room behind, holding the angles it passed and covering it."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(holdRange), "SLIDER",
+    ["Hold range (m)", "Idle men within this distance of a contact form hold teams. Further away they stay as they are."],
+    _category, [10, 300, 80, 0], 1
+] call CBA_fnc_addSetting;
+
 _category = [SETTINGS_CATEGORY, "Reach the fight"];
 
 [
     QGVAR(reachFight), "CHECKBOX",
-    ["Reach the fight", "AI in a walk network that know about an enemy they can't see walk to a spot where they can (a window or ledge first, else down and around), then their own AI fights. Doesn't change how they fight."],
+    ["Reach the fight (squad brain off)", "Only used with the squad brain off. AI in a walk network that know about an enemy they can't see walk to a spot where they can (a window or ledge first, else down and around), then their own AI fights."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -353,8 +403,8 @@ _category = [SETTINGS_CATEGORY, "Reach the fight"];
 
 [
     QGVAR(reachMuffle), "SLIDER",
-    ["Chance per wall (heard enemies)", "An enemy nobody in the group can see is only acted on with this chance per wall between them (0.5: one wall 50%, two walls 25%). Rolled once per enemy."],
-    _category, [0, 1, 0.5, 2], 1
+    ["Chance per wall (heard enemies)", "An enemy nobody in the group can see is only acted on with this chance per wall between them (0.75: one wall 75%, two walls 56%). Rolled again every 20 s; enemies under 25 m away always count."],
+    _category, [0, 1, 0.75, 2], 1
 ] call CBA_fnc_addSetting;
 
 [

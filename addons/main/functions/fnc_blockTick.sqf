@@ -1,0 +1,110 @@
+#include "..\script_component.hpp"
+/*
+ * Author: TrueNavMesh
+ * Vehicles and props placed during the mission (every 2 s). Walk networks are built
+ * without them, so a car driven into a hallway would be walked through. Each one's
+ * footprint (plus half a man's width) cuts the links that run through it; routes go
+ * around, and groups whose route now crosses one plan again. Links open again when the
+ * object moves away. Nobody climbs onto them.
+ */
+if (!GVAR(dynamicBlock)) exitWith {
+    if (GVAR(blockers) isNotEqualTo []) then {
+        GVAR(blockers) = [];
+        {_y set ["objBlock", createHashMap]} forEach GVAR(areas);
+    };
+};
+if (count GVAR(areas) == 0) exitWith {};
+
+// What can block: vehicles (wrecks too) and props created after the start.
+GVAR(dynProps) = GVAR(dynProps) select {!isNull _x};
+private _objs = (entities [["LandVehicle", "Air", "Ship", "StaticWeapon"], [], false, false]) + GVAR(dynProps);
+private _list = [];
+{
+    private _obj = _x;
+    if (isNull _obj || {!isNull attachedTo _obj} || {!isNull ropeAttachedTo _obj}) then {continue};
+    private _c = getPosASL _obj;
+    private _in = false;
+    {
+        if ((_c distance2D (_y get "center")) < (_y get "radius") + 10) exitWith {_in = true};
+    } forEach GVAR(areas);
+    if (!_in) then {continue};
+    (boundingBoxReal _obj) params ["_mins", "_maxs", "_r"];
+    if ((((_maxs select 0) - (_mins select 0)) max ((_maxs select 1) - (_mins select 1))) < 0.6) then {continue};
+    if (((_maxs select 2) - (_mins select 2)) < 0.35) then {continue};
+    _list pushBack [_obj, _c, _r, _mins, _maxs];
+} forEach _objs;
+GVAR(blockers) = _list;
+
+{
+    private _area = _y;
+    private _areaId = _x;
+    if !(_area getOrDefault ["ready", true]) then {continue};
+    private _pos = _area get "pos";
+    private _edges = _area get "edges";
+    private _cells = _area get "cells";
+    private _center = _area get "center";
+    private _rad = _area get "radius";
+    private _mine = _list select {((_x select 1) distance2D _center) < _rad + 10};
+    private _new = createHashMap;
+    {
+        _x params ["_obj", "_c", "_r"];
+        // Spots near it (links reach about one spot further).
+        private _near = createHashMap;
+        private _n = ceil (_r + 3.5);
+        private _cz = _c select 2;
+        for "_dx" from -_n to _n do {
+            for "_dy" from -_n to _n do {
+                {
+                    if (abs ((_x select 2) - _cz) < _r + 2) then {_near set [_x select 3, true]};
+                } forEach (_cells getOrDefault [[floor (_c select 0) + _dx, floor (_c select 1) + _dy], []]);
+            };
+        };
+        private _one = [_x];
+        {
+            private _s = _x;
+            private _ps = _pos select _s;
+            {
+                _x params ["_nb", "", "_type", "", ["_via", []]];
+                if (_type == EDGE_WALK || {_type == EDGE_DOOR}) then {
+                    if ([_s, _nb] in _new) then {continue};
+                    private _pts = [_ps];
+                    if (_via isNotEqualTo []) then {_pts append _via};
+                    _pts pushBack (_pos select _nb);
+                    private _hit = false;
+                    for "_k" from 0 to (count _pts - 2) do {
+                        if (!_hit && {[_pts select _k, _pts select (_k + 1), _one] call FUNC(segBlocked)}) then {_hit = true};
+                    };
+                    if (_hit) then {
+                        _new set [[_s, _nb], true];
+                        _new set [[_nb, _s], true];
+                    };
+                };
+            } forEach (_edges select _s);
+        } forEach (keys _near);
+    } forEach _mine;
+
+    private _old = _area getOrDefault ["objBlock", createHashMap];
+    private _changed = count _old != count _new || {(keys _new) findIf {!(_x in _old)} != -1};
+    _area set ["objBlock", _new];
+    if (_changed) then {
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Network %2: %3 link(s) cut by %4 vehicle(s)/prop(s)", CBA_missionTime toFixed 1, _areaId, (count _new) / 2, count _mine]};
+        // Groups whose route runs through a cut link plan again.
+        {
+            private _st = _x getVariable QGVAR(state);
+            if (!isNil "_st" && {(_st getOrDefault ["areaId", -1]) isEqualTo _areaId} && {(_st get "task") in ["MOVE", "DEFEND"]}) then {
+                private _path = _st getOrDefault ["path", []];
+                private _wp = _st getOrDefault ["wp", 0];
+                private _cut = false;
+                for "_k" from (_wp max 0) to (count _path - 1) do {
+                    (_path select _k) params ["", "", "", ["_node", -1], ["_prev", -1]];
+                    if (!_cut && {[_prev, _node] in _new}) then {_cut = true};
+                };
+                if (_cut) then {
+                    _st set ["path", []];
+                    _st set ["needPlan", true];
+                    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2: route blocked by a vehicle or prop, planning again", CBA_missionTime toFixed 1, groupId _x]};
+                };
+            };
+        } forEach (GVAR(groups) select {!isNull _x});
+    };
+} forEach GVAR(areas);

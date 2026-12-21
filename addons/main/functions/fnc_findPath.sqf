@@ -23,6 +23,8 @@ if (!_multi && {_start == _goal}) exitWith {[[_start, EDGE_WALK, [], []]]};
 private _pos = _area get "pos";
 private _edges = _area get "edges";
 private _blocked = _area get "blocked";
+// Cut by vehicles and props placed during the mission (blockTick)
+private _objBlock = _area getOrDefault ["objBlock", createHashMap];
 private _goalPos = switch (true) do {
     case (_closestTo isNotEqualTo []): {_closestTo};
     case (_multi): {[0, 0, 0]};
@@ -77,7 +79,7 @@ while {_hf isNotEqualTo [] && {!_found} && {_iter < 30000}} do {
                     (_x select 3) params [["_bld", objNull], ["_dn", 1]];
                     if (!isNull _bld && {(_bld getVariable [format ["bis_disabled_Door_%1", _dn], 0]) == 1}) then {_type = -1};
                 };
-                if (_type >= 0 && {!(_n in _closed)} && {!(_type in _skipTypes)} && {!([_cur, _n] in _blocked)}) then {
+                if (_type >= 0 && {!(_n in _closed)} && {!(_type in _skipTypes)} && {!([_cur, _n] in _blocked)} && {!([_cur, _n] in _objBlock)}) then {
                     private _ng = _gCur + _cost;
                     if (_ng < (_g getOrDefault [_n, 1e9])) then {
                         _g set [_n, _ng];

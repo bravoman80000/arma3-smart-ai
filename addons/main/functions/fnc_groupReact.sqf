@@ -6,8 +6,8 @@
  */
 // Standing by inside a walk network, "Reach the fight" decides who goes where (intentTick).
 private _fnc_byIntent = {
-    !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}}
-        || {GVAR(reachFight) && {_task == "HOLD"} && {count ([[getPosASL _leader]] call FUNC(findArea)) > 0}}
+    !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}} || {!isNil {_group getVariable QGVAR(team)}}
+        || {(GVAR(reachFight) || {GVAR(squadBrain)}) && {_task == "HOLD"} && {count ([[getPosASL _leader]] call FUNC(findArea)) > 0}}
 };
 // Alert groups (not under a Zeus Hold, not already busy with an order) go after contacts.
 if (GVAR(reactToContact) && {!_stayPut} && {_task in ["HOLD", "PATROL"]} && {_fighting isEqualTo []}

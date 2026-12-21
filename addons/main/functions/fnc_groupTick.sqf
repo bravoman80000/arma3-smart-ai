@@ -97,7 +97,7 @@ if ((_state getOrDefault ["coverOn", false]) isNotEqualTo _still) then {
 if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
     _state set ["nextStance", _now + 1];
     private _alert = GVAR(crouchInContact) && {
-        !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}}
+        !isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGVAR(intentParent)}} || {!isNil {_group getVariable QGVAR(team)}}
         || {!isNull (_leader findNearestEnemy _leader)}
     };
     private _task = _state get "task";
@@ -296,6 +296,7 @@ call FUNC(groupReact);
 // any group of two or more does on its way to a fight (reacting, reaching the fight).
 private _toFight = GVAR(autoBreach) && {_task in ["MOVE", "CLEAR", "HUNT"]} && {
     _reacting || {!isNil {_group getVariable QGVAR(intent)}} || {!isNil {_group getVariable QGVAR(intentParent)}}
+        || {((_group getVariable [QGVAR(team), createHashMap]) getOrDefault ["job", ""]) == "ASSAULT"}
 };
 if ((_group getVariable [QGVAR(breachSquad), false] && {GVAR(stackDoors)} && {_task in ["CLEAR", "HUNT", "PATROL"]} || {_toFight})
     && {!("entry" in _state)} && {_fighting isEqualTo []} && {!(_state get "planning")}
@@ -398,7 +399,7 @@ private _k = 0;
     };
 } forEach _units;
 
-// Reaching the fight (intentTick): its label says how.
+// Reaching the fight (intentTick) or a squad brain team: its label says how.
 private _il = _group getVariable [QGVAR(intentLabel), ""];
 if (_il != "" && {_status in ["Standing by", "Holding (Zeus)", "Arrived", "Moving", "Running", "Engaging", "Planning route"]}) then {_status = _il};
 if (_status != "") then {[_group, _status] call FUNC(setStatus)};

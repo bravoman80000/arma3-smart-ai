@@ -46,6 +46,17 @@ addMissionEventHandler ["EntityKilled", {
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
 // Reach the fight: groups in walk networks go where they can see enemies they know about.
 [LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
+// Squad brain: teams with jobs (replaces reach the fight while on).
+[LINKFUNC(brainTick), 1] call CBA_fnc_addPerFrameHandler;
+// Vehicles and props placed during the mission cut walk networks.
+[LINKFUNC(blockTick), 2] call CBA_fnc_addPerFrameHandler;
+addMissionEventHandler ["EntityCreated", {
+    params ["_obj"];
+    if (CBA_missionTime < 3 || {isNull _obj} || {_obj isKindOf "CAManBase"} || {_obj isKindOf "AllVehicles"} || {_obj isKindOf "Logic"}) exitWith {};
+    if !(_obj isKindOf "Static" || {_obj isKindOf "Thing"}) exitWith {};
+    if (_obj isKindOf "WeaponHolder" || {_obj isKindOf "GroundWeaponHolder"} || {[_obj] call FUNC(isDoorObject)}) exitWith {};
+    GVAR(dynProps) pushBack _obj;
+}];
 
 // Door classes listed by a converted Game Logic
 {GVAR(doorClasses) set [_x, true]} forEach (missionNamespace getVariable [QGVAR(presetDoors), []]);
