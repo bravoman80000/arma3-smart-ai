@@ -43,6 +43,20 @@ private _fnc_role = {
 };
 
 
+// Shared plans (per side, not knowledge): the living men of this side going for this enemy,
+// across all groups.
+private _fnc_sideGoers = {
+    params ["_side", "_en"];
+    private _men = [];
+    {
+        private _o = _x getVariable QGVAR(intent);
+        if (!isNil "_o" && {side _x == _side} && {(_o get "enemy") isEqualTo _en}) then {
+            {if (alive (_x select 0)) then {_men pushBack (_x select 0)}} forEach (_o get "goers");
+        };
+    } forEach GVAR(intentGroups);
+    _men
+};
+
 // What a man's weapon wants: 0 close (shotguns, SMGs, pistols: go down and in), 1 either
 // (rifles, ARs), 2 from above (DMRs, snipers). Cached per weapon class.
 private _fnc_kind = {
@@ -77,7 +91,8 @@ private _fnc_pick = {
     private _spots = _it get "spots";
     if (_spots isEqualTo []) exitWith {[]};
     private _P = _it get "P";
-    private _taken = ((_it get "goers") select {(_x select 0) != _u}) apply {((_x select 0) getVariable [QGVAR(intentGoal), [[0, 0, -1e6]]]) select 0};
+    // Shared plans: spots any man of this side already went for, for this enemy.
+    private _taken = (([side group _u, _it get "enemy"] call _fnc_sideGoers) select {_x != _u}) apply {(_x getVariable [QGVAR(intentGoal), [[0, 0, -1e6]]]) select 0};
     private _highTaken = _taken findIf {((_x select 2) - (_P select 2)) > 2} != -1;
     private _wantHigh = switch ([_u] call _fnc_kind) do {
         case 2: {random 1 < 0.85};
@@ -103,12 +118,7 @@ private _fnc_pick = {
 private _fnc_addGoer = {
     params ["_group", "_it"];
     private _en = _it get "enemy";
-    private _total = 0;
-    {
-        private _o = _x getVariable QGVAR(intent);
-        if (!isNil "_o" && {(_o get "enemy") isEqualTo _en}) then {_total = _total + ({alive (_x select 0)} count (_o get "goers"))};
-    } forEach GVAR(intentGroups);
-    if (_total >= GVAR(reachEnemyCap)) exitWith {false};
+    if (count ([side _group, _en] call _fnc_sideGoers) >= GVAR(reachEnemyCap)) exitWith {false};
     private _goers = _it get "goers";
     private _gone = _goers apply {_x select 0};
     private _cands = (units _group) select {alive _x && {!isPlayer _x} && {!(_x in _gone)} && {isNull objectParent _x}};
@@ -164,6 +174,8 @@ private _fnc_dispatch = {
         if (_spot isEqualTo [] || {(_it get "planT") != (_it getOrDefault ["wholeT", -1])}) then {
             _spot = [leader _group, _it] call _fnc_pick;
             _it set ["wholeSpot", _spot];
+            // (Seen by the rest of the side as taken.)
+            {_x setVariable [QGVAR(intentGoal), [_spot, _now]]} forEach units _group;
             _it set ["wholeT", _it get "planT"];
         };
         private _sent = _it get "sent";
@@ -233,7 +245,9 @@ private _fnc_group = {
         if (alive _e && {(_leader knowsAbout _e) > 0.1}) then {_en = _e};
     };
     if (isNull _en) then {
-        private _ens = ((_leader targets [true, GVAR(reachRange)]) select {alive _x}) apply {[_leader distance _x, _x]};
+        // Enemies others of the side are already going for count as further away, so
+        // groups spread over the enemies they know of instead of all piling onto one.
+        private _ens = ((_leader targets [true, GVAR(reachRange)]) select {alive _x}) apply {[(_leader distance _x) + 15 * count ([side _group, _x] call _fnc_sideGoers), _x]};
         _ens sort true;
         {
             private _e = _x select 1;
