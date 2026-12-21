@@ -22,7 +22,7 @@
  * walks to his spot and holds it, and rejoins his group when it's over (intentEnd).
  * Webknight AI (setting) and Brutes go straight for the enemy (melee), with the same limits.
  */
-if (!GVAR(reachFight) || {!GVAR(guideAI) && {!GVAR(guideWebknight)}}) exitWith {
+if (!GVAR(reachFight)) exitWith {
     {
         private _it = _x getVariable QGVAR(intent);
         if (!isNil "_it") then {_it set ["why", "setting off"]};
@@ -158,7 +158,7 @@ private _fnc_group = {
     if ((units _group) findIf {isPlayer _x} != -1) exitWith {["player's group"] call _fnc_stop};
     private _wbk = !isNil {_leader getVariable "WBK_AI_AttachedHandlers"};
     if (_wbk && {!GVAR(reachWebknight) || {!GVAR(guideWebknight)}}) exitWith {["Webknight off"] call _fnc_stop};
-    if (!_wbk && {!GVAR(guideAI)}) exitWith {["guiding off"] call _fnc_stop};
+
     if (_group getVariable [QGVAR(noGuide), false]) exitWith {["guiding off for group"] call _fnc_stop};
     private _st = _group getVariable QGVAR(state);
     private _scripted = !isNil "_st" && {!(_st getOrDefault ["engine", false])};
@@ -170,6 +170,8 @@ private _fnc_group = {
             || {_t == "MOVE" && {_st getOrDefault ["reacting", false]}})
     }) exitWith {["TrueNavMesh order"] call _fnc_stop};
     if (!isNil "_it" && {(_it get "scripted") isNotEqualTo _scripted}) exitWith {["walking changed (scripted / guided)"] call _fnc_stop};
+    // Only Webknight AI are guided; other AI reach the fight only while TrueNavMesh walks them.
+    if (!_wbk && {!_scripted}) exitWith {["not walked by TrueNavMesh"] call _fnc_stop};
     if ((_group getVariable [QGVAR(guideGoal), []]) isNotEqualTo []) exitWith {["Zeus move"] call _fnc_stop};
     if ((units _group) findIf {!isNull objectParent _x} != -1) exitWith {["in a vehicle"] call _fnc_stop};
 

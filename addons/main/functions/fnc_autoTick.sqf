@@ -21,9 +21,6 @@ params ["_group", "_state", "_leader"];
 
 private _now = CBA_missionTime;
 private _forced = _state getOrDefault ["forced", false];
-// With "Walk AI inside walk networks" off, a group given a Zeus order is a plain smart
-// group: it carries the order out, then goes back to its own AI (guided).
-if (!_forced && {!GVAR(takeOver)}) exitWith {_state set ["auto", false]; true};
 if (!_forced && {_group getVariable [QGVAR(noGuide), false]}) exitWith {false};
 // Only while standing by (not under a Zeus order or reacting to contact), or on a move
 // of its own AI's that TrueNavMesh is walking.
@@ -38,6 +35,8 @@ if (!isNil {_group getVariable QGVAR(intent)} || {!isNil {_group getVariable QGV
 };
 if (_now < (_state getOrDefault ["nextAuto", 0])) exitWith {true};
 _state set ["nextAuto", _now + 1];
+// Webknight's AI showed up on it after it was taken over (it attaches a moment after spawn).
+if (!_forced && {GVAR(skipWebknight)} && {[_group] call FUNC(isWebknight)}) exitWith {false};
 
 private _me = getPosASL _leader;
 if (count ([[_me]] call FUNC(findArea)) > 0) then {_state set ["autoIn", _now]};

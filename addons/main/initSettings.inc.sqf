@@ -281,36 +281,12 @@ _category = [SETTINGS_CATEGORY, "Combat"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-_category = [SETTINGS_CATEGORY, "Guiding (any AI, navigation only)"];
-
-[
-    QGVAR(takeOver), "CHECKBOX",
-    ["Walk AI inside walk networks", "On by default. AI groups inside a walk network are walked by TrueNavMesh itself (the game's own walking doesn't know the walls of placed structures and lets men clip through them). Their own AI (vanilla or LAMBS) still picks where to go (waypoints, combat moves) and does the spotting and fighting. Back to normal 8 s after leaving the network. Webknight AI and AI in players' squads are only guided. Off: everyone is only guided."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
+_category = [SETTINGS_CATEGORY, "Walk networks"];
 
 [
     QGVAR(takeOverMax), "SLIDER",
-    ["Most men walked at once", "Cap on AI walked inside walk networks at the same time, per machine (server or headless client). Groups over the cap are guided instead."],
+    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, reaching fights, cover and peeks inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client). AI in players' squads and garrisoned AI (pathing off) are left alone."],
     _category, [5, 200, 40, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(guideAI), "CHECKBOX",
-    ["Guide all AI through walk networks", "All AI keep their own AI (vanilla or LAMBS: spotting, cover, fighting, where to go), but when they're inside a walk network, or heading into one, and can't walk straight there, TrueNavMesh hands them the real way through as move points, opens doors and does climbs and ladders.."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(guideMax), "SLIDER",
-    ["Most men guided at once", "Cap on AI guided through walk networks at the same time, per machine (server or headless client). Webknight units don't count."],
-    _category, [5, 150, 30, 0], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(guidePlayers), "CHECKBOX",
-    ["Guide AI in players' squads", "AI in a player's group are guided to where the player sent them, or back to him, through walk networks. Players don't need the mod. AI that run on another player's machine are only helped back to him when stuck behind, without climbs or ladders."],
-    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [

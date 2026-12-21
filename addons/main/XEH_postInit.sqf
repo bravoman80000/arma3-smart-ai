@@ -28,20 +28,20 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
-    diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: guideAI %4, takeOver %5, ownSpotting %6, reachFight %7, debug %8",
-        profileName, isServer, !hasInterface && {!isServer}, GVAR(guideAI), GVAR(takeOver), GVAR(ownSpotting),
+    diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, guide Webknight %5, ownSpotting %6, reachFight %7, debug %8",
+        profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(guideWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
 }, [], 2] call CBA_fnc_waitAndExecute;
 [{
     if (!GVAR(debug)) exitWith {};
     private _spots = 0;
     {_spots = _spots + count (_y getOrDefault ["pos", []])} forEach GVAR(areas);
-    diag_log format ["[TrueNavMesh] %1 Status: %2 networks (%3 spots), %4 smart groups, %5 guided men, %6 AI men, FPS %7",
+    diag_log format ["[TrueNavMesh] %1 Status: %2 networks (%3 spots), %4 smart groups, %5 guided Webknight men, %6 AI men, FPS %7",
         CBA_missionTime toFixed 0, count GVAR(areas), _spots, count (GVAR(groups) select {!isNull _x}), GVAR(guidedCount),
         {!isPlayer _x} count allUnits, round diag_fps];
 }, 60] call CBA_fnc_addPerFrameHandler;
 
-// Any AI (and Webknight AI, and AI in players' squads) guided through walk networks
+// AI entering walk networks are taken over; Webknight AI are guided through them
 [LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
 // Reach the fight: groups in walk networks go where they can see enemies they know about.

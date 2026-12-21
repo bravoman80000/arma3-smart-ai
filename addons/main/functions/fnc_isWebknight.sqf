@@ -11,8 +11,8 @@
  * <BOOL>
  */
 params ["_group"];
+// Only men Webknight's own AI drives. (Other Webknight mods, like IMS and AVS, put
+// WBK_ variables on every unit: those are normal AI.)
 (units _group) findIf {
-    private _u = _x;
-    (allVariables _u) findIf {(_x select [0, 4]) == "wbk_"} != -1
-    || {(toLowerANSI typeOf _u) find "wbk" >= 0}
+    !isNil {_x getVariable "WBK_AI_AttachedHandlers"} || {!isNil {_x getVariable "WBK_CovieAI"}}
 } != -1

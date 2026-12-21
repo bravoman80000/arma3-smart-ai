@@ -1,28 +1,15 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Guiding: AI nobody made smart keep their own brain (vanilla, LAMBS, Webknight...) for
- * everything (spotting, cover, suppression, fighting, where to go), and TrueNavMesh only
- * helps them get there. Whenever a man is inside a walk network, or is heading into one,
- * and can't simply walk straight to where he's going, TrueNavMesh plans the real way through
- * and hands him its next straight stretch as his move point, opening doors on the way
- * (and, for men this machine runs, doing climbs, vaults, drops, ladders and jumps).
- *
- * Who is guided (each has a setting):
- *  - Any AI group: toward where its own AI is moving (Zeus waypoints, LAMBS moves...);
- *    followers toward their leader. Capped by a number of men.
- *  - AI in a player's group: toward the move point the player gave them, or back to the
- *    player. The move order is a plain game command, so players don't need the mod.
- *    AI that run on another player's machine are only helped back to the player (their
- *    exact orders can't be read from here) and skip climbs and ladders.
- *  - Webknight's scripted AI (Covenant, Flood...): toward wherever their own AI sends them
- *    (their target, flanking points, Zeus waypoints) or a Zeus "Move here", but only
- *    while they can't see their target (in sight, their own AI strafes and fights).
- *
- * Runs every half second where AI are local (server, headless clients); the server also
- * guides the AI in players' groups.
+ * Every half second where AI are local (server, headless clients):
+ *  - Any AI group (vanilla, LAMBS) whose leader is inside a walk network is taken over:
+ *    from then on TrueNavMesh walks it (see autoTick, groupTick), up to a number of men.
+ *    AI in players' squads and garrisoned AI (pathing off) are left alone.
+ *  - Webknight's scripted AI (Covenant...) is guided: it keeps its own AI, and TrueNavMesh
+ *    hands it the real way through as move points (opening doors, doing climbs) toward
+ *    wherever its own AI sends it, a Zeus "Move here" or its place for a fight, but only
+ *    while it can't see its target (in sight, its own AI strafes and fights).
  */
-if (!GVAR(guideAI) && {!GVAR(guidePlayers)} && {!GVAR(guideWebknight)}) exitWith {};
 if (count GVAR(areas) == 0) exitWith {};
 
 private _now = CBA_missionTime;
@@ -74,8 +61,7 @@ private _fnc_release = {
         continue;
     };
     if (_wbk && {!GVAR(guideWebknight)}) then {continue};
-    if (_players && {!GVAR(guidePlayers)}) then {continue};
-    if (!_wbk && {!_players} && {!GVAR(guideAI)}) then {continue};
+    if (_players) then {continue};
 
     if (isNil "_g") then {
         _g = createHashMapFromArray [
@@ -88,7 +74,7 @@ private _fnc_release = {
     private _inNet = count ([[_me]] call FUNC(findArea)) > 0;
     // Inside a walk network a whole group is walked by TrueNavMesh (its own AI still picks
     // where to go and fights): see autoTick. The leader decides for the group.
-    if (_inNet && {GVAR(takeOver)} && {!_wbk} && {!_players} && {_unit == _leader} && {local _group}
+    if (_inNet && {!_wbk} && {_unit == _leader} && {local _group}
         && {isNil {_group getVariable QGVAR(state)}}
         && {(units _group) findIf {!isNull objectParent _x} == -1}
     ) then {
@@ -109,7 +95,10 @@ private _fnc_release = {
             };
         };
         if (!isNil {_group getVariable QGVAR(state)}) then {continue};
+        if (_men + count units _group > GVAR(takeOverMax)) then {[_group, "Not walked (too many men walked: setting)", 1] call _fnc_label};
     };
+    // Only Webknight AI is guided.
+    if (!_wbk) then {continue};
     if (_inNet) then {[_group, "Guided (own AI, straight walk)", 1] call _fnc_label};
 
     // Fall guard: a man who drops through a floor or out of the hull of a structure
@@ -256,10 +245,7 @@ private _fnc_release = {
         };
         continue;
     };
-    if (!_wbk) then {
-        if (_guided >= GVAR(guideMax) && {!(_g get "active")}) then {[_group, "Not guided (too many guided)", 1] call _fnc_label; continue};
-        _guided = _guided + 1;
-    };
+    _guided = _guided + 1;
 
     if (!(_g get "planning") && {(_g get "path") isEqualTo [] || {_goal distance (_g get "tgtPos") > 4} || {_now > (_g get "planT") + 8}}) then {
         if (GVAR(debug) && {(_g get "tgtPos") isEqualTo [] || {_goal distance (_g get "tgtPos") > 4}}) then {

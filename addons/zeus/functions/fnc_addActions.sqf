@@ -58,10 +58,10 @@ private _fnc_sub = {
     [_groups, "MOVE", [_spot, "RUN"]] call EFUNC(main,sendOrder);
 }]] call _fnc_add;
 [QGVAR(hold), "Hold (stay put)", _order, _any, ["HOLD"]] call _fnc_add;
-[QGVAR(noGuide), "Don't guide this group", {
+[QGVAR(noGuide), "Leave to its own AI (no TrueNavMesh)", {
     {_x setVariable [QEGVAR(main,noGuide), true, true]} forEach ([_objects, _groups] call FUNC(getGroups));
 }, {([_objects, _groups] call FUNC(getGroups)) findIf {!(_x getVariable [QEGVAR(main,noGuide), false])} != -1}, []] call _fnc_add;
-[QGVAR(guide), "Guide this group again", {
+[QGVAR(guide), "Let TrueNavMesh take it again", {
     {_x setVariable [QEGVAR(main,noGuide), nil, true]} forEach ([_objects, _groups] call FUNC(getGroups));
 }, {([_objects, _groups] call FUNC(getGroups)) findIf {_x getVariable [QEGVAR(main,noGuide), false]} != -1}, []] call _fnc_add;
 
