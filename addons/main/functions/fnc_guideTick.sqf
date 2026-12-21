@@ -25,7 +25,7 @@ private _walked = createHashMap; // side -> men walked
 private _seen = missionNamespace getVariable [QGVAR(sidesSeen), createHashMap];
 GVAR(sidesSeen) = _seen;
 {_seen set [_x, _now]} forEach keys _walked;
-private _sides = {_now - _y < 30} count _seen;
+private _sides = {_now - (_seen get _x) < 30} count (keys _seen);
 private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
 
 {
@@ -71,7 +71,7 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     private _side = side _group;
     if !(_side in _seen) then {
         _seen set [_side, _now];
-        _sides = {_now - _y < 30} count _seen;
+        _sides = {_now - (_seen get _x) < 30} count (keys _seen);
         _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     };
     _seen set [_side, _now];
