@@ -60,6 +60,43 @@ if ((_u getOrDefault ["mode", ""]) == "CLOSE") exitWith {
     false
 };
 
+// Webknight AI (Covenant): TrueNavMesh walks them while their target is out of sight;
+// with it in sight (or close enough for melee) their own AI fights: strafing, dodges,
+// sword lunges, charges. Pathing comes back on for that, and goes off again 3 s after
+// they lose sight of it.
+if (!isNil {_unit getVariable "WBK_AI_AttachedHandlers"} || {!isNil {_unit getVariable "WBK_CovieAI"}}) exitWith {
+    if (_now >= (_u getOrDefault ["nextLook", 0])) then {
+        _u set ["nextLook", _now + 0.3];
+        private _en = if (!isNil "WBK_Covie_FindTarget") then {_unit call WBK_Covie_FindTarget} else {_unit findNearestEnemy _unit};
+        if (!isNil "_en" && {_en isEqualType objNull} && {!isNull _en} && {alive _en} && {
+            (_unit distance _en) < 4
+            || {(_unit distance _en) < 400 && {([_en, "FIRE", _unit] checkVisibility [aimPos _unit, eyePos _en]) >= 0.5}}
+        }) then {
+            _u set ["wbkUntil", _now + 3];
+            _u set ["target", _en];
+        };
+    };
+    if (_now <= (_u getOrDefault ["wbkUntil", -1])) exitWith {
+        if ((_u get "mode") != "WBK") then {
+            if ((_u get "mode") == "ACT") exitWith {};
+            [_unit, _u] call FUNC(stand);
+            _unit enableAI "ANIM";
+            _unit enableAI "PATH";
+            _u set ["mode", "WBK"];
+            if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 (Webknight) sees %3: its own AI fights", _now toFixed 1, _unit, _u get "target"]};
+        };
+        (_u get "mode") == "WBK"
+    };
+    if ((_u get "mode") == "WBK") then {
+        _unit disableAI "PATH";
+        doStop _unit;
+        _u set ["mode", "STAND"];
+        _u set ["anim", ""];
+        _u set ["target", objNull];
+    };
+    false
+};
+
 if (_now >= (_u getOrDefault ["nextLook", 0])) then {
     _u set ["nextLook", _now + 0.25 + random 0.1];
     private _t = [_unit] call FUNC(findThreat);

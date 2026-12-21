@@ -85,13 +85,6 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
             [_unit, [0, 0, 0]] remoteExec ["setVelocity", _unit];
             [_unit, _back] remoteExec ["setPosASL", _unit];
         };
-        // Put back again and again: whatever he's walking to is behind that wall. Have the
-        // guiding plan him a real way there, now.
-        private _hits = (_unit getVariable [QGVAR(wallHits), []]) select {_x > CBA_missionTime - 5};
-        _hits pushBack CBA_missionTime;
-        _unit setVariable [QGVAR(wallHits), _hits];
-        private _g = _unit getVariable QGVAR(guide);
-        if (count _hits >= 2 && {!isNil "_g"}) then {_g set ["wallStuck", CBA_missionTime]; _g set ["planT", -1e9]};
         if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] Wall guard: %1 went through a wall, put back", _unit]};
     } else {
         _unit setVariable [QGVAR(lastGood), _p];

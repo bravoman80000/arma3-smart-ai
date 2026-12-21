@@ -31,7 +31,7 @@ if (_how == 2 && {_d < _arrive} && {abs ((_target select 2) - (_pos select 2)) <
 if (_d < 0.55 && {abs ((_target select 2) - (_pos select 2)) < 1.6}) exitWith {1};
 
 private _now = CBA_missionTime;
-private _direct = _how > 0 || {GVAR(moveMethod) == "DIRECT"} || {([_unit, "STOP"] call FUNC(moveAnim)) == ""};
+private _direct = _how > 0 || {([_unit, "STOP"] call FUNC(moveAnim)) == ""};
 
 // Switching between scripted and game walking mid-move
 if ((_u get "mode") == "MOVE" && {(_u getOrDefault ["direct", false]) != _direct || {(_u getOrDefault ["how", 0]) != _how}}) then {
@@ -85,7 +85,12 @@ if (_d < (_u get "bestD") - 0.25) then {
 if (_stuck) exitWith {2};
 
 if (_direct) then {
-    if ((_u get "destPos") isNotEqualTo _target) then {
+    // (Some AI scripts, like Webknight's, keep giving their men move orders of their own:
+    // the leg wins.)
+    if ((_u get "destPos") isNotEqualTo _target || {_how == 1 && {_now > (_u getOrDefault ["destCheck", 0])} && {
+        _u set ["destCheck", _now + 0.5];
+        ((expectedDestination _unit) select 0) distance2D (ASLToAGL _target) > 1.5
+    }}) then {
         _u set ["destPos", _target];
         _unit forceSpeed ([2, 4.5] select (_pace == "RUN"));
         if (_how == 2) then {

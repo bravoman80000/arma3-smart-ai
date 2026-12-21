@@ -114,7 +114,8 @@ if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
         private _uu = _x getVariable QGVAR(state);
         if (!isNil "_uu") then {
             if ((_x getVariable [QGVAR(crouch), false]) isNotEqualTo _alert) then {_x setVariable [QGVAR(crouch), _alert]};
-            if (_setPos) then {_x setUnitPos _posMode};
+            // (Not Webknight's Covenant: their own AI sets their stance.)
+            if (_setPos && {isNil {_x getVariable "WBK_AI_AttachedHandlers"}}) then {_x setUnitPos _posMode};
             // Cover moves: pathing on while he stands, so the game's cover behaviour can
             // move him a little. Back he comes if he goes too far, up or down, or off the mesh.
             private _anchor = _x getVariable QGVAR(coverAnchor);
@@ -158,7 +159,7 @@ if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
             } else {
                 if (!isNil "_anchor") then {
                     _x setVariable [QGVAR(coverAnchor), nil];
-                    if ((_uu getOrDefault ["mode", ""]) != "CLOSE" && {!(_uu getOrDefault ["direct", false]) || {(_uu getOrDefault ["mode", ""]) != "MOVE"}}) then {_x disableAI "PATH"};
+                    if (!((_uu getOrDefault ["mode", ""]) in ["CLOSE", "WBK"]) && {!(_uu getOrDefault ["direct", false]) || {(_uu getOrDefault ["mode", ""]) != "MOVE"}}) then {_x disableAI "PATH"};
                 };
             };
         };

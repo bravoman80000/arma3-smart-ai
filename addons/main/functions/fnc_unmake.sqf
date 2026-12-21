@@ -21,7 +21,6 @@ if (!isNull _group) then {
     _group setVariable [QGVAR(status), nil, true];
     _group setVariable [QGVAR(leash), nil, true];
     _group setVariable [QGVAR(breachSquad), nil, true];
-    _group setVariable [QGVAR(guideGoal), nil];
     _group setVariable ["lambs_danger_disableGroupAI", nil, true];
 };
 GVAR(groups) = GVAR(groups) - [_group];

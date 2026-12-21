@@ -200,7 +200,7 @@ if (_now >= (_u getOrDefault ["nextFan", 0])) then {
         };
     };
     // The slot was checked walkable in a straight line: the game walks it (smooth).
-    _u set ["fanHow", [_how min 1, 1] select (GVAR(engineWalk) == "ALL")];
+    _u set ["fanHow", _how min 1];
     _u set ["fan", _fan];
     // 5. Speed: compare with my slot next to where the leader is now, along his heading.
     private _gap = 0;

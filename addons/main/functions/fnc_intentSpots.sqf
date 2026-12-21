@@ -67,6 +67,44 @@ private _fnc_sees = {
     _los
 };
 
+// A place that sees him, moved to cover close by if there is any: [pos, true, in cover].
+private _fnc_cover = {
+    params ["_i", "_p"];
+    // Cover close by: floor points of this spot within 3 m, nearest first.
+    private _best = [];
+    private _pts = [];
+    _p params ["_px", "_py"];
+    for "_dx" from -3 to 3 do {
+        for "_dy" from -3 to 3 do {
+            {
+                if ((_x select 3) == _i) then {
+                    private _q = _x select [0, 3];
+                    private _dq = _q distance2D _p;
+                    if (_dq <= 3) then {_pts pushBack [_dq, _q]};
+                };
+            } forEach (_cells getOrDefault [[floor _px + _dx, floor _py + _dy], []]);
+        };
+    };
+    _pts sort true;
+    private _toward = vectorNormalized ((_P vectorDiff _p) vectorMultiply [1, 1, 0]);
+    private _side = [-(_toward select 1), _toward select 0, 0];
+    {
+        if (_forEachIndex >= 14) exitWith {};
+        private _q = _x select 1;
+        if ([_q] call _fnc_sees) then {
+            private _t = vectorNormalized ((_P vectorDiff _q) vectorMultiply [1, 1, 0]);
+            // Low cover: something in front at waist height.
+            private _low = (lineIntersectsSurfaces [_q vectorAdd [0, 0, 0.8], (_q vectorAdd [0, 0, 0.8]) vectorAdd (_t vectorMultiply 1.5), _en, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo [];
+            // Corner: half a metre to one side the enemy can't be seen.
+            private _corner = !_low && {
+                !([_q vectorAdd (_side vectorMultiply 0.6)] call _fnc_sees) || {!([_q vectorAdd (_side vectorMultiply -0.6)] call _fnc_sees)}
+            };
+            if (_low || {_corner}) exitWith {_best = _q};
+        };
+    } forEach _pts;
+    if (_best isNotEqualTo []) then {[_best, true, true]} else {[_p, true, false]}
+};
+
 private _out = [];
 if (!_melee) then {
     private _cands = [];
@@ -85,45 +123,31 @@ if (!_melee) then {
         if (_out findIf {((_x select 0) distance _p) < 2} == -1) then {
             _tested = _tested + 1;
             if ([_p] call _fnc_sees) then {
-                // Cover close by: floor points of this spot within 3 m, nearest first.
-                private _best = [];
-                private _pts = [];
-                _p params ["_px", "_py"];
-                for "_dx" from -3 to 3 do {
-                    for "_dy" from -3 to 3 do {
-                        {
-                            if ((_x select 3) == _i) then {
-                                private _q = _x select [0, 3];
-                                private _dq = _q distance2D _p;
-                                if (_dq <= 3) then {_pts pushBack [_dq, _q]};
-                            };
-                        } forEach (_cells getOrDefault [[floor _px + _dx, floor _py + _dy], []]);
-                    };
-                };
-                _pts sort true;
-                private _toward = vectorNormalized ((_P vectorDiff _p) vectorMultiply [1, 1, 0]);
-                private _side = [-(_toward select 1), _toward select 0, 0];
-                {
-                    if (_forEachIndex >= 14) exitWith {};
-                    private _q = _x select 1;
-                    if ([_q] call _fnc_sees) then {
-                        private _t = vectorNormalized ((_P vectorDiff _q) vectorMultiply [1, 1, 0]);
-                        // Low cover: something in front at waist height.
-                        private _low = (lineIntersectsSurfaces [_q vectorAdd [0, 0, 0.8], (_q vectorAdd [0, 0, 0.8]) vectorAdd (_t vectorMultiply 1.5), _en, objNull, true, 1, "GEOM", "NONE"]) isNotEqualTo [];
-                        // Corner: half a metre to one side the enemy can't be seen.
-                        private _corner = !_low && {
-                            !([_q vectorAdd (_side vectorMultiply 0.6)] call _fnc_sees) || {!([_q vectorAdd (_side vectorMultiply -0.6)] call _fnc_sees)}
-                        };
-                        if (_low || {_corner}) exitWith {_best = _q};
-                    };
-                } forEach _pts;
-                if (_best isNotEqualTo []) then {_out pushBack [_best, true, true]} else {_out pushBack [_p, true, false]};
+                _out pushBack ([_i, _p] call _fnc_cover);
             };
         };
     } forEach _cands;
     // Places in cover first, keeping the cheapest order otherwise.
     private _covered = _out select {_x select 2};
     _out = _covered + (_out - _covered);
+    // Also a few on his own floor, closest to him first (for men who'd rather go down
+    // and fight him up close: shotguns, SMGs, sometimes ARs and riflemen).
+    private _level = [];
+    {
+        private _d = _x distance2D _P;
+        if (abs ((_x select 2) - (_P select 2)) < 1.5 && {_d > 2.5} && {_d < 40} && {_forEachIndex call _ok}) then {_level pushBack [_d, _forEachIndex]};
+    } forEach _pos;
+    _level sort true;
+    private _added = 0;
+    {
+        if (_forEachIndex >= 12 || {_added >= 3}) exitWith {};
+        _x params ["", "_i"];
+        private _p = _pos select _i;
+        if (_out findIf {((_x select 0) distance _p) < 2} == -1 && {[_p] call _fnc_sees}) then {
+            _out pushBack ([_i, _p] call _fnc_cover);
+            _added = _added + 1;
+        };
+    } forEach _level;
 };
 if (_out isEqualTo []) then {
     private _best = -1;

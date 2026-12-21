@@ -17,16 +17,26 @@
  * Return Value:
  * Area <HASHMAP>
  */
-params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false], ["_up", GVAR(scanUp)], ["_down", GVAR(scanDown)], ["_spacing", 0], ["_parkour", false]];
+params ["_center", ["_radius", GVAR(defaultRadius)], ["_eden", false], ["_up", GVAR(scanUp)], ["_down", GVAR(scanDown)], ["_spacing", 0], ["_parkour", false], ["_box", []]];
 
-_radius = _radius min ([GVAR(maxRadius), 150] select _eden) max 5;
-if (_spacing <= 0) then {_spacing = [GVAR(spacing), 0.35] select _parkour};
+_radius = _radius min ([GVAR(maxRadius), 213] select _eden) max 5;
+if (_spacing <= 0) then {_spacing = [1, 0.35] select _parkour};
 _spacing = _spacing max 0.25 min 2;
 private _n = ceil (_radius / _spacing);
 private _columns = [];
 for "_ix" from -_n to _n do {
     for "_iy" from -_n to _n do {
-        if (_ix * _ix + _iy * _iy <= _n * _n) then {_columns pushBack [_ix, _iy]};
+        if (_box isEqualTo []) then {
+            if (_ix * _ix + _iy * _iy <= _n * _n) then {_columns pushBack [_ix, _iy]};
+        } else {
+            // A Walk Network logic's box (or oval), turned with the logic.
+            _box params ["_ba", "_bb", "_bdir", "_brect"];
+            private _wx = _ix * _spacing;
+            private _wy = _iy * _spacing;
+            private _lx = _wx * cos _bdir - _wy * sin _bdir;
+            private _ly = _wx * sin _bdir + _wy * cos _bdir;
+            if ([((_lx / _ba) ^ 2) + ((_ly / _bb) ^ 2) <= 1, abs _lx <= _ba && {abs _ly <= _bb}] select _brect) then {_columns pushBack [_ix, _iy]};
+        };
     };
 };
 

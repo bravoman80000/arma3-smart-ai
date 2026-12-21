@@ -41,15 +41,15 @@ _pick spawn {
         private _origin = getPosASL _logic;
         private _dir = getDir _logic;
         [format ["Baking %1 of %2 (%3 m)...", _forEachIndex + 1, count _logics, round _radius]] call FUNC(feedback);
-        private _up = ((_logic get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
-        private _down = ((_logic get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
+        private _box = [_logic] call FUNC(logicBox);
+        _box params ["", "", "", "", "_up", "_down"];
         private _spacing = (_logic get3DENAttribute QGVAR(spacing)) param [0, 0];
         if !(_spacing isEqualType 0) then {_spacing = 0};
         // The module decides (older logics saved 0 = "the setting": 1 m now).
         if (_spacing <= 0) then {_spacing = 1};
         private _parkour = (_logic get3DENAttribute QGVAR(parkour)) param [0, false];
         if !(_parkour isEqualType true) then {_parkour = false};
-        private _area = [_origin, _radius, true, _up, _down, _spacing, _parkour] call FUNC(scanArea);
+        private _area = [_origin, _radius, true, _up, _down, _spacing, _parkour, _box select [0, 4]] call FUNC(scanArea);
         // Overlapping logics: each floor point is meshed only by the logic whose centre is
         // closest (plus a 1.5 m margin each way so the seams join at mission start), so
         // overlapping networks don't double up.
@@ -59,8 +59,7 @@ _pick spawn {
                 private _o = getPosASL _x;
                 private _r = [_x] call FUNC(logicRadius);
                 if ((_o distance2D _origin) < _r + _radius) then {
-                    private _u = ((_x get3DENAttribute QGVAR(up)) param [0, 25]) max 2;
-                    private _dn = ((_x get3DENAttribute QGVAR(down)) param [0, 15]) max 2;
+                    ([_x] call FUNC(logicBox)) params ["", "", "", "", "_u", "_dn"];
                     _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u];
                 };
             };

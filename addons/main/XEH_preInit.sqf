@@ -16,16 +16,13 @@ GVAR(rayIgnore) = [];         // objects rays look through (door props while sca
 GVAR(noWalk) = createHashMap;     // lowercase class -> never walked on (setting + Zeus)
 GVAR(doorClasses) = createHashMap; // class -> is a standalone door prop
 GVAR(busyLinks) = createHashMap;  // ladder or jump -> the man on it now
-GVAR(guideActs) = [];             // guided men in a climb, ladder or jump: [unit, guide, to, type, extra]
-GVAR(guideActPfh) = -1;
-GVAR(guidedCount) = 0;
-GVAR(guideLabeled) = [];          // groups carrying a guiding label for Zeus
 GVAR(wallGuardUnits) = [];        // men inside a walk network (wall guard)
 GVAR(wallGuardNext) = 0;            // men the wall guard watches
 GVAR(ladderClasses) = createHashMap; // class -> how many ladders its config lists
 GVAR(intentGroups) = [];          // groups reaching a fight (intentTick)
 GVAR(intentQueue) = [];           // groups waiting their turn to think (intentTick)
 GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton (moveAnim, peekTick)
+GVAR(weaponKind) = createHashMap; // weapon class -> 0 close, 1 either, 2 from above (intentTick)
 
 // Animation sets per skeleton (CfgVehicles "moves"). Only the normal human skeleton
 // is known; units on other skeletons path around climbs. See fnc_skeleton.sqf.

@@ -16,9 +16,8 @@
  *    one of them is killed or hit; all groups together send at most a set number of men
  *    at one enemy;
  *  - an enemy only heard through walls is acted on with a chance per wall.
- * Guiding (guideTick) walks the men who go; their own AI fights once they see him.
- * Groups TrueNavMesh walks itself (scripted walking): a group of one or two goes as a
- * whole; from bigger groups each man who goes is split off into a group of his own that
+ * Only groups TrueNavMesh walks (every AI group inside a walk network): a group of one
+ * or two goes as a whole; from bigger groups each man who goes is split off into a group of his own that
  * walks to his spot and holds it, and rejoins his group when it's over (intentEnd).
  * Webknight AI (setting) and Brutes go straight for the enemy (melee), with the same limits.
  */
@@ -43,12 +42,61 @@ private _fnc_role = {
     10 + random 1
 };
 
-private _fnc_hold = {
+
+// What a man's weapon wants: 0 close (shotguns, SMGs, pistols: go down and in), 1 either
+// (rifles, ARs), 2 from above (DMRs, snipers). Cached per weapon class.
+private _fnc_kind = {
     params ["_u"];
-    // Walked by TrueNavMesh: the group holds by its own order (HOLD).
-    if (_scripted) exitWith {};
-    _u setVariable [QGVAR(intentHold), getPosASL _u];
-    if (local _u) then {doStop _u} else {[_u] remoteExec ["doStop", _u]};
+    private _w = primaryWeapon _u;
+    if (_w == "") exitWith {0};
+    private _k = GVAR(weaponKind) getOrDefault [_w, -1];
+    if (_k isEqualTo -1) then {
+        private _cfg = configFile >> "CfgWeapons" >> _w;
+        private _cur = toLowerANSI getText (_cfg >> "cursor");
+        private _mags = getArray (_cfg >> "magazines");
+        private _ammo = if (_mags isEqualTo []) then {""} else {getText (configFile >> "CfgMagazines" >> (_mags select 0) >> "ammo")};
+        private _a = configFile >> "CfgAmmo" >> _ammo;
+        private _la = toLowerANSI _ammo;
+        private _shot = getText (_a >> "simulation") == "shotSpread" || {"pellet" in _la} || {"buck" in _la} || {"slug" in _la} || {"gauge" in _la};
+        _k = switch (true) do {
+            case (_shot || {_cur in ["smg"]}): {0};
+            case (_cur == "srifle"): {2};
+            default {1};
+        };
+        GVAR(weaponKind) set [_w, _k];
+    };
+    _k
+};
+
+// A spot for this man: from above (a firing point over the enemy) or down on his floor,
+// by weapon. ARs and riflemen go either way (more often down when someone already holds
+// above), DMRs and snipers mostly stay up, shotguns and SMGs go down. Spots others of
+// the group already went for are taken last.
+private _fnc_pick = {
+    params ["_u", "_it"];
+    private _spots = _it get "spots";
+    if (_spots isEqualTo []) exitWith {[]};
+    private _P = _it get "P";
+    private _taken = ((_it get "goers") select {(_x select 0) != _u}) apply {((_x select 0) getVariable [QGVAR(intentGoal), [[0, 0, -1e6]]]) select 0};
+    private _highTaken = _taken findIf {((_x select 2) - (_P select 2)) > 2} != -1;
+    private _wantHigh = switch ([_u] call _fnc_kind) do {
+        case 2: {random 1 < 0.85};
+        case 0: {random 1 < 0.1};
+        default {random 1 < ([0.5, 0.3] select _highTaken)};
+    };
+    private _best = [];
+    private _bestS = -1e9;
+    {
+        _x params ["_q", "_los", "_cover"];
+        private _el = (_q select 2) - (_P select 2);
+        private _high = _el > 2;
+        private _s = (100 - _forEachIndex * 3) + ([0, 15] select _los) + ([0, 6] select _cover);
+        if (_wantHigh isEqualTo _high) then {_s = _s + 40};
+        if (!_wantHigh && {abs _el < 1.5}) then {_s = _s + 10};
+        if (_taken findIf {(_x distance _q) < 1.5} != -1) then {_s = _s - 60};
+        if (_s > _bestS) then {_bestS = _s; _best = _q};
+    } forEach _spots;
+    _best
 };
 
 // One more man sets off, if the limits allow. Returns true if one did.
@@ -71,11 +119,10 @@ private _fnc_addGoer = {
     private _u = (_cands select 0) select 1;
     private _spots = _it get "spots";
     if (_spots isEqualTo []) exitWith {false};
-    private _spot = (_spots select ((count _goers) mod (count _spots))) select 0;
+    private _spot = [_u, _it] call _fnc_pick;
     private _depart = (_it getOrDefault ["nextDepart", 0]) max _now;
     _it set ["nextDepart", _depart + GVAR(reachStagger)];
     _goers pushBack [_u, damage _u];
-    if (isNil {_u getVariable QGVAR(intentHold)}) then {[_u] call _fnc_hold};
     _u setVariable [QGVAR(intentGoal), [_spot, _depart]];
     _it set ["lastAdd", _now];
     if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Reach fight %2: %3 (%4) goes to %5 at +%6 s", _now toFixed 1, groupId _group, _u, typeOf _u, _spot apply {round _x}, (_depart - _now) toFixed 1]};
@@ -87,7 +134,7 @@ private _fnc_spots = {
     params ["_group", "_it", "_area", "_P"];
     private _melee = _it get "melee";
     private _from = getPosASL leader _group;
-    private _spots = [_area, _from, _P, _it get "enemy", 6, _melee] call FUNC(intentSpots);
+    private _spots = [_area, _from, _P, _it get "enemy", 8, _melee] call FUNC(intentSpots);
     _it set ["spots", _spots];
     _it set ["P", _P];
     _it set ["planT", _now];
@@ -98,7 +145,7 @@ private _fnc_spots = {
             _x params ["_u"];
             private _ig = _u getVariable [QGVAR(intentGoal), []];
             if (alive _u && {_ig isNotEqualTo []}) then {
-                _u setVariable [QGVAR(intentGoal), [(_spots select (_forEachIndex mod count _spots)) select 0, _ig select 1]];
+                _u setVariable [QGVAR(intentGoal), [[_u, _it] call _fnc_pick, _ig select 1]];
             };
         } forEach (_it get "goers");
     };
@@ -113,7 +160,12 @@ private _fnc_dispatch = {
     private _spots = _it get "spots";
     if (_spots isEqualTo []) exitWith {};
     if (_it get "whole") exitWith {
-        private _spot = (_spots select 0) select 0;
+        private _spot = _it getOrDefault ["wholeSpot", []];
+        if (_spot isEqualTo [] || {(_it get "planT") != (_it getOrDefault ["wholeT", -1])}) then {
+            _spot = [leader _group, _it] call _fnc_pick;
+            _it set ["wholeSpot", _spot];
+            _it set ["wholeT", _it get "planT"];
+        };
         private _sent = _it get "sent";
         if (_sent isEqualTo [] || {!_see && {(_sent distance _spot) > 4}}) then {
             _it set ["sent", _spot];
@@ -157,7 +209,6 @@ private _fnc_group = {
     if (isNull _group || {!alive _leader} || {isPlayer _leader} || {!local _group}) exitWith {["no leader / not local"] call _fnc_stop};
     if ((units _group) findIf {isPlayer _x} != -1) exitWith {["player's group"] call _fnc_stop};
     private _wbk = !isNil {_leader getVariable "WBK_AI_AttachedHandlers"};
-    if (_wbk && {!GVAR(reachWebknight) || {!GVAR(guideWebknight)}}) exitWith {["Webknight off"] call _fnc_stop};
 
     if (_group getVariable [QGVAR(noGuide), false]) exitWith {["guiding off for group"] call _fnc_stop};
     private _st = _group getVariable QGVAR(state);
@@ -169,10 +220,8 @@ private _fnc_group = {
         !((_t == "HOLD" && {!(_st getOrDefault ["stayPut", false]) || {_st getOrDefault ["reacting", false]}})
             || {_t == "MOVE" && {_st getOrDefault ["reacting", false]}})
     }) exitWith {["TrueNavMesh order"] call _fnc_stop};
-    if (!isNil "_it" && {(_it get "scripted") isNotEqualTo _scripted}) exitWith {["walking changed (scripted / guided)"] call _fnc_stop};
-    // Only Webknight AI are guided; other AI reach the fight only while TrueNavMesh walks them.
-    if (!_wbk && {!_scripted}) exitWith {["not walked by TrueNavMesh"] call _fnc_stop};
-    if ((_group getVariable [QGVAR(guideGoal), []]) isNotEqualTo []) exitWith {["Zeus move"] call _fnc_stop};
+    // Only while TrueNavMesh walks the group.
+    if (!_scripted) exitWith {["not walked by TrueNavMesh"] call _fnc_stop};
     if ((units _group) findIf {!isNull objectParent _x} != -1) exitWith {["in a vehicle"] call _fnc_stop};
 
     // Which enemy: the one already going for while the group still knows about him,
@@ -243,13 +292,12 @@ private _fnc_group = {
         _it = createHashMapFromArray [
             ["enemy", _en], ["P", _P], ["spots", []], ["goers", []], ["start", _now], ["lastAdd", _now],
             ["planT", -1e9], ["fire", false], ["melee", _wbk || {"brute" in toLowerANSI typeOf _leader}], ["nextDepart", _now], ["lastSee", -1e9],
-            ["scripted", _scripted], ["whole", _scripted && {({alive _x} count units _group) <= 2}], ["children", []], ["sent", []]
+            ["scripted", _scripted], ["whole", ({alive _x} count units _group) <= 2], ["children", []], ["sent", []]
         ];
         _group setVariable [QGVAR(intent), _it];
         GVAR(intentGroups) pushBackUnique _group;
         if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Reach fight %2 (%3 men): going for %4 (%5), %6 m away, %7 m above/below", _now toFixed 1, groupId _group, count units _group, _en, typeOf _en, round (_me distance _P), round ((_P select 2) - (_me select 2))]};
-        {if (alive _x && {!isPlayer _x}) then {[_x] call _fnc_hold}} forEach units _group;
-        if (_scripted && {(_st get "task") != "HOLD"}) then {
+        if ((_st get "task") != "HOLD") then {
             // Stop where it is (it was walking to where its own AI wanted).
             [_group, "HOLD", [], true] call FUNC(order);
             _st set ["stayPut", false];
@@ -282,17 +330,7 @@ private _fnc_group = {
             if !([_group, _it] call _fnc_addGoer) then {_it set ["lastAdd", _now]};
         };
     };
-    if (_scripted) then {[_group, _it, _see] call _fnc_dispatch};
-    // Men holding stay put (their own AI, LAMBS or Webknight may try to move them on).
-    if (!_scripted) then {{
-        private _h = _x getVariable QGVAR(intentHold);
-        if (!isNil "_h" && {alive _x} && {(_x getVariable [QGVAR(intentGoal), []]) isEqualTo []}) then {
-            private _ed = expectedDestination _x;
-            if ((_ed select 1) != "DoNotPlan" && {((AGLToASL (_ed select 0)) distance2D _h) > 3}) then {
-                if (local _x) then {doStop _x} else {[_x] remoteExec ["doStop", _x]};
-            };
-        };
-    } forEach units _group};
+    [_group, _it, _see] call _fnc_dispatch;
 
     private _dz = round ((_P select 2) - (_me select 2));
     private _going = {alive (_x select 0)} count _goers;

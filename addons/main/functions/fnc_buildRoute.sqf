@@ -55,13 +55,8 @@ private _fnc_parkour = {(_info select _this) param [3, false]};
 private _fnc_engineOk = {
     params ["_spots"];
     if (_spots findIf {_x call _fnc_parkour} != -1) exitWith {false};
-    switch (GVAR(engineWalk)) do {
-        case "NEVER": {false};
-        // Every leg here is already proven walkable in a straight line (see below).
-        case "ALL": {true};
-        case "TERRAIN": {_spots findIf {(_info select _x) params ["_t", "_o", "_r"]; !(_t && {_o} && {!_r})} == -1};
-        default {_spots findIf {!((_info select _x) select 1)} == -1};
-    }
+    // Only open ground outdoors: inside structures the game's own walking clips walls.
+    _spots findIf {(_info select _x) params ["_t", "_o", "_r"]; !(_t && {_o} && {!_r})} == -1
 };
 
 // Pull tight: from each kept point, skip ahead while the straight line is walkable.

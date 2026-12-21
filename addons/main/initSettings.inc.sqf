@@ -27,12 +27,6 @@ private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(spacing), "SLIDER",
-    ["Scan spacing (m)", "Distance between sample points. Smaller finds narrow doorways more reliably but scans slower. 0.75 suits most buildings."],
-    _category, [0.5, 1.5, 0.75, 2], 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(defaultRadius), "SLIDER",
     ["Default scan radius (m)", "Starting radius of the Zeus Scan area dialog."],
     _category, [10, 100, 35, 0], 1
@@ -125,12 +119,6 @@ private _category = [SETTINGS_CATEGORY, "Scanning (advanced)"];
 _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
-    QGVAR(moveMethod), "LIST",
-    ["Movement method", "Animation: fully scripted steps along the route (precise, the default). Engine direct: the game walks each leg in a straight line (smoother, may wander)."],
-    _category, [["ANIM", "DIRECT"], ["Animation (scripted)", "Engine direct"], 0], 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(pace), "LIST",
     ["Default pace", "Pace of AI under a TrueNavMesh order unless ordered to run."],
     _category, [["WALK", "RUN"], ["Tactical walk", "Run"], 0], 1
@@ -161,12 +149,6 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(engineWalk), "LIST",
-    ["Game walks open stretches", "Where the game's own walking (smoother, natural) is used instead of TrueNavMesh's scripted steering. TrueNavMesh always steers through doorways, narrow spots, climbs and drops."],
-    _category, [["ALL", "WIDE", "TERRAIN", "NEVER"], ["Every straight stretch (smoothest, default)", "Any open floor (rooms, yards)", "Open ground outdoors only", "Never (always scripted)"], 0], 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(normalOutside), "CHECKBOX",
     ["Hunters outside are normal AI", "A group hunting (Extras) an enemy who is out in the open is just normal Arma AI (and LAMBS) until the enemy goes inside."],
     _category, true, 1
@@ -189,8 +171,8 @@ _category = [SETTINGS_CATEGORY, "Extras: hunting"];
 
 [
     QGVAR(skipWebknight), "CHECKBOX",
-    ["Leave Webknight AI alone", "Units driven by Webknight's scripted AI (Covenant, Zombies & Creatures...) never take TrueNavMesh orders, so the two don't fight over them (they are still guided)."],
-    _category, true, 1
+    ["Leave Webknight AI alone", "Off (default): Webknight's Covenant are walked inside walk networks like any AI while they can't see their target, and fight with their own AI (strafing, melee...) once they can. On: they're left to their own AI completely."],
+    _category, false, 1
 ] call CBA_fnc_addSetting;
 
 _category = [SETTINGS_CATEGORY, "Extras: breaching squads"];
@@ -301,12 +283,6 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
-[
-    QGVAR(guideWebknight), "CHECKBOX",
-    ["Guide Webknight AI", "Units run by Webknight's scripted AI (Covenant, Flood...) keep their own AI, but when their enemy is out of sight and inside (or they are inside) a walk network, TrueNavMesh gives them the real way there as their move point and opens doors for them."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
 _category = [SETTINGS_CATEGORY, "Reach the fight"];
 
 [
@@ -349,12 +325,6 @@ _category = [SETTINGS_CATEGORY, "Reach the fight"];
     QGVAR(reachMuffle), "SLIDER",
     ["Chance per wall (heard enemies)", "An enemy nobody in the group can see is only acted on with this chance per wall between them (0.5: one wall 50%, two walls 25%). Rolled once per enemy."],
     _category, [0, 1, 0.5, 2], 1
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(reachWebknight), "CHECKBOX",
-    ["Webknight AI too", "Covenant and other Webknight AI also reach the fight when their target is out of sight (straight to it, for melee), with the same limits on how many go."],
-    _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [

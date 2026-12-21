@@ -1,8 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Editor preview for Walk Network logics: the area that will be baked (rings at the
- * top and bottom of the scanned height) and, once baked, the network itself.
+ * Editor preview for Walk Network logics: a label and, once baked, the network itself.
+ * (The volume baked is the logic's own editor box.)
  */
 if (!is3DEN) exitWith {};
 
@@ -17,8 +17,6 @@ private _cam = getPosASL get3DENCamera;
     // A logic deleted since the list was made is null for up to a second: skip it.
     if (!isNull _logic && {_o distance2D _cam < 1500}) then {
         private _r = [_logic] call FUNC(logicRadius);
-        private _up = (_logic get3DENAttribute QGVAR(up)) param [0, 25];
-        private _down = (_logic get3DENAttribute QGVAR(down)) param [0, 15];
         // The stored network can be big: read it once a second, not every frame.
         if (diag_tickTime > (_logic getVariable [QGVAR(textT), 0])) then {
             _logic setVariable [QGVAR(textT), diag_tickTime + 1];
@@ -27,23 +25,9 @@ private _cam = getPosASL get3DENCamera;
         private _text = _logic getVariable [QGVAR(text), ""];
         private _baked = _text != "";
         private _col = [[1, 0.85, 0, 1], [0.2, 1, 0.2, 1]] select _baked;
-        private _colDim = +_col;
-        _colDim set [3, 0.4];
-        private _n = 48;
-        for "_k" from 0 to (_n - 1) do {
-            private _a1 = 360 * _k / _n;
-            private _a2 = 360 * (_k + 1) / _n;
-            private _p1 = _o vectorAdd [_r * sin _a1, _r * cos _a1, 0];
-            private _p2 = _o vectorAdd [_r * sin _a2, _r * cos _a2, 0];
-            drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, _up]), ASLToAGL (_p2 vectorAdd [0, 0, _up]), _colDim];
-            drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, -_down]), ASLToAGL (_p2 vectorAdd [0, 0, -_down]), _colDim];
-            if (_k % 12 == 0) then {
-                drawLine3D [ASLToAGL (_p1 vectorAdd [0, 0, _up]), ASLToAGL (_p1 vectorAdd [0, 0, -_down]), _colDim];
-            };
-        };
-        // The area itself is the logic's own editor circle; these rings show the height.
+        // (The volume itself is the logic's own editor box.)
         drawIcon3D ["", _col, ASLToAGL (_o vectorAdd [0, 0, 2]), 0, 0, 0,
-            format ["Walk Network %1 m%2", round _r, ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
+            format ["Walk Network%1", ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
 
         // The baked network near the camera (Tools > Show / hide TrueNavMesh walk networks)
         private _prev = [];

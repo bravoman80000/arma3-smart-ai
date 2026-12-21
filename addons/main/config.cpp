@@ -56,32 +56,17 @@ class CfgVehicles {
         isTriggerActivated = 0;
         isDisposable = 0;
         is3DEN = 0;
-        // The area to bake is the logic's own editor circle (drag its edge, or set it under
-        // Transformation), up to 150 m. Several logics with overlapping circles are joined.
+        // The volume to bake is the logic's own editor box, like a trigger's: drag its
+        // sides and top, or set it under Transformation (up to 150 m each way; the height
+        // counts above and below the logic). Overlapping logics are joined.
         canSetArea = 1;
-        canSetAreaShape = 0;
-        canSetAreaHeight = 0;
+        canSetAreaShape = 1;
+        canSetAreaHeight = 1;
         class AttributeValues {
-            size3[] = {30, 30, -1};
-            isRectangle = 0;
+            size3[] = {30, 30, 20};
+            isRectangle = 1;
         };
         class Attributes: AttributesBase {
-            class GVAR(up): Edit {
-                property = QGVAR(up);
-                displayName = "Height above (m)";
-                tooltip = "How far above the logic to look for floors. Cover the top of the structure.";
-                typeName = "NUMBER";
-                defaultValue = "25";
-                expression = "_this setVariable ['%s', _value];";
-            };
-            class GVAR(down): Edit {
-                property = QGVAR(down);
-                displayName = "Depth below (m)";
-                tooltip = "How far below the logic to look for floors (and the ground). Cover the bottom of the structure.";
-                typeName = "NUMBER";
-                defaultValue = "15";
-                expression = "_this setVariable ['%s', _value];";
-            };
             class GVAR(spotSize): Edit {
                 property = QGVAR(spotSize);
                 displayName = "Spot size (m)";
@@ -117,7 +102,7 @@ class CfgVehicles {
             class ModuleDescription: ModuleDescription {};
         };
         class ModuleDescription: ModuleDescription {
-            description = "TrueNavMesh walk network baked into the mission. Place it in the middle of a structure or composition, drag its circle over the area to bake (up to 150 m; overlapping circles are joined), then use Tools > Bake TrueNavMesh walk networks. Bake again after changing the structure.";
+            description = "TrueNavMesh walk network baked into the mission. Place it in the middle of a structure or composition, drag its box over the volume to bake like a trigger's (up to 150 m each way; overlapping boxes are joined), then use Tools > Bake TrueNavMesh walk networks. Bake again after changing the structure.";
         };
     };
     // Sync door props to it that the scan doesn't recognise (their whole class counts).
