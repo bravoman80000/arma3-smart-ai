@@ -3,10 +3,11 @@
  * Author: TrueNavMesh
  * Grenade limit (once a second, where AI are local). The game's own AI throws grenades on
  * its own whenever it likes, and in close fights that means every grenade the squad has
- * in the first seconds. Walked men only carry the grenades they may throw right now:
+ * in the first seconds. Walked men only carry the grenades they may throw right now (none
+ * at all while they may not, see nadeFree):
  *  - one throw per team (group) every 45 s, and one per side at the same contact (within
  *    30 m) every 20 s;
- *  - every man keeps his last grenade;
+ *  - every man keeps his last grenade (held back, for a breach);
  *  - breaching (stacking up and clearing) is free.
  * Grenades held back are given back when he may throw again, when he dies (for looting),
  * and when TrueNavMesh lets him go. Smoke grenades aren't limited.
@@ -31,39 +32,31 @@ if (isNil QGVAR(nadeMags)) then {
 };
 
 private _now = CBA_missionTime;
-private _sideT = missionNamespace getVariable [QGVAR(sideNades), []]; // [[side, pos, time], ...]
-_sideT = _sideT select {_now - (_x select 2) < 20};
-GVAR(sideNades) = _sideT;
+GVAR(sideNades) = GVAR(sideNades) select {_now - (_x select 2) < 20}; // [[side, pos, time], ...]
 
 private _units = if (isNull _only) then {allUnits select {local _x && {!isNil {_x getVariable QGVAR(state)}}}} else {
     (units group _only) + (allUnits select {local _x && {side group _x == side group _only} && {(_x distance _only) < 60} && {!isNil {_x getVariable QGVAR(state)}}})
 };
 {
     private _unit = _x;
-    if (!alive _unit || {isPlayer _unit}) then {continue};
-    private _group = group _unit;
+    if (!alive _unit || {isPlayer _unit} || {!local _unit} || {isNil {_unit getVariable QGVAR(state)}}) then {continue};
     private _held = _unit getVariable [QGVAR(nadesHeld), []];
-    private _st = _group getVariable QGVAR(state);
-    private _breaching = !isNil "_st" && {"entry" in _st};
-    private _p = getPosASL _unit;
-    private _free = !GVAR(grenadeLimit) || {_breaching} || {
-        _now - (_group getVariable [QGVAR(nadeT), -1e9]) > 45
-        && {_sideT findIf {(_x select 0) == side _group && {((_x select 1) distance _p) < 30}} == -1}
+    ([_unit] call FUNC(nadeFree)) params ["_free", "_all"];
+    // How many are held back: none, his last one, or every one of them.
+    private _mags = (magazines _unit) select {(toLowerANSI _x) in GVAR(nadeMags)};
+    private _total = count _mags + count _held;
+    private _want = switch (true) do {
+        case (_all): {0};
+        case (_free): {1 min _total};
+        default {_total};
     };
-    if (_free) then {
-        if (_held isNotEqualTo []) then {
-            {_unit addMagazine _x} forEach _held;
-            _unit setVariable [QGVAR(nadesHeld), nil];
-        };
-    } else {
-        // Keep one: the rest are held back.
-        private _mags = (magazines _unit) select {(toLowerANSI _x) in GVAR(nadeMags)};
-        if (count _mags > 1) then {
-            {
-                _unit removeMagazine _x;
-                _held pushBack _x;
-            } forEach (_mags select [1]);
-            _unit setVariable [QGVAR(nadesHeld), _held];
-        };
+    if (count _held == _want) then {continue};
+    _held = +_held;
+    while {count _held > _want} do {_unit addMagazine (_held deleteAt 0)};
+    while {count _held < _want} do {
+        private _m = _mags deleteAt 0;
+        _unit removeMagazine _m;
+        _held pushBack _m;
     };
+    _unit setVariable [QGVAR(nadesHeld), _held];
 } forEach _units;

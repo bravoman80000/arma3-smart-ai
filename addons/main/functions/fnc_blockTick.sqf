@@ -1,12 +1,34 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Vehicles and props placed during the mission (every 2 s). Walk networks are built
+ * Vehicles, and props Zeus placed during the mission (every 2 s; not dropped weapons,
+ * effects or other clutter from fights). Walk networks are built
  * without them, so a car driven into a hallway would be walked through. Each one's
  * footprint (plus half a man's width) cuts the links that run through it; routes go
  * around, and groups whose route now crosses one plan again. Links open again when the
  * object moves away. Nobody climbs onto them.
  */
+// New props: Zeus placed them (marked by the Zeus's machine, or editable by a Zeus), or
+// they're clutter, dropped from the list after 20 s.
+GVAR(dynProps) = GVAR(dynProps) select {!isNull _x};
+if (GVAR(newProps) isNotEqualTo []) then {
+    private _editable = [];
+    if (isServer) then {{_editable append curatorEditableObjects _x} forEach allCurators};
+    GVAR(newProps) = GVAR(newProps) select {
+        _x params ["_obj", "_made"];
+        private _placed = _obj getVariable [QGVAR(placed), false];
+        if (!_placed && {_obj in _editable}) then {
+            _placed = true;
+            _obj setVariable [QGVAR(placed), true, true]; // (headless clients can't tell)
+        };
+        if (_placed) then {
+            GVAR(dynProps) pushBackUnique _obj;
+            if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Prop placed by Zeus, can block walk networks: %2", CBA_missionTime toFixed 1, typeOf _obj]};
+        };
+        !isNull _obj && {!_placed} && {CBA_missionTime - _made < 20}
+    };
+};
+
 if (!GVAR(dynamicBlock)) exitWith {
     if (GVAR(blockers) isNotEqualTo []) then {
         GVAR(blockers) = [];
@@ -15,8 +37,7 @@ if (!GVAR(dynamicBlock)) exitWith {
 };
 if (count GVAR(areas) == 0) exitWith {};
 
-// What can block: vehicles (wrecks too) and props created after the start.
-GVAR(dynProps) = GVAR(dynProps) select {!isNull _x};
+// What can block: vehicles (wrecks too) and props Zeus placed after the start.
 private _objs = (entities [["LandVehicle", "Air", "Ship", "StaticWeapon"], [], false, false]) + GVAR(dynProps);
 private _list = [];
 {
@@ -46,6 +67,7 @@ GVAR(blockers) = _list;
     private _rad = _area get "radius";
     private _mine = _list select {((_x select 1) distance2D _center) < _rad + 10};
     private _new = createHashMap;
+    private _cutBy = createHashMap; // class -> true (debug log)
     {
         _x params ["_obj", "_c", "_r"];
         // Spots near it (links reach about one spot further).
@@ -75,6 +97,7 @@ GVAR(blockers) = _list;
                         if (!_hit && {[_pts select _k, _pts select (_k + 1), _one] call FUNC(segBlocked)}) then {_hit = true};
                     };
                     if (_hit) then {
+                        _cutBy set [typeOf _obj, true];
                         _new set [[_s, _nb], true];
                         _new set [[_nb, _s], true];
                     };
@@ -87,7 +110,7 @@ GVAR(blockers) = _list;
     private _changed = count _old != count _new || {(keys _new) findIf {!(_x in _old)} != -1};
     _area set ["objBlock", _new];
     if (_changed) then {
-        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Network %2: %3 link(s) cut by %4 vehicle(s)/prop(s)", CBA_missionTime toFixed 1, _areaId, (count _new) / 2, count _mine]};
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Network %2: %3 link(s) cut, %4 vehicle(s)/prop(s) near: %5", CBA_missionTime toFixed 1, _areaId, (count _new) / 2, count _mine, keys _cutBy]};
         // Groups whose route runs through a cut link plan again.
         {
             private _st = _x getVariable QGVAR(state);

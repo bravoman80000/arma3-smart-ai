@@ -11,6 +11,17 @@
  * (scripted strafes and dodges, like Webknight's, can push AI through thin walls) and
  * lands where there's no walk network is put back where he last stood on one.
  */
+// Men whose pathing TrueNavMesh switched off get it back once it has no say over them any
+// more: those held by the cap, and walked men now in a group that isn't walked (a player's
+// squad, or one that left the walk networks).
+if (GVAR(capMen) isNotEqualTo []) then {call FUNC(capRelease)};
+{
+    if (!isNil {_x getVariable QGVAR(state)} && {isNil {group _x getVariable QGVAR(state)}}) then {
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 is in a group that isn't walked (%3): back to normal AI", CBA_missionTime toFixed 1, _x, groupId group _x]};
+        [_x] call FUNC(restoreUnit);
+    };
+} forEach allUnits;
+
 if (count GVAR(areas) == 0) exitWith {};
 
 private _now = CBA_missionTime;
@@ -81,16 +92,13 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
         // room, instead of wandering about with the game's own walking.
         if (!_held) then {
             _group setVariable [QGVAR(capHeld), true];
-            {_x disableAI "PATH"; doStop _x} forEach units _group;
+            {_x disableAI "PATH"; doStop _x; GVAR(capMen) pushBackUnique _x} forEach units _group;
             _group setVariable [QGVAR(guided), format ["Holding (walked men cap: %1 per side)", _capSide], true];
             if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 (%3 men) held in place: cap of %4 walked men per side reached", _now toFixed 1, groupId _group, _n, _capSide]};
         };
         continue;
     };
-    if (_held) then {
-        _group setVariable [QGVAR(capHeld), nil];
-        {_x enableAI "PATH"} forEach units _group;
-    };
+    if (_held) then {[_group] call FUNC(capRelease)};
     _group setVariable [QGVAR(guided), nil, true];
     [_group, "HOLD"] call FUNC(order);
     private _st = _group getVariable QGVAR(state);

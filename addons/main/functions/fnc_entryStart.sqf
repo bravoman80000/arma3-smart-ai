@@ -162,6 +162,8 @@ private _entry = createHashMapFromArray [
     ["room", _seen]
 ];
 _state set ["entry", _entry];
+// Breaching is free of the grenade limit: the held back ones come out now.
+[_leader] call FUNC(nadeTick);
 {
     private _u = _x getVariable QGVAR(state);
     if (!isNil "_u") then {

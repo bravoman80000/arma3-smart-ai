@@ -82,6 +82,11 @@ if (_wpi < count _wps && {(waypointType [_group, _wpi]) in ["MOVE", "SAD", "DEST
 if (_goal isEqualTo []) exitWith {true};
 if (_mine && {((_state getOrDefault ["dest", []]) distance _goal) < 4}) exitWith {true};
 
+// Got as close to its waypoint as it could: try again now and then, not every second.
+if (_idle && {_wpi < count _wps} && {_now - (_state getOrDefault ["autoT", -1e9]) < 8}
+    && {(_state getOrDefault ["autoGoal", []]) isNotEqualTo []} && {((_state get "autoGoal") distance _goal) < 1}) exitWith {true};
+_state set ["autoT", _now];
+
 private _pace = ["WALK", "RUN"] select (behaviour _leader == "COMBAT" || {speedMode _group == "FULL"});
 _state set ["autoGoal", _goal];
 [_group, "MOVE", [_goal, _pace], true] call FUNC(order);

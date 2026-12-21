@@ -52,14 +52,17 @@ addMissionEventHandler ["EntityKilled", {
 [LINKFUNC(brainTick), 1] call CBA_fnc_addPerFrameHandler;
 // Grenade limit (the game's own AI throws everything it has in close fights).
 [{[] call FUNC(nadeTick)}, 1] call CBA_fnc_addPerFrameHandler;
-// Vehicles and props placed during the mission cut walk networks.
+// Vehicles, and props Zeus places during the mission, cut walk networks.
 [LINKFUNC(blockTick), 2] call CBA_fnc_addPerFrameHandler;
 addMissionEventHandler ["EntityCreated", {
     params ["_obj"];
     if (CBA_missionTime < 3 || {isNull _obj} || {_obj isKindOf "CAManBase"} || {_obj isKindOf "AllVehicles"} || {_obj isKindOf "Logic"}) exitWith {};
     if !(_obj isKindOf "Static" || {_obj isKindOf "Thing"}) exitWith {};
-    if (_obj isKindOf "WeaponHolder" || {_obj isKindOf "GroundWeaponHolder"} || {[_obj] call FUNC(isDoorObject)}) exitWith {};
-    GVAR(dynProps) pushBack _obj;
+    // Not dropped gear, effects or the remains of something blown up.
+    if (["WeaponHolder", "GroundWeaponHolder", "WeaponHolderSimulated", "ThingEffect", "Crater", "Ruins"] findIf {_obj isKindOf _x} != -1) exitWith {};
+    if ([_obj] call FUNC(isDoorObject)) exitWith {};
+    // Only blocks once it's known that Zeus placed it (blockTick).
+    GVAR(newProps) pushBack [_obj, CBA_missionTime];
 }];
 
 // Door classes listed by a converted Game Logic

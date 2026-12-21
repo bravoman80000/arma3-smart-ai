@@ -89,6 +89,9 @@ _state set ["replans", 0];
 _state set ["hops", 0];
 _state deleteAt "breach";
 _state deleteAt "entry";
+// Spots of the last stop: worked out afresh at the next one.
+_state set ["spread", []];
+_state set ["standSince", -1];
 if (!_reacting) then {
     _state set ["breaches", 0];
 };

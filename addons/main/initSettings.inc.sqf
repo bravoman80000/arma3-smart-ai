@@ -132,7 +132,7 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
     QGVAR(dynamicBlock), "CHECKBOX",
-    ["Vehicles and placed props block", "Vehicles (wrecks too) and props placed during the mission cut the walk network where they stand; AI walk around them, and groups whose route runs through one plan again. Props placed in Eden before baking are already part of the network."],
+    ["Vehicles and placed props block", "Vehicles (wrecks too) and props Zeus places during the mission cut the walk network where they stand (dropped weapons and other clutter don't); AI walk around them, and groups whose route runs through one plan again. Props placed in Eden before baking are already part of the network."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -283,7 +283,7 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 
 [
     QGVAR(grenadeLimit), "CHECKBOX",
-    ["Grenade limit", "The game's own AI throws every grenade it has in close fights. Walked men only carry the grenades they may throw: one throw per team every 45 s and one per side at the same contact every 20 s; each keeps his last grenade, breaching is free. Held-back grenades come back when allowed, on death (for looting) and when let go."],
+    ["Grenade limit", "The game's own AI throws every grenade it has in close fights. Walked men only carry the grenades they may throw: one throw per team every 45 s and one per side at the same contact every 20 s; each keeps his last grenade for a breach (stacking up and clearing is free). Held-back grenades come back when allowed, on death (for looting) and when let go."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 

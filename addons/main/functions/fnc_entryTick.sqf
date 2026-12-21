@@ -94,6 +94,7 @@ if (_phase in ["GO", "LOOK"]) then {
 switch (_phase) do {
     case "GATHER": {
         private _ready = 0;
+        private _there = [];
         {
             if !(_x in _fighting) then {
                 private _res = [_x, "RUN"] call _fnc_walk;
@@ -101,15 +102,27 @@ switch (_phase) do {
                     _ready = _ready + 1;
                     [_x, _door] call _fnc_watch;
                 };
-                if (_res in ["STUCK", "BLOCKED"]) then {_ready = _ready + 1};
+                if (_res in ["STUCK", "BLOCKED"]) then {
+                    // He goes from where he is.
+                    (_x getVariable QGVAR(state)) set ["path", []];
+                    _ready = _ready + 1;
+                };
+                if (_res in ["DONE", "STUCK", "BLOCKED"]) then {_there pushBack _x};
             };
         } forEach _order;
-        if (_ready >= count _order - count (_order arrayIntersect _fighting) || {_now > (_e get "t") + 12}) then {
+        // Go once everyone's in place; after 4 s most of them (two at least) is enough, and
+        // after 12 s they go anyway.
+        private _need = count _order - count (_order arrayIntersect _fighting);
+        private _waited = _now - (_e get "t");
+        if (_ready >= _need || {_waited > 4 && {_ready >= ((floor (_need / 2) + 1) max 2)} && {_entrants findIf {_x in _there} != -1}} || {_waited > 12}) then {
+            // Those in place go first, latecomers after them.
+            _entrants = (_entrants select {_x in _there}) + (_entrants select {!(_x in _there)});
+            _e set ["entrants", _entrants];
             _e set ["phase", "GO"];
             _e set ["t", _now];
             _e set ["nextSend", _now + 0.8];
             // First man in the stack throws a grenade in first, if an enemy is known inside.
-            private _first = _order param [0, objNull];
+            private _first = _entrants param [0, objNull];
             private _fu = _first getVariable QGVAR(state);
             if (!isNil "_fu" && {[_first, _fu, _door] call FUNC(throwGrenade)}) then {_e set ["nextSend", _now + 2.5]};
         };
@@ -140,6 +153,7 @@ switch (_phase) do {
                     _e set ["phase", "LOCKED"];
                 };
                 if (_res in ["DONE", "STUCK", "BLOCKED"]) then {
+                    (_x getVariable [QGVAR(state), createHashMap]) set ["path", []];
                     _inPlace = _inPlace + 1;
                     // Cover the room: away from the door
                     private _pod = (_e get "pods") select _i;

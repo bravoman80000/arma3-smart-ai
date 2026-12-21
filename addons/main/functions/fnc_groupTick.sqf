@@ -40,13 +40,19 @@ if (_state get "leader" != _leader) then {
     if ((_state get "task") == "CLEAR") then {_state set ["path", []]};
 };
 
+// A new Zeus waypoint takes a squad brain team out of the brain until it gets there (teams
+// are only made of groups with no waypoints left, so one that has any got it since).
+if (!isNil {_group getVariable QGVAR(team)} && {count waypoints _group > 1} && {(currentWaypoint _group) < count waypoints _group}) then {
+    [_group, "given a Zeus waypoint"] call FUNC(teamDisband);
+};
+
 // Walked automatically inside a walk network: its own AI picks where to go.
 if (_state getOrDefault ["auto", false] && {!([_group, _state, _leader] call FUNC(autoTick))}) exitWith {false};
 
 // New Zeus waypoints win over the group's current order: it goes back to its own AI,
 // which follows them (guided through walk networks). Waypoints are never deleted.
 private _wpCount = count waypoints _group;
-if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false])} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
+if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false]) || {!(_state getOrDefault ["reacting", false])}} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
     _state set ["wpCount", _wpCount];
     [_group, "HOLD"] call FUNC(order);
     _state set ["stayPut", false];
@@ -290,7 +296,8 @@ private _stayPut = _state getOrDefault ["stayPut", false];
 private _reacting = _state getOrDefault ["reacting", false];
 
 // Reactions to contact (hunt, defend, investigate, take cover)
-call FUNC(groupReact);
+// (Not halfway through a door.)
+if !("entry" in _state) then {call FUNC(groupReact)};
 
 // Breaching squads stack up at doors on their way (clearing, hunting, patrolling), and
 // any group of two or more does on its way to a fight (reacting, reaching the fight).
@@ -374,12 +381,18 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
+        private _team = _group getVariable [QGVAR(team), createHashMap];
+        private _teamP = [[], _team getOrDefault ["P", []]] select ((_state get "task") == "HOLD" && {(_team getOrDefault ["job", "IDLE"]) != "IDLE"});
         private _slots = switch (true) do {
             case ((_state get "task") == "DEFEND"): {(_state getOrDefault ["defSlots", []]) select [0, count _units - 1]};
-            // Squad brain team holding: a spot each facing the enemy's way in.
-            case ((_state getOrDefault ["teamSlots", []]) isNotEqualTo []): {(_state get "teamSlots") select [0, count _units - 1]};
-            default {[_area, _leader, count _units - 1] call FUNC(spreadSlots)};
+            // Squad brain team with a job: a spot each facing the enemy's way in, a few
+            // metres apart, worked out from where the leader stopped (not on his spot).
+            case (_teamP isNotEqualTo []): {
+                (([_area, _leader, count _units, _teamP] call FUNC(defendSlots)) select {(_x distance2D _leader) > 1.2}) select [0, count _units - 1]
+            };
+            default {[]};
         };
+        if (_slots isEqualTo [] && {(_state get "task") != "DEFEND"}) then {_slots = [_area, _leader, count _units - 1] call FUNC(spreadSlots)};
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
         _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];

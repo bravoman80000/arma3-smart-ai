@@ -49,6 +49,13 @@ if (_crumbs isEqualTo [] || {((_crumbs select -1) distance _me) > 3}) then {
     if (count _crumbs > 30) then {_crumbs deleteAt 0};
 };
 
+// Going through a door: no new orders until the room is clear (or it drags on: every
+// phase but the last look around ends by itself within 20 s).
+private _entry = _st getOrDefault ["entry", createHashMap];
+if (count _entry > 0 && {_now - (_entry get "t") < 30}) exitWith {
+    _t set ["lastKnown", _now];
+};
+
 private _fnc_go = {
     params ["_to", ["_pace", "RUN"]];
     private _sent = _t get "sent";
@@ -62,15 +69,6 @@ private _fnc_stop = {
     if (_task != "HOLD") then {
         [_team, "HOLD", [], true] call FUNC(order);
         _st set ["stayPut", false];
-        // One spot per man, a few metres apart, each facing his way in (not all on the
-        // leader's spot).
-        private _P = _t getOrDefault ["P", []];
-        if (_P isNotEqualTo [] && {_n > 1} && {(_t get "job") != "IDLE"}) then {
-            _st set ["teamSlots", [_area, _leader, _n - 1, _P] call FUNC(defendSlots)];
-        } else {
-            _st set ["teamSlots", []];
-        };
-        _st set ["spread", []];
     };
     _t set ["sent", []];
 };
@@ -91,7 +89,6 @@ private _fnc_idle = {
     _t set ["sent", []];
     _t set ["settled", -1];
     _t set ["bad", []];
-    _st set ["teamSlots", []];
     if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: team %2 standing by (%3)", _now toFixed 1, groupId _team, _why]};
 };
 

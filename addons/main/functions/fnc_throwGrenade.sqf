@@ -16,6 +16,8 @@
 params ["_unit", "_u", "_door"];
 
 if (!GVAR(grenades) || {!(_unit getVariable [QGVAR(crouch), false])}) exitWith {false};
+// The grenade limit counts for our own throws too (free while stacking up and clearing).
+if !(([_unit] call FUNC(nadeFree)) select 0) exitWith {false};
 private _now = CBA_missionTime;
 if (_now < (_u getOrDefault ["nextNade", 0])) exitWith {false};
 private _key = _door apply {round _x};

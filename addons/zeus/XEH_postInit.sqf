@@ -16,6 +16,11 @@ GVAR(net) = createHashMap;
                 params ["", "_obj"];
                 {_x setVariable [QEGVAR(main,zeusMoved), CBA_missionTime, true]} forEach ([[_obj], crew _obj] select (!(_obj isKindOf "CAManBase")));
             }];
+            // Props placed by hand block walk networks (blockTick); clutter from fights doesn't.
+            _x addEventHandler ["CuratorObjectPlaced", {
+                params ["", "_obj"];
+                if (_obj isKindOf "Static" || {_obj isKindOf "Thing"}) then {_obj setVariable [QEGVAR(main,placed), true, true]};
+            }];
             _x addEventHandler ["CuratorGroupPlaced", {
                 params ["", "_group"];
                 {_x setVariable [QEGVAR(main,zeusMoved), CBA_missionTime, true]} forEach units _group;

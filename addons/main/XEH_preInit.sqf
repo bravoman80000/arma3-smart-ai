@@ -25,7 +25,9 @@ GVAR(doorNades) = createHashMap;  // doorway -> no more grenades through it unti
 GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton (moveAnim, peekTick)
 GVAR(weaponKind) = createHashMap; // weapon class -> 0 close, 1 either, 2 from above (intentTick)
 GVAR(blockers) = [];              // vehicles and placed props cutting walk networks (blockTick)
-GVAR(dynProps) = [];              // props created during the mission (blockTick)
+GVAR(dynProps) = [];              // props Zeus placed during the mission (blockTick)
+GVAR(newProps) = [];              // [prop, time]: created lately, not known to be placed by Zeus (blockTick)
+GVAR(capMen) = [];                // men held in place by the walked men cap (guideTick)
 GVAR(teams) = [];
 GVAR(sideNades) = [];             // [[side, pos, time], ...] grenade throws (nadeTick)                 // squad brain teams run by this machine (brainTick)
 

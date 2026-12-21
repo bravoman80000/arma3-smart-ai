@@ -32,7 +32,8 @@ private _ehs = [
         group _unit setVariable [QGVAR(nadeT), CBA_missionTime];
         GVAR(sideNades) pushBack [side group _unit, getPosASL _unit, CBA_missionTime];
         if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 threw %3 (grenade limit counts it)", CBA_missionTime toFixed 1, _unit, _mag]};
-        [_unit] call FUNC(nadeTick);
+        // (Next frame: the one just thrown is out of his inventory by then.)
+        [{if (!isNull _this) then {[_this] call FUNC(nadeTick)}}, _unit] call CBA_fnc_execNextFrame;
     }],
     _unit addEventHandler ["Hit", {
         params ["_unit", "_source", "", "_instigator"];
