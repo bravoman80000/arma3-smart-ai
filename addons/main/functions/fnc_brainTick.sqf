@@ -4,70 +4,27 @@
  * Squad brain (once a second, where AI groups are local). One brain per side:
  *  - Territory: every walk-network spot remembers which side stood on it last, and where
  *    each side last knew of enemies (fades after 2 min).
- *  - Contacts: the enemies the side's walked groups know about, bunched 15 m together.
- *    (Each group still only knows what it knows: a team is only made for a contact one
- *    of its men's groups knows about.)
- *  - Teams: idle walked men who are close by walking distance on the walk network (not
- *    straight-line distance: two men on either side of a wall are far apart) are put
- *    together in temporary teams of a few men. A team is a real group, so it moves in
- *    the spread formation (wedge in the open, file in corridors). Teams short of men
- *    pick up idle men they pass. When the contact is over the men go back to their
- *    own groups.
- *  - Jobs: ASSAULT moves on the enemy by the shortest way (stacking at doors), OVERWATCH
- *    follows an assault team about one room behind and holds the angles it passed,
- *    HOLD takes spots in the side's own ground that can see the enemy's way in.
+ *  - Teams, from the start: every walked group becomes a team as soon as it's taken over.
+ *    Squads up to the largest team size stay whole; bigger ones are split into teams
+ *    that stay linked. Men on their own team up with others close by walking distance on
+ *    the walk network (not straight-line distance: two men on either side of a wall are
+ *    far apart). Teams that lose men take in lone men or join up. A team is a real group,
+ *    so it moves in the spread formation (wedge in the open, file in corridors).
+ *  - Jobs, handed out as contacts come and go: about 40% of the teams near a contact
+ *    ASSAULT (move on the enemy), 30% OVERWATCH (follow an assault team about a room
+ *    behind, covering), the rest HOLD (spots in their own ground watching his way in).
+ *    Shares are settings. With no job a team stands by and now and then takes a hold
+ *    position by a doorway nearby (one team at a time per side).
  */
 if (!GVAR(squadBrain) || {count GVAR(areas) == 0}) exitWith {
-    {[_x, "squad brain off"] call FUNC(teamDisband)} forEach +GVAR(teams);
+    {[_x, "squad brain off", true] call FUNC(teamDisband)} forEach +GVAR(teams);
 };
 
 private _now = CBA_missionTime;
 GVAR(teams) = GVAR(teams) select {!isNull _x && {!isNil {_x getVariable QGVAR(team)}}};
 
-// The walk-network spot a position stands on (no rays: the 1 m floor index).
-private _fnc_spotAt = {
-    params ["_area", "_p"];
-    private _cells = _area get "cells";
-    private _best = -1;
-    private _bd = 1e9;
-    for "_dx" from -1 to 1 do {
-        for "_dy" from -1 to 1 do {
-            {
-                private _d = abs ((_x select 2) - (_p select 2)) * 2 + abs _dx + abs _dy;
-                if (abs ((_x select 2) - (_p select 2)) < 1.6 && {_d < _bd}) then {_bd = _d; _best = _x select 3};
-            } forEach (_cells getOrDefault [[floor (_p select 0) + _dx, floor (_p select 1) + _dy], []]);
-        };
-    };
-    _best
-};
-
-// Walking distance from a spot to every spot within reach (Dijkstra, capped).
-private _fnc_reach = {
-    params ["_area", "_start", "_max"];
-    private _edges = _area get "edges";
-    private _blocked = _area get "blocked";
-    private _objBlock = _area getOrDefault ["objBlock", createHashMap];
-    private _dist = createHashMapFromArray [[_start, 0]];
-    private _open = [[0, _start]];
-    private _iter = 0;
-    while {_open isNotEqualTo [] && {_iter < 400}} do {
-        _iter = _iter + 1;
-        _open sort true;
-        (_open deleteAt 0) params ["_d", "_n"];
-        if (_d > (_dist getOrDefault [_n, 1e9])) then {continue};
-        {
-            _x params ["_m", "_cost", "_type"];
-            private _nd = _d + _cost;
-            if (_type in [EDGE_WALK, EDGE_DOOR] && {_nd <= _max} && {_nd < (_dist getOrDefault [_m, 1e9])}
-                && {!([_n, _m] in _blocked)} && {!([_n, _m] in _objBlock)}
-            ) then {
-                _dist set [_m, _nd];
-                _open pushBack [_nd, _m];
-            };
-        } forEach (_edges select _n);
-    };
-    _dist
-};
+private _fnc_spotAt = {_this call FUNC(spotAt)};
+private _fnc_reach = {_this call FUNC(meshReach)};
 
 // ---------- Territory ----------
 // terr: [side, spot] -> [+1 own / -1 enemy, time]
@@ -107,127 +64,228 @@ if (_now >= (missionNamespace getVariable [QGVAR(nextTerr), 0])) then {
     } forEach GVAR(areas);
 };
 
-// ---------- Teams already out ----------
+// ---------- Teams' own second ----------
 {[_x] call FUNC(teamTick)} forEach +GVAR(teams);
 
-// ---------- New teams (each side every 2 s) ----------
 if (_now < (missionNamespace getVariable [QGVAR(nextBrain), 0])) exitWith {};
 GVAR(nextBrain) = _now + 2;
 
-// Idle walked men, by side: walked automatically, standing by (not under a Zeus order,
-// not reacting), inside a walk network, not in a team or breaching squad.
-private _free = createHashMap; // side -> [[unit, area, spot, group]]
-private _knowers = createHashMap; // side -> groups that know enemies
-{
-    private _group = _x;
-    private _st = _group getVariable QGVAR(state);
-    if (isNil "_st" || {!local _group} || {!alive leader _group}) then {continue};
-    if (!isNil {_group getVariable QGVAR(team)}) then {continue};
-    private _side = side _group;
-    if ((units _group) findIf {isPlayer _x} != -1) then {continue};
-    private _k = _knowers getOrDefault [_side, []];
-    _k pushBack _group;
-    _knowers set [_side, _k];
-    if !(_st getOrDefault ["auto", false]) then {continue};
-    if ((_st get "task") != "HOLD" || {_st getOrDefault ["stayPut", false]}) then {continue};
-    if (_group getVariable [QGVAR(breachSquad), false]) then {continue};
-    if (!isNil {_group getVariable QGVAR(intentParent)} || {!isNil {_group getVariable QGVAR(parent)}}) then {continue};
+// A team close by walking distance with room for more men (same side, standing by or
+// holding), or grpNull.
+private _fnc_roomNear = {
+    params ["_side", "_area", "_spot", "_not", "_need"];
+    private _reach = [_area, _spot, GVAR(teamRadius)] call _fnc_reach;
+    private _best = grpNull;
+    private _bd = 1e9;
     {
-        if (alive _x && {!isPlayer _x} && {isNull objectParent _x} && {local _x}) then {
-            private _p = getPosASL _x;
-            private _area = [[_p]] call FUNC(findArea);
-            if (count _area > 0) then {
-                private _s = [_area, _p] call _fnc_spotAt;
-                if (_s >= 0) then {
-                    private _l = _free getOrDefault [_side, []];
-                    _l pushBack [_x, _area, _s, _group];
-                    _free set [_side, _l];
-                };
+        private _t = _x getVariable QGVAR(team);
+        if (_x != _not && {side _x == _side} && {local _x} && {(_t get "job") in ["IDLE", "HOLD"]}
+            && {({alive _x} count units _x) + _need <= GVAR(teamSize)}
+        ) then {
+            private _lp = getPosASL leader _x;
+            if (count ([[_lp]] call FUNC(findArea)) > 0) then {
+                private _s = [_area, _lp] call _fnc_spotAt;
+                private _d = _reach getOrDefault [_s, 1e9];
+                if (_d < _bd) then {_bd = _d; _best = _x};
             };
         };
-    } forEach units _group;
-} forEach (GVAR(groups) select {!isNull _x});
-// Teams know too.
+    } forEach GVAR(teams);
+    _best
+};
+
+// ---------- Teaming up ----------
+// Walked groups not in a team yet: standing by under TrueNavMesh (not under a Zeus order,
+// not walking to a waypoint), not breaching squads or men sent off by their group.
+private _singles = [];
+private _budget = 8;
 {
-    private _k = _knowers getOrDefault [side _x, []];
-    _k pushBack _x;
-    _knowers set [side _x, _k];
-} forEach GVAR(teams);
+    private _group = _x;
+    if (_budget <= 0) exitWith {};
+    private _st = _group getVariable QGVAR(state);
+    if (isNil "_st" || {!local _group} || {!alive leader _group} || {!isNil {_group getVariable QGVAR(team)}}) then {continue};
+    if !(_st getOrDefault ["auto", false]) then {continue};
+    if ((_st get "task") != "HOLD" || {_st getOrDefault ["stayPut", false]}) then {continue};
+    // (Still has waypoints to walk: teamed up once it has done them.)
+    if ((currentWaypoint _group) < (count waypoints _group) && {count waypoints _group > 1}) then {continue};
+    if ((units _group) findIf {isPlayer _x} != -1 || {_group getVariable [QGVAR(breachSquad), false]}) then {continue};
+    if (!isNil {_group getVariable QGVAR(intentParent)} || {!isNil {_group getVariable QGVAR(parent)}}) then {continue};
+    private _men = (units _group) select {alive _x && {isNull objectParent _x}};
+    if (_men isEqualTo []) then {continue};
+    private _lp = getPosASL leader _group;
+    private _area = [[_lp]] call FUNC(findArea);
+    if (count _area == 0) then {continue};
+    _budget = _budget - 1;
+    if (count _men == 1) then {
+        _singles pushBack [_men select 0, _area, [_area, _lp] call _fnc_spotAt, _group];
+        continue;
+    };
+    // A squad: one team, or several linked ones if it's bigger than a team may be.
+    [_group, grpNull] call FUNC(teamInit);
+    private _rest = _men select [GVAR(teamMax)];
+    while {_rest isNotEqualTo []} do {
+        private _chunk = _rest select [0, GVAR(teamMax)];
+        _rest = _rest select [GVAR(teamMax)];
+        [side _group, _chunk, _group] call FUNC(teamMake);
+    };
+} forEach (GVAR(groups) select {!isNull _x});
+
+// Men on their own: into a team close by with room, else a new team with other lone
+// men close by, else a team of one (it takes in others later).
+while {_singles isNotEqualTo []} do {
+    (_singles deleteAt 0) params ["_unit", "_area", "_spot", "_home"];
+    if (_spot < 0) then {continue};
+    private _side = side _home;
+    private _t = [_side, _area, _spot, grpNull, 1] call _fnc_roomNear;
+    if (!isNull _t) then {
+        if (isNil {_unit getVariable QGVAR(home)}) then {_unit setVariable [QGVAR(home), [_home, isGroupDeletedWhenEmpty _home]]};
+        [_unit] joinSilent _t;
+        if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: %2 joins team %3", _now toFixed 1, _unit, groupId _t]};
+        continue;
+    };
+    private _reach = [_area, _spot, GVAR(teamRadius)] call _fnc_reach;
+    private _mates = (_singles select {(_x select 1) isEqualTo _area && {side (_x select 3) == _side} && {(_x select 2) in _reach}}) apply {[_reach get (_x select 2), _x]};
+    _mates sort true;
+    _mates = (_mates select [0, GVAR(teamSize) - 1]) apply {_x select 1};
+    {_singles deleteAt (_singles find _x)} forEach _mates;
+    if (_mates isEqualTo []) then {
+        [_home, grpNull] call FUNC(teamInit);
+    } else {
+        [_side, [_unit] + (_mates apply {_x select 0}), grpNull] call FUNC(teamMake);
+    };
+};
+
+// Teams down to one man (losses): he joins a team close by with room.
+{
+    private _team = _x;
+    private _t = _team getVariable QGVAR(team);
+    private _men = (units _team) select {alive _x};
+    if (count _men == 1 && {(_t get "job") in ["IDLE", "HOLD"]}) then {
+        private _unit = _men select 0;
+        private _p = getPosASL _unit;
+        private _area = [[_p]] call FUNC(findArea);
+        if (count _area > 0) then {
+            private _other = [side _team, _area, [_area, _p] call _fnc_spotAt, _team, 1] call _fnc_roomNear;
+            if (!isNull _other) then {
+                [_unit] joinSilent _other;
+                [_team, "joined another team"] call FUNC(teamDisband);
+                if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: %2, last of %3, joins team %4", _now toFixed 1, _unit, groupId _team, groupId _other]};
+            };
+        };
+    };
+} forEach +GVAR(teams);
+
+// ---------- Jobs ----------
+// Contacts per side: enemies its teams and walked groups know about, inside (or by) a
+// walk network, bunched 30 m together.
+private _bySide = createHashMap;
+{
+    private _g = _x;
+    private _st = _g getVariable QGVAR(state);
+    if (isNil "_st" || {!local _g} || {!alive leader _g}) then {continue};
+    private _side = side _g;
+    private _contacts = _bySide getOrDefault [_side, []];
+    _bySide set [_side, _contacts];
+    {
+        private _e = _x;
+        private _P = getPosASL _e;
+        if (count ([[_P]] call FUNC(findArea)) == 0 && {count ([[getPosASL leader _g]] call FUNC(findArea)) == 0}) then {continue};
+        private _ka = (leader _g) knowsAbout _e;
+        private _i = _contacts findIf {((_x select 0) distance _P) < 30};
+        if (_i < 0) then {
+            _contacts pushBack [_P, [_e], _ka];
+        } else {
+            private _c = _contacts select _i;
+            (_c select 1) pushBackUnique _e;
+            _c set [2, (_c select 2) max _ka];
+        };
+    } forEach (((leader _g) targets [true, GVAR(reachRange)]) select {alive _x && {(leader _g knowsAbout _x) > 0.1}});
+} forEach (GVAR(groups) select {!isNull _x});
+
+private _fnc_setJob = {
+    params ["_team", "_job", "_contact", ["_buddy", grpNull]];
+    private _t = _team getVariable QGVAR(team);
+    _contact params ["_P", "_ens", "_ka"];
+    private _en = _ens select 0;
+    _t set ["job", _job];
+    _t set ["enemy", _en];
+    _t set ["P", _P];
+    _t set ["buddy", _buddy];
+    _t set ["sent", []];
+    _t set ["holdP", []];
+    _t set ["aSpot", []];
+    _t set ["lastKnown", _now];
+    _t set ["searchUntil", -1];
+    _t set ["crumbs", [getPosASL leader _team]];
+    {_team reveal [_x, _ka max 1]} forEach _ens;
+    if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain %2: team %3 (%4 men) -> %5 for %6 at %7%8", _now toFixed 1, side _team, groupId _team, {alive _x} count units _team, _job, _en, _P apply {round _x}, ["", format [" behind %1", groupId _buddy]] select !isNull _buddy]};
+};
 
 {
     private _side = _x;
-    private _groups = _y;
-    private _freeMen = _free getOrDefault [_side, []];
-    // Contacts: known enemies inside (or by) a walk network, bunched 15 m together.
-    private _contacts = []; // [P, [enemies], knowsAbout, knower group]
-    {
-        private _g = _x;
-        {
-            private _e = _x;
-            private _P = getPosASL _e;
-            if (count ([[_P]] call FUNC(findArea)) == 0 && {count ([[getPosASL leader _g]] call FUNC(findArea)) == 0}) then {continue};
-            private _ka = (leader _g) knowsAbout _e;
-            private _i = _contacts findIf {((_x select 0) distance _P) < 15};
-            if (_i < 0) then {
-                _contacts pushBack [_P, [_e], _ka, _g];
-            } else {
-                private _c = _contacts select _i;
-                (_c select 1) pushBackUnique _e;
-                if (_ka > (_c select 2)) then {_c set [2, _ka]; _c set [3, _g]};
-            };
-        } forEach (((leader _g) targets [true, GVAR(reachRange)]) select {alive _x && {(leader _g knowsAbout _x) > 0.1}});
-    } forEach _groups;
+    private _contacts = _y;
     if (_contacts isEqualTo []) then {continue};
-
-    private _sideTeams = GVAR(teams) select {side _x == _side};
-    private _made = 0;
+    // Teams of this side near a contact.
+    private _near = (GVAR(teams) select {side _x == _side && {local _x}}) select {
+        private _lp = getPosASL leader _x;
+        _contacts findIf {((_x select 0) distance _lp) < GVAR(holdRange)} != -1
+    };
+    if (_near isEqualTo []) then {continue};
+    private _fnc_job = {(_this getVariable QGVAR(team)) get "job"};
+    private _assault = _near select {(_x call _fnc_job) == "ASSAULT"};
+    private _over = _near select {(_x call _fnc_job) == "OVERWATCH"};
+    private _idle = _near select {(_x call _fnc_job) == "IDLE"};
+    private _n = count _near;
+    private _wantA = (round (_n * GVAR(assaultShare) / 100)) max 1;
+    private _wantO = [0, round (_n * GVAR(overwatchShare) / 100)] select GVAR(overwatchTeams);
+    private _fnc_contactOf = {
+        params ["_p"];
+        private _c = +_contacts;
+        _c = _c apply {[(_x select 0) distance _p, _x]};
+        _c sort true;
+        (_c select 0) select 1
+    };
+    private _fnc_nearest = {
+        params ["_list", "_p"];
+        private _l = _list apply {[(leader _x) distance _p, _x]};
+        _l sort true;
+        (_l select 0) select 1
+    };
+    // Assault: one for the contact with the fewest, from teams standing by, else a hold team.
+    while {count _assault < _wantA} do {
+        private _c = +_contacts;
+        _c = _c apply {
+            private _cP = _x select 0;
+            [{(((_x getVariable QGVAR(team)) get "P") distance _cP) < 30} count _assault, _x]
+        };
+        _c sort true;
+        private _contact = (_c select 0) select 1;
+        private _pool = [_idle, _near select {(_x call _fnc_job) == "HOLD"}] select (_idle isEqualTo []);
+        if (_pool isEqualTo []) exitWith {};
+        private _team = [_pool, _contact select 0] call _fnc_nearest;
+        _idle = _idle - [_team];
+        [_team, "ASSAULT", _contact] call _fnc_setJob;
+        _assault pushBack _team;
+    };
+    // Overwatch: one behind each assault team that has none (a team split off the same
+    // squad first, so they work side by side).
     {
-        _x params ["_P", "_ens", "_ka", "_kg"];
-        if (_made >= 2 || {_freeMen isEqualTo []}) then {continue};
-        // Teams already on this contact.
-        private _on = _sideTeams select {
-            private _t = _x getVariable QGVAR(team);
-            ((_t get "enemy") in _ens) || {((_t get "P") distance _P) < 15}
+        private _a = _x;
+        if (count _over >= _wantO || {_idle isEqualTo []}) exitWith {};
+        if (_over findIf {((_x getVariable QGVAR(team)) get "buddy") isEqualTo _a} != -1) then {continue};
+        // (A squad's teams: the squad's own group and the teams split off it.)
+        private _fnc_root = {
+            private _s = (_this getVariable QGVAR(team)) getOrDefault ["squad", grpNull];
+            [_s, _this] select (isNull _s)
         };
-        private _assault = _on select {((_x getVariable QGVAR(team)) get "job") == "ASSAULT"};
-        private _over = _on select {((_x getVariable QGVAR(team)) get "job") == "OVERWATCH"};
-        private _wantAssault = ceil ((count _ens) / 3) min GVAR(assaultTeams) max 1;
-
-        // Make a team around the free man nearest to a point, of free men close by walking.
-        private _fnc_make = {
-            params ["_job", "_near", "_buddy", ["_maxDist", 1e9]];
-            private _cands = _freeMen apply {[(_x select 0) distance _near, _x]};
-            _cands sort true;
-            if (_cands isEqualTo [] || {((_cands select 0) select 0) > _maxDist}) exitWith {grpNull};
-            private _seed = (_cands select 0) select 1;
-            _seed params ["_su", "_sArea", "_sSpot"];
-            private _reach = [_sArea, _sSpot, GVAR(teamRadius)] call _fnc_reach;
-            private _mates = (_freeMen select {(_x select 1) isEqualTo _sArea && {(_x select 2) in _reach} && {(_x select 0) != _su}}) apply {[_reach get (_x select 2), _x]};
-            _mates sort true;
-            private _men = [_seed] + ((_mates select [0, GVAR(teamSize) - 1]) apply {_x select 1});
-            _freeMen = _freeMen - _men;
-            private _team = [_side, _job, _men, _ens select 0, _P, _buddy, _kg] call FUNC(teamMake);
-            _made = _made + 1;
-            _team
-        };
-
-        // Assault first, then its overwatch, then hold teams with the rest close by.
-        if (count _assault < _wantAssault) then {
-            private _t = ["ASSAULT", _P, grpNull] call _fnc_make;
-            if (!isNull _t) then {_assault pushBack _t; _sideTeams pushBack _t};
-        };
-        if (GVAR(overwatchTeams) && {_made < 2}) then {
-            {
-                private _a = _x;
-                if (_over findIf {((_x getVariable QGVAR(team)) get "buddy") isEqualTo _a} == -1 && {_freeMen isNotEqualTo []}) then {
-                    private _t = ["OVERWATCH", getPosASL leader _a, _a, 40] call _fnc_make;
-                    if (!isNull _t) then {_over pushBack _t; _sideTeams pushBack _t};
-                };
-            } forEach _assault;
-        };
-        if (_made < 2) then {
-            private _t = ["HOLD", _P, grpNull, GVAR(holdRange)] call _fnc_make;
-            if (!isNull _t) then {_sideTeams pushBack _t};
-        };
-    } forEach _contacts;
-} forEach _knowers;
+        private _root = _a call _fnc_root;
+        private _linked = _idle select {(_x call _fnc_root) isEqualTo _root};
+        private _team = [[_idle, _linked] select (_linked isNotEqualTo []), getPosASL leader _a] call _fnc_nearest;
+        _idle = _idle - [_team];
+        [_team, "OVERWATCH", [getPosASL leader _a] call _fnc_contactOf, _a] call _fnc_setJob;
+        _over pushBack _team;
+    } forEach _assault;
+    // The rest hold.
+    {
+        [_x, "HOLD", [getPosASL leader _x] call _fnc_contactOf] call _fnc_setJob;
+    } forEach _idle;
+} forEach _bySide;

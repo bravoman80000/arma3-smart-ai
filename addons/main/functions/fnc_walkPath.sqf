@@ -68,7 +68,18 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
         [_unit, _u] call FUNC(stand);
         _unit doWatch (ASLToAGL (_tp vectorAdd [0, 0, 1.5]));
         // Sliding doors take a moment; with enemies about he takes longer, looking in first.
-        _u set ["pauseUntil", _now + ([GVAR(pieTime) max 1.2, (GVAR(pieTime) max 1.2) + 1] select (_unit getVariable [QGVAR(crouch), false]))];
+        private _doorAlert = _unit getVariable [QGVAR(crouch), false];
+        private _wait = [GVAR(pieTime) max 1.2, (GVAR(pieTime) max 1.2) + 1] select _doorAlert;
+        _u set ["pauseUntil", _now + _wait];
+        // With enemies about: lean into the doorway to slice the room (toward the way the
+        // route goes on the other side).
+        if (_doorAlert) then {
+            private _after = (_path select ((_wp + 1) min (count _path - 1))) select 0;
+            private _me0 = getPosASL _unit;
+            private _signed = ((((_me0 getDir _after) - (_me0 getDir _tp)) + 540) % 360) - 180;
+            private _side = [[-1, 1] select (_signed > 0), selectRandom [-1, 1]] select (abs _signed < 5);
+            [_unit, _u, false, [_side, _wait, _tp vectorAdd [0, 0, 1.5]]] call FUNC(peekTick);
+        };
         [_unit, _u, _tp] call FUNC(throwGrenade);
         "WAIT"
     } else {
@@ -115,11 +126,15 @@ if (_res == 1) then {
         private _next = (_path select (_wp + 1)) select 0;
         private _prevP = if (_wp > 0) then {(_path select (_wp - 1)) select 0} else {_tp};
         if (_prevP distance2D _tp > 0.5 && {_tp distance2D _next > 1.5}) then {
-            private _turn = abs (((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180);
-            if (_turn > 50) then {
+            private _signed = ((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180;
+            if (abs _signed > 50) then {
                 [_unit, _u] call FUNC(stand);
                 _unit doWatch (ASLToAGL (_next vectorAdd [0, 0, 1.5]));
-                _u set ["pauseUntil", _now + GVAR(pieTime)];
+                // With enemies about: lean out around the corner (the way he turns) and
+                // aim down the new way a little longer before going on.
+                private _wait = [GVAR(pieTime), (GVAR(pieTime) max 1.2) + 0.8] select _alert;
+                _u set ["pauseUntil", _now + _wait];
+                if (_alert) then {[_unit, _u, false, [[-1, 1] select (_signed > 0), _wait, _next vectorAdd [0, 0, 1.5]]] call FUNC(peekTick)};
             };
         };
     };

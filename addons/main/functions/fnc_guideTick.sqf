@@ -15,11 +15,18 @@ if (count GVAR(areas) == 0) exitWith {};
 
 private _now = CBA_missionTime;
 
-private _walked = 0;
+// The cap is split evenly between the sides with AI in walk networks (seen in the last
+// 30 s): one side gets all of it, three sides a third each.
+private _walked = createHashMap; // side -> men walked
 {
     private _st = _x getVariable QGVAR(state);
-    if (!isNil "_st" && {_st getOrDefault ["auto", false]}) then {_walked = _walked + ({alive _x} count units _x)};
+    if (!isNil "_st" && {_st getOrDefault ["auto", false]}) then {_walked set [side _x, (_walked getOrDefault [side _x, 0]) + ({alive _x} count units _x)]};
 } forEach GVAR(groups);
+private _seen = missionNamespace getVariable [QGVAR(sidesSeen), createHashMap];
+GVAR(sidesSeen) = _seen;
+{_seen set [_x, _now]} forEach keys _walked;
+private _sides = {_now - _y < 30} count _seen;
+private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
 
 {
     private _unit = _x;
@@ -57,13 +64,32 @@ private _walked = 0;
     if (_wbk && {GVAR(skipWebknight)}) then {continue};
     // Garrison scripts switch pathing off: leave those men alone. (Webknight's AI switches
     // MOVE off itself while strafing.)
-    if (!_wbk && {!(_unit checkAIFeature "PATH") || {!(_unit checkAIFeature "MOVE")}}) then {continue};
+    private _held = _group getVariable [QGVAR(capHeld), false];
+    if (!_wbk && {!_held} && {!(_unit checkAIFeature "PATH") || {!(_unit checkAIFeature "MOVE")}}) then {continue};
     if ((units _group) findIf {!isNull objectParent _x} != -1) then {continue};
     if (count ([[_me]] call FUNC(findArea)) == 0) then {continue};
+    private _side = side _group;
+    if !(_side in _seen) then {
+        _seen set [_side, _now];
+        _sides = {_now - _y < 30} count _seen;
+        _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
+    };
+    _seen set [_side, _now];
     private _n = {alive _x} count units _group;
-    if (_walked + _n > GVAR(takeOverMax)) then {
-        if ((_group getVariable [QGVAR(guided), ""]) == "") then {_group setVariable [QGVAR(guided), "Not walked (too many men walked: setting)", true]};
+    if ((_walked getOrDefault [_side, 0]) + _n > _capSide) then {
+        // Over the cap: they hold where they are (still turning and shooting) until there's
+        // room, instead of wandering about with the game's own walking.
+        if (!_held) then {
+            _group setVariable [QGVAR(capHeld), true];
+            {_x disableAI "PATH"; doStop _x} forEach units _group;
+            _group setVariable [QGVAR(guided), format ["Holding (walked men cap: %1 per side)", _capSide], true];
+            if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 %2 (%3 men) held in place: cap of %4 walked men per side reached", _now toFixed 1, groupId _group, _n, _capSide]};
+        };
         continue;
+    };
+    if (_held) then {
+        _group setVariable [QGVAR(capHeld), nil];
+        {_x enableAI "PATH"} forEach units _group;
     };
     _group setVariable [QGVAR(guided), nil, true];
     [_group, "HOLD"] call FUNC(order);
@@ -73,6 +99,6 @@ private _walked = 0;
         _st set ["stayPut", false];
         _st set ["group", _group];
         _st set ["autoIn", _now];
-        _walked = _walked + _n;
+        _walked set [_side, (_walked getOrDefault [_side, 0]) + _n];
     };
 } forEach allUnits;

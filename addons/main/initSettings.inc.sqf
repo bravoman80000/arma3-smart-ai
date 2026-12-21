@@ -303,8 +303,8 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
 
 [
     QGVAR(takeOverMax), "SLIDER",
-    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, reaching fights, cover and peeks inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client). AI in players' squads and garrisoned AI (pathing off) are left alone."],
-    _category, [5, 200, 40, 0], 1
+    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, teams, cover and leans inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client), split evenly between the sides with AI in walk networks (150: one side 150, three sides 50 each). Men over the cap hold where they are and still fight. AI in players' squads and garrisoned AI (pathing off) are left alone."],
+    _category, [5, 300, 150, 0], 1
 ] call CBA_fnc_addSetting;
 
 [
@@ -329,14 +329,20 @@ _category = [SETTINGS_CATEGORY, "Squad brain"];
 
 [
     QGVAR(squadBrain), "CHECKBOX",
-    ["Squad brain", "One brain per side puts idle AI in walk networks into small temporary teams when there's an enemy about, and gives each a job: Assault (moves on the enemy), Overwatch (follows an assault team a room behind, covering) or Hold (takes a spot in its own ground watching his way in). Men are teamed up by walking distance, not straight-line distance. They go back to their own groups afterwards. Off: the older Reach the fight instead."],
+    ["Squad brain", "One brain per side puts every AI group walked in a walk network into a team as soon as it's taken over (squads stay whole, lone men team up by walking distance, not straight-line distance), and gives teams jobs when there's an enemy about: Assault (moves on the enemy), Overwatch (follows an assault team a room behind, covering) or Hold (takes a spot in its own ground watching his way in). Teams with no job stand by and take hold positions by doorways one at a time. Off: men go back to their own groups, and the older Reach the fight is used instead."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(teamSize), "SLIDER",
-    ["Men per team", "Teams are this big at most. Teams short of men pick up idle men they pass."],
-    _category, [2, 6, 3, 0], 1
+    ["Men per team (lone men)", "Lone men (one-man groups) are put together in teams of up to this many. Teams that lose men take in lone men close by."],
+    _category, [2, 8, 4, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(teamMax), "SLIDER",
+    ["Largest team (squads)", "Squads placed as a squad stay one team up to this many men; bigger squads are split into teams of this size that work side by side."],
+    _category, [2, 12, 8, 0], 1
 ] call CBA_fnc_addSetting;
 
 [
@@ -346,21 +352,27 @@ _category = [SETTINGS_CATEGORY, "Squad brain"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(assaultTeams), "SLIDER",
-    ["Assault teams per contact", "At most this many assault teams go for one group of enemies (one per 3 enemies)."],
-    _category, [1, 4, 2, 0], 1
+    QGVAR(assaultShare), "SLIDER",
+    ["Assault share (%)", "Of the teams near a contact, about this share assault it (at least one)."],
+    _category, [10, 100, 40, 0], 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(overwatchShare), "SLIDER",
+    ["Overwatch share (%)", "Of the teams near a contact, about this share follow and cover an assault team. The rest hold."],
+    _category, [0, 90, 30, 0], 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(overwatchTeams), "CHECKBOX",
-    ["Overwatch teams", "Each assault team gets a team following it about a room behind, holding the angles it passed and covering it."],
+    ["Overwatch teams", "Assault teams get a team following them about a room behind, holding the angles they passed and covering them."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(holdRange), "SLIDER",
-    ["Hold range (m)", "Idle men within this distance of a contact form hold teams. Further away they stay as they are."],
-    _category, [10, 300, 80, 0], 1
+    ["Contact range (m)", "Teams within this distance of a contact get a job (assault, overwatch, hold). Further away they stand by."],
+    _category, [10, 300, 100, 0], 1
 ] call CBA_fnc_addSetting;
 
 _category = [SETTINGS_CATEGORY, "Reach the fight"];
