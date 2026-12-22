@@ -33,6 +33,41 @@ if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
 _u set ["parkour", _parkour];
 private _recordTrail = "trail" in _holder;
 
+// Never into a friendly grenade that hasn't gone off yet.
+if (GVAR(liveNades) isNotEqualTo [] && {(_u getOrDefault ["act", []]) isEqualTo []} && {[_unit, _tp] call FUNC(nadeAhead)}) exitWith {
+    [_unit, _u] call FUNC(stand);
+    "WAIT"
+};
+
+// Grav lift: walk onto its pad, then wait while the lift carries him to its exit.
+if (_type == EDGE_LIFT) exitWith {
+    _extra params [["_exit", _tp], ["_radius", 1.5]];
+    private _me = getPosASL _unit;
+    if ((_me distance _exit) < 3) exitWith {
+        _u deleteAt "liftT";
+        _u set ["safePos", []]; // (the fall check starts afresh up here)
+        _holder set ["wp", _wp + 1];
+        _u set ["prep", false];
+        if (_recordTrail) then {(_holder get "trail") pushBack [_exit, EDGE_WALK, [], -1, -1]};
+        "MOVING"
+    };
+    private _t0 = _u getOrDefault ["liftT", -1];
+    private _onPad = (_me distance2D _tp) < ((_radius * 0.7) max 0.6) && {abs ((_me select 2) - (_tp select 2)) < 2};
+    if (_onPad && {_t0 < 0}) then {
+        _t0 = _now;
+        _u set ["liftT", _now];
+        [_unit, _u] call FUNC(stand);
+        if (_recordTrail) then {(_holder get "trail") pushBack [_tp, EDGE_LIFT, _extra, -1, -1]};
+    };
+    // On the pad or being carried: wait for the lift (a lift that never takes him: stuck).
+    if (_t0 >= 0) exitWith {
+        if (_now - _t0 > 20) exitWith {_u deleteAt "liftT"; "STUCK"};
+        "WAIT"
+    };
+    if (([_unit, _u, _tp, _pace, _dt, 2, 0.5] call FUNC(moveToward)) == 2) exitWith {"STUCK"};
+    "MOVING"
+};
+
 // Climb, drop, vault, ladder, jump
 if (_type in EDGES_ACT) exitWith {
     private _starting = (_u getOrDefault ["act", []]) isEqualTo [];
@@ -73,14 +108,36 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
         _u set ["pauseUntil", _now + _wait];
         // With enemies about: lean into the doorway to slice the room (toward the way the
         // route goes on the other side).
-        if (_doorAlert) then {
-            private _after = (_path select ((_wp + 1) min (count _path - 1))) select 0;
-            private _me0 = getPosASL _unit;
-            private _signed = ((((_me0 getDir _after) - (_me0 getDir _tp)) + 540) % 360) - 180;
-            private _side = [[-1, 1] select (_signed > 0), selectRandom [-1, 1]] select (abs _signed < 5);
-            [_unit, _u, false, [_side, _wait, _tp vectorAdd [0, 0, 1.5]]] call FUNC(peekTick);
+        // (Not when he throws a grenade in first: that's once the door has opened. Men stacked
+        // up do that together, see entryTick.)
+        private _meD = getPosASL _unit;
+        private _mid = (_meD vectorAdd _tp) vectorMultiply 0.5;
+        _mid set [2, _tp select 2];
+        private _threw = !("entry" in (group _unit getVariable [QGVAR(state), createHashMap])) && {[_unit, _u, _mid, _meD getDir _tp, true] call FUNC(throwGrenade)};
+        if (_threw) then {
+            [{
+                params ["_unit", "_u"];
+                if (alive _unit && {local _unit} && {!isNil {_unit getVariable QGVAR(state)}} && {CBA_missionTime < (_u getOrDefault ["pauseUntil", 0])}) then {_this call FUNC(throwGrenade)};
+            }, [_unit, _u, _mid, _meD getDir _tp], 1] call CBA_fnc_waitAndExecute;
         };
-        [_unit, _u, _tp] call FUNC(throwGrenade);
+        if (GVAR(peeks) && {_doorAlert} && {!_threw}) then {
+            _u set ["pauseUntil", _now + _wait + 0.8];
+            // The room's near corners, a bit past the door: the side the route goes first.
+            private _me0 = getPosASL _unit;
+            private _dir = _me0 getDir _tp;
+            private _after = (_path select ((_wp + 1) min (count _path - 1))) select 0;
+            private _s = [-1, 1] select ((((((_me0 getDir _after) - _dir) + 540) % 360) - 180) > 0);
+            private _in = _tp vectorAdd [2.5 * sin _dir, 2.5 * cos _dir, 1.4];
+            private _across = [cos _dir, -sin _dir, 0];
+            private _looks = [_in vectorAdd (_across vectorMultiply (2.5 * _s)), _in vectorAdd (_across vectorMultiply (-2.5 * _s))];
+            // (Once the door is open: while it's shut there's nothing to see past it.)
+            [{
+                params ["_unit", "_u", "_looks", "_secs"];
+                if (alive _unit && {local _unit} && {!isNil {_unit getVariable QGVAR(state)}} && {(_u getOrDefault ["mode", ""]) == "STAND"}
+                    && {CBA_missionTime < (_u getOrDefault ["pauseUntil", 0])} && {isNull (_u getOrDefault ["target", objNull])}
+                ) then {[_unit, _u, _looks, _secs] call FUNC(leanCorner)};
+            }, [_unit, _u, _looks, _wait - 0.2], 0.9] call CBA_fnc_waitAndExecute;
+        };
         "WAIT"
     } else {
         "BLOCKED"
@@ -109,11 +166,26 @@ if (_now >= (_u getOrDefault ["nextWatch", 0]) && {isNull (_u getOrDefault ["tar
     _u set ["watchPt", _look];
     _unit doWatch (ASLToAGL (_look vectorAdd [0, 0, 1.4]));
 };
-if (_alert && {_pace == "RUN"} && {_wp < count _path - 1} && {(_tp distance2D _me) < 3.5}) then {
+if (_alert && {_wp < count _path - 1} && {(_tp distance2D _me) < 3.5}) then {
     private _next = (_path select (_wp + 1)) select 0;
     private _prevP = if (_wp > 0) then {(_path select (_wp - 1)) select 0} else {_me};
-    if (abs (((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180) > 50) then {_pace = "WALK"};
+    if (abs (((((_tp getDir _next) - (_prevP getDir _tp)) + 540) % 360) - 180) > 50) then {
+        _pace = "WALK";
+        // Before he steps out: if the corner's edge hides the way he turns and leaning shows
+        // it, lean out and look first (at most once per corner).
+        if ((_u getOrDefault ["mode", ""]) == "MOVE" && {(_u getOrDefault ["leanAt", []]) isNotEqualTo _tp} && {_now >= (_u getOrDefault ["nextLean", 0])}) then {
+            _u set ["nextLean", _now + 0.25];
+            private _len = (_tp distance _next) max 0.1;
+            private _look = (_tp vectorAdd ((_next vectorDiff _tp) vectorMultiply ((6 min _len) / _len))) vectorAdd [0, 0, 1.4];
+            private _secs = (GVAR(pieTime) max 1.2) + 0.8;
+            if ([_unit, _u, [_look], _secs] call FUNC(leanCorner)) then {
+                _u set ["leanAt", _tp];
+                _u set ["pauseUntil", _now + _secs];
+            };
+        };
+    };
 };
+if (_now < (_u getOrDefault ["pauseUntil", 0])) exitWith {"WAIT"};
 
 private _res = [_unit, _u, _tp, _pace, _dt, _how, _arrive] call FUNC(moveToward);
 if (_res == 2) exitWith {"STUCK"};
@@ -130,11 +202,9 @@ if (_res == 1) then {
             if (abs _signed > 50) then {
                 [_unit, _u] call FUNC(stand);
                 _unit doWatch (ASLToAGL (_next vectorAdd [0, 0, 1.5]));
-                // With enemies about: lean out around the corner (the way he turns) and
-                // aim down the new way a little longer before going on.
-                private _wait = [GVAR(pieTime), (GVAR(pieTime) max 1.2) + 0.8] select _alert;
-                _u set ["pauseUntil", _now + _wait];
-                if (_alert) then {[_unit, _u, false, [[-1, 1] select (_signed > 0), _wait, _next vectorAdd [0, 0, 1.5]]] call FUNC(peekTick)};
+                // (With enemies about he leaned out before he got here, if there was an edge
+                // to lean around: here he can see down the new way already.)
+                _u set ["pauseUntil", _now + GVAR(pieTime)];
             };
         };
     };

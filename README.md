@@ -1,6 +1,6 @@
 # TrueNavMesh
 
-Walk networks (a navmesh) for Arma 3 interiors: compositions, tunnels, bunkers and buildings with poor or missing AI paths. It doesn't make the AI smarter, and that's the point. **Fighting them should feel like fighting the game's own AI (or LAMBS, if loaded)**; they can just find their way through interiors the game's pathfinding can't handle, open doors, climb (with Advanced Vault System if loaded), use ladders and jump gaps.
+Walk networks (a navmesh) for Arma 3 interiors: compositions, tunnels, bunkers and buildings with poor or missing AI paths. Inside a walk network, the AI find their way through interiors the game's pathfinding can't handle, open doors, climb (with Advanced Vault System if loaded), use ladders, jump gaps, and fight as teams in close quarters. **Outside, they are the game's own AI (or LAMBS, if loaded).**
 
 **Server and Zeus only.** Players don't need it. Load it on the host or dedicated server (and headless clients) and on the Zeus's PC. Needs **CBA**. The Zeus controls need **Zeus Enhanced (ZEN)**. Optional: **Advanced Vault System** on the server for proper climbing animations.
 
@@ -11,35 +11,55 @@ Download `sai-latest.zip` from the Latest build release, unzip it, and load the 
 ## How it works
 
 1. **Walk networks.** You bake them in Eden (below) or scan them from Zeus. A scan casts a vertical line down every grid column of the area (0.75 m apart by default). Each surface facing up with enough headroom becomes a floor point: ground, every storey, rooftops, tunnels under the terrain. Neighbouring points are linked where a man can walk, pass a door, climb, drop, vault, take a ladder or (in parkour areas) jump. Anything nobody can reach is dropped. The points are then melted into a light network of **room spots** linked through doorways, gaps and climbs, so planning is fast. Overlapping networks join into one. The AI never scan by themselves.
-2. **Guiding.** Every AI keeps its own AI: vanilla or LAMBS decide spotting, cover, suppression, fighting, and where to go (Zeus waypoints, LAMBS moves). When a man is inside a walk network, or heading into one, and can't walk straight there, TrueNavMesh plans the real way through (A*, then pulled tight) and hands him its next straight stretch as his move point, opening doors on the way. See *Guiding* below.
-3. **Orders (optional).** From Zeus you can also give a group a TrueNavMesh order (move, run, hold, or the Extras). While carrying it out, the group is walked along the network itself (the game's walking on straight stretches, scripted steps at doors, climbs, ladders and tight spots), in a loose wedge that squeezes to single file in corridors. Its men still spot, aim and fire with their own AI: when one has a target in sight he stops and fights. When the order is done, the group is normal AI again.
+2. **Walking.** Every AI group whose leader stands on a walk network is taken over: TrueNavMesh walks it along the network (the game's own walking on straight open stretches, scripted steps at doors, climbs, ladders and tight spots), in a loose wedge that squeezes to single file in corridors. Zeus waypoints still say where it goes. Off the network for 8 s, it's the game's own AI (or LAMBS) again.
+3. **Close quarters.** Inside, groups work as teams: they assault, cover and hold, stack up at doors, take spots that watch the enemy's way in, and go to where the enemy was last seen or heard. See *Squad brain* below.
+4. **Orders (optional).** From Zeus you can give a group a TrueNavMesh order (move, run, hold, or the Extras). It leaves the squad brain while it carries the order out.
 
 Doors: any door whose parts or animations are named "door" plus a number is found and opened by TrueNavMesh. That covers vanilla, CUP and most mods. Standalone door props (smaller than 8 m) that have a door, hatch or gate animation, or an "Open" action, count as doors too, which covers most modded sliding doors. For doors it still doesn't recognise, mark them by hand: in Eden, place **Modules > TrueNavMesh > Door** and sync it to one of the doors; in Zeus, right-click a door > **TrueNavMesh > Mark as door (whole type)**. Either way every prop of that type counts as a door. Rebake (or forget and rescan) afterwards. While an area is scanned, rays look straight through door props (nothing is hidden), so the floor behind a closed door is found too. Locked doors (locked by Zeus or the mission) are treated as walls when planning, and so are door props that turn out to have nothing that opens them (sealed or locked props); props named "locked" or "sealed" are never taken for doors. When the AI reach a door they open it with its door animation, its config "Open" action, or an "Open" action a script added to it. Doors named some other way can be linked by hand (below).
 
-## Guiding (any AI, navigation only)
+## Walked AI and the squad brain
 
-On by default (*Guide all AI through walk networks*). Every AI unit keeps its own AI: vanilla or LAMBS still decide spotting, cover, suppression, fighting and where to go. TrueNavMesh only helps it get there. When a man is inside a walk network, or heading into one, and can't walk straight to where his own AI sends him, TrueNavMesh plans the real way through and gives him its next straight stretch as his move point. It opens doors on the way, and does climbs, vaults, drops, ladders and jumps for men the server (or a headless client) runs. Followers are guided back to their leader and then put back in formation. Zeus waypoints and LAMBS moves stay as they are: the guide reads where the unit is already going.
+**Who is walked.** Any AI group whose leader is on a walk network's floor, vanilla, LAMBS or Webknight's Covenant. AI in players' squads, garrisoned men (pathing off), and groups set to be left alone are not. At most 150 men are walked at once per machine, split evenly between the sides there (*Most men walked at once*). Men over the cap hold where they are and still fight, until there's room.
 
-- At most 30 men are guided at once per machine (*Most men guided at once*). Webknight units don't count.
-- Garrisoned men (pathing switched off) are left alone, and so is any group with `group setVariable ["sai_main_noGuide", true]`.
+**Teams.** Squads stay one team up to 8 men; bigger ones are split into linked teams. Lone men team up with others they can walk to. With an enemy about, teams near him get jobs:
 
-**AI in players' squads** (*Guide AI in players' squads*) are guided to where the player sent them, or back to him. The move point is sent with a plain game command, so players don't need the mod. The player's own commands still rule. For AI that run on another player's machine, the server can't read their exact orders: they're only helped back to the player when they've been stuck far behind for a few seconds, and they skip climbs and ladders.
+- **Assault** goes to a spot on his floor that can see him, stacking up at doors on the way, then pushes on. If there's no way to his floor, it covers instead.
+- **Overwatch** follows an assault team about a room behind and covers it.
+- **Hold** takes a spot in its own ground that watches his way in.
+
+Teams with no job stand by and now and then take a position covering a doorway. When a team stops, each man gets his own spot a few metres from the others.
+
+**What they know.** A team goes by where the enemy was last seen or heard, not where he really is. If he isn't there, it searches the rooms around.
+
+**Doors.** Teams of two or more stack up, go in once most of them are in place (12 s at the latest), clear the corners and carry on. The squad brain gives no new orders until they're through. A Zeus order or waypoint still wins.
+
+**Line of fire.** Walked men hold their fire while a friendly (AI or player) is between them and their target or in front of their gun, and covering fire isn't given past one (*Hold fire with friendlies in the way*). Webknight's units fire by their own scripts and aren't checked.
+
+**Grenades.** The game's own AI throws with friendlies in the way, so walked men don't carry frags or flashbangs: TrueNavMesh plans each throw. Only assault teams (at an enemy who went out of sight, or enemies bunched up) and the first man at a door throw. Throws are flat, direct tosses (higher only over something low in the way). A throw needs a clear path through the air, nobody friendly near that path, and nobody friendly in the blast, about to walk into it, or on the way there. Friendlies then stay out until it goes off. At most one per team every 45 s, one per side at the same contact every 20 s, and one per door. Held-back grenades come back on death, when a man is let go, and when he joins a player's squad.
+
+**Zeus remote control.** While a Zeus remote controls a man (the game's module or ZEN), TrueNavMesh leaves him alone. If he leads a group, the next man leads it meanwhile, and he gets both his place and the walking back afterwards.
+
+**Room for a man.** Every point and link is checked from knee to chest height and at head height, at shoulder width, so low, narrow or inward-leaning spots get no network. Spots up to 6 m apart with a straight walk between them are linked too, so there is more than one way along a hallway. Networks baked before 22 Dec 2026 need a rebake for this.
+
+**Making way.** Men standing in the way of a group on the move step aside and go back once it has passed. Assault teams also ask teams that come toward them.
+
+**Obstacles.** Vehicles, wrecks and props Zeus places mid-mission cut the network where they stand. Dropped weapons, effects and other clutter from fights don't. Structures Zeus places and then scans become part of the network. A link where a group jams is closed for a minute (longer if it keeps happening), then tried again.
 
 ## Using it in Zeus
 
 Select AI units or groups, right-click a spot and open **TrueNavMesh**. You can also right-click the AI themselves, pick an order, then left-click the spot (right-click cancels). Orders go to the surface under your cursor, so you can point at a floor inside a composition, a tunnel or a rooftop.
 
-- **Orders: Move here / Run here.** The group walks the network there, then goes back to its own AI.
+- **Orders: Move here / Run here.** The group walks the network there, then stands by again.
 - **Orders: Hold (stay put).** Stays in place (fighting from there) until you give another order.
-- **Orders: Don't guide this group / Guide this group again.** Leaves a group entirely to its own AI.
-- **Release (back to its own AI)** cancels a TrueNavMesh order.
+- **Hand back to its own AI / Let TrueNavMesh take it again.** Leaves a group entirely to its own AI, or undoes that.
+- **Take over.** TrueNavMesh walks the group everywhere, not only on walk networks, until you hand it back.
 - **Extras:** clear this building, clear area, patrol area, hunt nearest enemy, make / stop breaching squad (below).
 - **Walk network:** scan area here (radius, spot size, scan spacing, parkour), link from here to... (manual path), forget walk network here, show / hide walk network (green walk, yellow door, cyan climb, blue drop, pink vault, white ladder, orange jump).
-- **This prop:** mark as door (whole type), mark / unmark breachable.
+- **This prop:** mark as door / not a door (whole type), don't walk on this (whole type), mark / unmark breachable.
 
-Normal Zeus waypoints work as usual: the group's own AI follows them and is guided indoors. A new waypoint cancels a TrueNavMesh order. Waypoints sit on the terrain; over a composition the guide aims for the man's own floor.
+Normal Zeus waypoints work as usual: a group on a walk network is walked to them along the network, and goes back to the squad brain when it has done them all. A new waypoint cancels a TrueNavMesh order. Waypoints sit on the terrain; over a composition TrueNavMesh aims for the group's own floor.
 
-Modules under **TrueNavMesh**: Guiding on / off (group), Scan Area, Show / Hide Walk Network.
+Modules under **TrueNavMesh**: Take Over, Take Over (radius), TrueNavMesh on / off (group), Scan Area, Show / Hide Walk Network.
 
 ## Extras
 
@@ -51,7 +71,7 @@ Tactics on top of the navigation, only when you order them:
 
 ### Breaching squads: stack up and clear
 
-Right-click a group > **TrueNavMesh > Extras > Make breaching squad**. With ACE, each man gets two M84 flashbangs (not thrown yet; coming next). From then on, whenever its route while **clearing, hunting or patrolling** goes through a door:
+Right-click a group > **TrueNavMesh > Extras > Make breaching squad**. With ACE, each man gets two M84 flashbangs. From then on, whenever its route while **clearing, hunting or patrolling** goes through a door:
 
 1. **Stack.** About 5 m out the squad stops and each man runs to a slot on the wall beside the door, on the near side: split left and right when there's wall on both sides, otherwise one line. The point man is closest to the door; the leader is behind the entry team.
 2. **Go.** The entry team (up to four men, never the leader) goes through one by one, 0.7 s apart. The point man opens the door if it's shut. A door that won't open (locked, sealed, broken) ends the entry and the squad finds another way.
@@ -64,7 +84,7 @@ Anyone who sees an enemy fights at once. Each door is entered at most once every
 ### Getting in: bunkers, sandbags and breaching
 
 - **Structures the normal AI can't get into.** TrueNavMesh route through the walk network from the ground in, so they find the way in through doors, gaps, ladders of boxes and climbable walls by themselves. If there is truly no way to the target, they go to the closest spot they can reach, preferring one with a line of sight.
-- **New obstacles (trenches, sandbags).** A group that gets stuck marks that stretch as blocked and plans another way. It never throws away a network.
+- **New obstacles (trenches, sandbags).** A group that gets stuck closes that stretch for a while and plans another way. It never throws away a network.
 - **Breaching.** When there's still no way through, the obstacle in front of the group is blown. The man carrying a demo or satchel charge (or the leader, if *Anyone can breach* is on) moves up and plants it, and the group falls back at least 25 m along the way it came (or simply runs away from it if there's no way back). Only walls in the way on the group's own level are breached. By default only props marked breachable are blown; with *Breach marked props only* off, unmarked small props are fair game too (sandbags, barricades, fences, crates), never big structure pieces. With ACE it's a real ACE charge on a timer (15 s by default), so players can disarm it. Then a link through the breach is added to the network and the group carries on. Props that can't be destroyed are removed only if they're marked breachable.
 - **Marking props.** Zeus: right-click a prop > **TrueNavMesh > This prop > Mark breachable** (or Unmark). Eden: place **Modules > TrueNavMesh > Breachable** and sync it to the props. With *Breach marked props only* on (the default), the AI blow nothing else. Any object with `this setVariable ["sai_main_noBreach", true]` is never blown.
 
@@ -97,7 +117,9 @@ TrueNavMesh only runs on the server (the host when you host from your game), and
 
 With **Advanced Vault System** (Webknight) loaded **on the server**, AI walked by TrueNavMesh climb and vault with its animations. TrueNavMesh faces the unit at the obstacle and calls AVS's own climb, the same one the player's V key uses, so AVS picks the right climb or vault for what's in front. If AVS can't do it, or doesn't land the unit where the route needs, TrueNavMesh does that step itself. Drops never use AVS, because AVS might turn them into a running jump. You can turn AVS off in the settings.
 
-Units run by Webknight's own scripted AI (Covenant from WBK OPTRE Additions, Zombies & Creatures) never take TrueNavMesh's own walking (*Leave Webknight AI alone*), since the two would fight over the unit. Instead they are **guided** (*Guide Webknight AI*). Their AI keeps choosing where to go (its target, a flanking spot beside it, Zeus waypoints) and keeps all the fighting: as soon as a unit can see its target, its own strafing, dodging, melee and grenades take over. Until then TrueNavMesh walks it there along the walk network (to the nearest reachable spot if their flanking spot is inside a wall), opening doors on the way. Their AI re-orders every few seconds; the walk network's way wins until they can see their target. They skip climbs, ladders and jumps (no human animations). Zeus **Move here / Run here** works on their groups too: the group is guided there and still fights what it sees on the way (other orders don't apply to them). The **wall guard** (*Wall guard*) checks everyone inside a walk network ten times a second. Webknight units and **Brutes** (Project Brute) are always watched: if a leap, dodge, strafe or knockback carried one through a wall, floor or ceiling, the move is undone. Everyone else, players included, is only watched while thrown (faster than a sprint, or knocked out), so a Brute's hammer can't launch anyone out of the hull. Moves that stay inside the room are left alone. Brutes run their own simple AI (they walk at their target with the game's pathfinding), so they're guided like any other AI. With *Catch falls out of walk networks* on, a guided man pushed through a floor or out of a hull (their scripted strafes can do that on thin walls) is put back where he last stood on the network.
+Units run by Webknight's own scripted AI (Covenant from WBK OPTRE Additions, Zombies & Creatures) are walked like any AI while they can't see their target. As soon as they can, their own AI takes over: strafing, dodging, melee and grenades. They skip climbs, ladders and jumps (no human animations). *Leave Webknight AI alone* leaves them to their own AI completely.
+
+The **wall guard** (*Wall guard*) checks everyone inside a walk network ten times a second and undoes any move that carried a man into a wall or through a floor. A man who slides into a wall at a flat angle keeps his move, on his side of it, and Webknight units fighting with their own AI have to fit with their shoulders too. A man who keeps pushing into the same wall is moved to the network's floor close by. Players are only watched while thrown (faster than a sprint, or knocked out), so a Brute's hammer can't launch anyone out of the hull. With *Catch falls out of walk networks* on, a man pushed out of a hull is put back where he last stood on the network, also when he had been hanging on the outside for up to a minute before he dropped.
 
 Safety nets for scripted walking: a man who would walk into a wall stops and turns instead, and a man who falls more than 2.5 m below where he last stood (through a floor, off a ledge he shouldn't) is put back.
 
@@ -128,9 +150,49 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 ]];
 ```
 
+## Grav lifts
+
+Halo-style grav lifts: a glowing purple beam that carries anyone standing in it (players, AI, and vehicles if you allow it) to an exit somewhere else, such as up into a ship's belly. Players don't need the mod to use or see a lift; the server sends them the beam and the motion. The hum and whoosh sounds only play for players who have the mod.
+
+- **Exit above the beam:** they float up the beam, the screen fades, and they're standing at the exit.
+- **Exit below the beam:** they step on the pad, the screen fades, and they float down onto the exit. A beam shows coming down onto the exit.
+- For both ways, place two lifts. Keep each lift's pad a few metres away from the other lift's exit, or people bounce straight back.
+
+**Eden:** Systems > Modules > TrueNavMesh > **Grav Lift** where the beam starts (radius, lift time, vehicles, AI may use it), and a **Grav Lift Exit** where people come out, facing the way they should face. Sync the lift to the exit. Both work inside floating compositions: their height is saved with the mission.
+
+**Zeus:** module **TrueNavMesh > Grav Lift** where the beam starts, set radius and time, then left-click where people come out. **Grav Lift on / off** and **Remove Grav Lift** act on the nearest lift (beam or exit within 15 m).
+
+**Look:** haze, sparks, lights and hum can each be switched off, and the beam given a height, for example to put only the sparks over a beam prop of your own.
+
+**AI:** when a lift is the way to where a walked unit is going (another deck of the same walk network, another network, or open ground), TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. A plain way on foot wins when it's shorter. Untick *AI may use it* to keep the AI off a lift.
+
 ## Settings
 
-Everything is in **Addon Options > TrueNavMesh**. *Zeus chat messages* sets how chatty TrueNavMesh is in Zeus chat (off, important only by default, or everything), and *Debug log* copies every message into the RPT. Other settings: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open stretches** (any open floor, open ground only, or never), **guiding** (all AI, players' squads, Webknight AI, and how many men at once), **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, parkour falls, the Extras (hunting, breaching squads), Zeus labels and network draw range, **never walk on** (prop class names whose tops get no walk network; in Zeus, This prop > Don't walk on this) and **floors from visual shapes** (curved ramps and decks with no solid geometry under their walking surface).
+Everything is in **Addon Options > TrueNavMesh**. *Zeus chat messages* sets how chatty TrueNavMesh is in Zeus chat (off, important only by default, or everything), and *Debug log* copies every message into the RPT. Other settings: scan spacing, radius, height and depth, headroom, step height, climb and drop limits, vaulting, scan time per frame, movement method (scripted animation or engine direct), **game walks open floor** (any open floor, outside only, or never), the **squad brain** (team sizes and job shares), **most men walked at once**, grenades, **breaching** (marked props only, anyone can breach, charge timer), pace, turn rate, corner check time, opening doors, stack spacing, parkour falls, the Extras (hunting, breaching squads), Zeus labels and network draw range, **never walk on** (prop class names whose tops get no walk network; in Zeus, This prop > Don't walk on this) and **floors from visual shapes** (curved ramps and decks with no solid geometry under their walking surface).
+
+### Reading the debug log
+
+With *Debug log* on (the default), lines about these carry a tag you can search for, and a totals line counts them every minute:
+
+| Tag | What it shows |
+| --- | --- |
+| `#clutter`, `#placed` | props that don't block, props that do, and the links they cut |
+| `#breach` | stacking up, going in, how each entry ended |
+| `#spots` | spots given out when a team stops, or when someone joins it |
+| `#nade` | grenades held back, each planned throw (or why not), and who was close when any grenade went off |
+| `#holdfire` | men holding fire, and who was in the way; the totals line counts the seconds |
+| `#nadekill`, `#friendlyfire` | men who died within 20 s of a grenade going off near them, with whose it was; men shot by their own side |
+| `#waypoint` | teams leaving the squad brain for a Zeus waypoint |
+| `#frozen` | men who get their pathing back |
+| `#aside` | men stepping aside for another team, and those with nowhere to go |
+| `#lift` | grav lifts linked into a walk network |
+| `#jam` | links closed after a jam, and opened again; groups held up by friendly men (the link stays open) |
+| `#reach` | spots given up because there's no way there or no view |
+| `#offmesh` | groups beside or under a structure that are left alone |
+| `#sight` | view checks started afresh after a door opened |
+| `#lastknown` | where a team thinks the enemy is, and how far off that is |
+| `#wall` | wall guard |
+| `#control` | men a Zeus starts or stops remote controlling |
 
 ## Scripting
 
@@ -147,10 +209,8 @@ The internal prefix stays `sai_` so missions made before the rename keep working
 
 ## Other mods
 
-LAMBS Danger keeps running every unit. While a group carries out a TrueNavMesh order, only LAMBS' group tactics are paused (so they don't send the men elsewhere), and a man's LAMBS reactions pause for the second or two he's in a climb, vault, ladder or jump.
+LAMBS Danger is paused for groups while TrueNavMesh walks them, and takes over again when they leave the walk network or stand out in the open.
 
 ## Limits
 
-- Headless clients: groups with orders and guided AI run wherever they're local. Each headless client gets a copy of every walk network from the server (baked ones at start, Zeus scans when they finish). A group handed to another machine keeps its last Zeus order there. The guiding cap counts per machine.
-- Guiding is capped at 30 men per machine by default; raise it if your server copes.
-- Not yet tested in game. Things to check first: whether the scripted walk looks right, door detection on your map's buildings, and climbs.
+- Headless clients: walked groups run wherever they're local. Each headless client gets a copy of every walk network from the server (baked ones at start, Zeus scans when they finish). A group handed to another machine keeps its last Zeus order there. The cap on walked men counts per machine.

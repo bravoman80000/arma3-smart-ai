@@ -45,7 +45,7 @@ if (_now >= (_u getOrDefault ["nextClose", 0])) then {
         } else {
             if (_now > (_u getOrDefault ["nextFire", 0])) then {
                 _u set ["nextFire", _now + 0.6];
-                _unit doFire _e;
+                if (isNil {_unit getVariable QGVAR(fireHeld)} && {!GVAR(checkFire) || {isNull ([_unit, aimPos _e, 0.45] call FUNC(friendsOnLine))}}) then {_unit doFire _e};
             };
         };
     };
@@ -107,6 +107,14 @@ if (_now >= (_u getOrDefault ["nextLook", 0])) then {
 };
 
 private _t = _u getOrDefault ["target", objNull];
+// Running for a defensive position (see teamTick): only stops for an enemy close by.
+if (_now < ((group _unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["dashUntil", -1]) && {isNull _t || {(_unit distance _t) > 8}}) exitWith {
+    if (!isNull _t) then {
+        _u set ["target", objNull];
+        _unit doWatch objNull;
+    };
+    false
+};
 if (isNull _t || {!alive _t} || {_now > (_u getOrDefault ["engageUntil", 0])}) exitWith {
     if (!isNull _t) then {
         _u set ["target", objNull];
@@ -121,6 +129,7 @@ if (_now >= (_u getOrDefault ["nextFire", 0])) then {
     _u set ["nextFire", _now + 0.6];
     _unit doWatch _t;
     _unit doTarget _t;
-    _unit doFire _t;
+    // (Not with a friendly in the way: he aims, and fires once it's clear.)
+    if (isNil {_unit getVariable QGVAR(fireHeld)} && {!GVAR(checkFire) || {isNull ([_unit, aimPos _t, 0.45] call FUNC(friendsOnLine))}}) then {_unit doFire _t};
 };
 true

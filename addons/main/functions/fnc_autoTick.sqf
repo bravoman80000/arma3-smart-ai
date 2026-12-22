@@ -39,7 +39,7 @@ _state set ["nextAuto", _now + 1];
 if (!_forced && {GVAR(skipWebknight)} && {[_group] call FUNC(isWebknight)}) exitWith {false};
 
 private _me = getPosASL _leader;
-if (count ([[_me]] call FUNC(findArea)) > 0) then {_state set ["autoIn", _now]};
+if ([_me] call FUNC(onMesh)) then {_state set ["autoIn", _now]};
 if (!_forced && {_idle} && {_now - (_state getOrDefault ["autoIn", _now]) > 8}) exitWith {false};
 if ((units _group) findIf {!isNull objectParent _x} != -1) exitWith {false};
 
@@ -81,6 +81,11 @@ if (_wpi < count _wps && {(waypointType [_group, _wpi]) in ["MOVE", "SAD", "DEST
 
 if (_goal isEqualTo []) exitWith {true};
 if (_mine && {((_state getOrDefault ["dest", []]) distance _goal) < 4}) exitWith {true};
+
+// Got as close to its waypoint as it could: try again now and then, not every second.
+if (_idle && {_wpi < count _wps} && {_now - (_state getOrDefault ["autoT", -1e9]) < 8}
+    && {(_state getOrDefault ["autoGoal", []]) isNotEqualTo []} && {((_state get "autoGoal") distance _goal) < 1}) exitWith {true};
+_state set ["autoT", _now];
 
 private _pace = ["WALK", "RUN"] select (behaviour _leader == "COMBAT" || {speedMode _group == "FULL"});
 _state set ["autoGoal", _goal];

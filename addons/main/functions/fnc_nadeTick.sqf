@@ -1,69 +1,63 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Grenade limit (once a second, where AI are local). The game's own AI throws grenades on
- * its own whenever it likes, and in close fights that means every grenade the squad has
- * in the first seconds. Walked men only carry the grenades they may throw right now:
- *  - one throw per team (group) every 45 s, and one per side at the same contact (within
- *    30 m) every 20 s;
- *  - every man keeps his last grenade;
- *  - breaching (stacking up and clearing) is free.
- * Grenades held back are given back when he may throw again, when he dies (for looting),
- * and when TrueNavMesh lets him go. Smoke grenades aren't limited.
+ * Grenade limit (once a second, where AI are local). The game's own AI throws grenades
+ * whenever it likes, with friendlies in the way or not. So walked men don't carry any (frags
+ * and flashbangs are held back) except for the moment of a throw TrueNavMesh has checked
+ * (see throwAt). Held-back grenades are given back when he dies (for looting), when
+ * TrueNavMesh lets him go, and when the setting is off. Smoke grenades aren't touched.
+ *
+ * Also drops grenades from the list of live ones (see nadeAhead) once they've gone off.
  *
  * Arguments:
- * 0: Unit to update now (a throw just happened) <OBJECT> (default: objNull = everyone)
+ * 0: Unit to update now <OBJECT> (default: objNull = everyone)
  */
 params [["_only", objNull]];
 
 if (isNil QGVAR(nadeMags)) then {
-    // Grenade magazines (frags and flashbangs) of the Throw weapon.
+    // Every hand grenade in the game and the mods loaded: magazines of the Throw weapon that
+    // blow up or stun (no smoke, chemlights, flares or mines). [flashbang, muzzle, blast radius,
+    // all muzzles that take it, fuse].
     GVAR(nadeMags) = createHashMap;
     {
         private _muzzle = _x;
         {
             private _m = toLowerANSI _x;
             private _ammo = configFile >> "CfgAmmo" >> getText (configFile >> "CfgMagazines" >> _x >> "ammo");
-            private _flash = "m84" in _m || {"flash" in _m} || {"stun" in _m};
-            if (_flash || {getNumber (_ammo >> "indirectHit") > 4}) then {GVAR(nadeMags) set [_m, true]};
+            private _names = _m + " " + toLowerANSI getText (configFile >> "CfgMagazines" >> _x >> "displayName") + " " + toLowerANSI configName _ammo;
+            private _kind = toLowerANSI getText (_ammo >> "simulation");
+            private _flash = getNumber (_ammo >> "ace_grenades_flashbang") == 1
+                || {["flashbang", "flash bang", "m84", "zarya"] findIf {_x in _names} != -1}
+                // (A concussion grenade can also be the kind that kills.)
+                || {getNumber (_ammo >> "indirectHit") <= 4 && {["stun", "concussion"] findIf {_x in _names} != -1 || {"flash" in _names && {!("light" in _names)}}}};
+            private _mine = "smoke" in _kind || {_kind in ["shotmine", "shotboundingmine", "shotdirectionalbomb", "shottimebomb", "shotilluminating", "shotnvgmarker"]};
+            if (!_mine && {isClass _ammo} && {_flash || {getNumber (_ammo >> "indirectHit") > 4}}) then {
+                private _had = GVAR(nadeMags) getOrDefault [_m, []];
+                if (_had isNotEqualTo []) exitWith {(_had select 3) pushBackUnique _muzzle};
+                // (No sensible fuse in its config: a script or an impact sets it off.)
+                private _fuse = getNumber (_ammo >> "explosionTime");
+                if (_fuse <= 0 || {_fuse > 12}) then {_fuse = 5};
+                GVAR(nadeMags) set [_m, [_flash, _muzzle, getNumber (_ammo >> "indirectHitRange"), [_muzzle], _fuse]];
+                ["nade", ["type %1: %2, blast radius %3 m, fuse %4 s", _x, ["frag", "flashbang"] select _flash, getNumber (_ammo >> "indirectHitRange"), _fuse]] call FUNC(debugLog);
+            };
         } forEach getArray (configFile >> "CfgWeapons" >> "Throw" >> _muzzle >> "magazines");
     } forEach getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles");
 };
 
 private _now = CBA_missionTime;
-private _sideT = missionNamespace getVariable [QGVAR(sideNades), []]; // [[side, pos, time], ...]
-_sideT = _sideT select {_now - (_x select 2) < 20};
-GVAR(sideNades) = _sideT;
+GVAR(sideNades) = GVAR(sideNades) select {_now - (_x select 2) < 20}; // [[side, pos, time], ...]
 
-private _units = if (isNull _only) then {allUnits select {local _x && {!isNil {_x getVariable QGVAR(state)}}}} else {
-    (units group _only) + (allUnits select {local _x && {side group _x == side group _only} && {(_x distance _only) < 60} && {!isNil {_x getVariable QGVAR(state)}}})
-};
+private _units = if (isNull _only) then {allUnits select {local _x && {!isNil {_x getVariable QGVAR(state)}}}} else {[_only]};
 {
     private _unit = _x;
-    if (!alive _unit || {isPlayer _unit}) then {continue};
-    private _group = group _unit;
-    private _held = _unit getVariable [QGVAR(nadesHeld), []];
-    private _st = _group getVariable QGVAR(state);
-    private _breaching = !isNil "_st" && {"entry" in _st};
-    private _p = getPosASL _unit;
-    private _free = !GVAR(grenadeLimit) || {_breaching} || {
-        _now - (_group getVariable [QGVAR(nadeT), -1e9]) > 45
-        && {_sideT findIf {(_x select 0) == side _group && {((_x select 1) distance _p) < 30}} == -1}
-    };
-    if (_free) then {
-        if (_held isNotEqualTo []) then {
-            {_unit addMagazine _x} forEach _held;
-            _unit setVariable [QGVAR(nadesHeld), nil];
-        };
-    } else {
-        // Keep one: the rest are held back.
-        private _mags = (magazines _unit) select {(toLowerANSI _x) in GVAR(nadeMags)};
-        if (count _mags > 1) then {
-            {
-                _unit removeMagazine _x;
-                _held pushBack _x;
-            } forEach (_mags select [1]);
-            _unit setVariable [QGVAR(nadesHeld), _held];
-        };
-    };
+    if (!alive _unit || {isPlayer _unit} || {!local _unit}) then {continue};
+    private _u = _unit getVariable QGVAR(state);
+    if (isNil "_u" || {_now < (_u getOrDefault ["throwUntil", -1])}) then {continue};
+    if (!GVAR(grenadeLimit)) then {[_unit] call FUNC(nadesBack); continue};
+    private _mags = (magazines _unit) select {(toLowerANSI _x) in GVAR(nadeMags)};
+    if (_mags isEqualTo []) then {continue};
+    {_unit removeMagazine _x} forEach _mags;
+    private _held = (_unit getVariable [QGVAR(nadesHeld), []]) + _mags;
+    _unit setVariable [QGVAR(nadesHeld), _held];
+    ["nade", ["%1 (%2): %3 grenade(s) held back from his own AI", _unit, groupId group _unit, count _held]] call FUNC(debugLog);
 } forEach _units;

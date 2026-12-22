@@ -28,6 +28,7 @@ private _myPos = getPosASL _unit;
 private _now = CBA_missionTime;
 private _last = count _trail - 1;
 
+private _spread = _state getOrDefault ["spread", []];
 private _fnc_watchOut = {
     // Cover outward from the leader (or to the side of his facing if right next to him).
     params ["_awayFrom"];
@@ -35,6 +36,11 @@ private _fnc_watchOut = {
         _u set ["watching", true];
         if ((_state get "task") == "DEFEND") exitWith {
             _unit doWatch (ASLToAGL ((_state get "threat") vectorAdd [0, 0, 1.2]));
+        };
+        // At a defensive position: two of three watch the way in, the third the rest.
+        private _wp = _state getOrDefault ["watchP", []];
+        if (_wp isNotEqualTo [] && {_k % 3 != 0} && {_spread isNotEqualTo []}) exitWith {
+            _unit doWatch (ASLToAGL (_wp vectorAdd [0, 0, 1.3]));
         };
         private _dir = if (_myPos distance2D _awayFrom > 1) then {_awayFrom getDir _myPos} else {
             getDir _leader + ([-1, 1] select (_k % 2 == 0)) * (35 + 10 * (_k min 4))
@@ -52,10 +58,12 @@ private _fnc_rejoin = {
     [_u, _myPos, (_trail select _index) select 0, _skip] call FUNC(planPath);
 };
 
-// New order: get onto the new trail.
-if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId")) exitWith {
+// New order (or he just joined this group): get onto the new trail.
+if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId") || {(_u getOrDefault ["trailOf", grpNull]) != group _unit}) exitWith {
     _u set ["trailId", _state get "trailId"];
-    _u set ["spreadId", _state getOrDefault ["spreadId", 0]];
+    _u set ["trailOf", group _unit];
+    // (The others stand spread out already: he goes to his spot next.)
+    _u set ["spreadId", [_state getOrDefault ["spreadId", 0], -1] select ((_state getOrDefault ["spread", []]) isNotEqualTo [])];
     private _start = (_trail select 0) select 0;
     if (_myPos distance _start < 5 && {([_myPos vectorAdd [0, 0, 1], _start vectorAdd [0, 0, 1]] call FUNC(rayHits)) isEqualTo []}) then {
         _u set ["fmode", "TRAIL"];
@@ -67,7 +75,6 @@ if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId")) exitWith {
 };
 
 // Leader stopped: spread out to my own spot.
-private _spread = _state getOrDefault ["spread", []];
 if (_spread isNotEqualTo [] && {_k <= count _spread} && {((_spread select (_k - 1)) isNotEqualTo [])}) exitWith {
     private _slot = _spread select (_k - 1);
     if ((_u getOrDefault ["spreadId", -1]) != (_state get "spreadId")) exitWith {
@@ -161,29 +168,36 @@ if (_now >= (_u getOrDefault ["nextFan", 0])) then {
     (_trail select _idx) params ["", "_ttype", "", "", "", ["_how", 0]];
     if (_ok && {_ttype == EDGE_WALK}) then {
         // 2. Room around the leader: wide wedge in the open, tight wedge inside,
-        //    single file in a corridor.
+        //    both sides of the hallway in a corridor (single file only where it's too
+        //    narrow for that).
         private _knee = _fut vectorAdd [0, 0, 0.6];
-        private _room = 99;
+        private _sides = []; // [right, left]
         {
             private _sd = _dir + _x;
             private _h = [_knee, _knee vectorAdd [4 * sin _sd, 4 * cos _sd, 0], 1] call FUNC(rayHits);
-            if (_h isNotEqualTo []) then {_room = _room min (((_h select 0) select 0) distance _knee)};
+            _sides pushBack (if (_h isEqualTo []) then {99} else {((_h select 0) select 0) distance _knee});
         } forEach [90, -90];
+        private _room = selectMin _sides;
         private _open = _how > 0;
         private _row = ceil (_k / 2);
         private _side = [1, -1] select (_k % 2 == 0);
         private _wide = [[0, 1.1] select (_room > 1.6), 3] select (_open && {_room > 3.5});
+        // Hallway: up to a man's width off the wall on his side, whichever side the leader
+        // walks on.
+        private _hall = 0;
+        if (_wide == 0) then {_hall = (((_sides select ([0, 1] select (_side < 0))) - 0.55) max 0) min 1.6};
         private _back = [GVAR(stackGap), 2.5] select (_wide >= 3);
-        _u set ["fanBack", _back * _row];
         // 3. Personal drift, wandering slowly inside half a metre.
         private _drift = _u getOrDefault ["drift", [0, 0]];
         _drift = [((_drift select 0) + random 0.2 - 0.1) max -0.5 min 0.5, ((_drift select 1) + random 0.2 - 0.1) max -0.5 min 0.5];
         _u set ["drift", _drift];
-        private _rx = _side * _wide * _row + (_drift select 0);
-        private _ry = -_back * _row + (_drift select 1);
+        private _rx = _side * (_wide * _row + _hall) + (_drift select 0) * ([1, 0.3] select (_hall > 0));
+        // (In a hallway they also stay staggered: no two men level with each other.)
+        private _ry = -_back * ([_row, _k * 0.75] select (_hall > 0)) + (_drift select 1);
         private _ideal = _fut vectorAdd [_rx * cos _dir + _ry * sin _dir, -_rx * sin _dir + _ry * cos _dir, 0];
         // 4. Soften: from the leader's future spot toward the ideal slot, stop short of walls.
         private _goal = _ideal;
+        _u set ["fanBack", _back * ([_row, _k * 0.75] select (_hall > 0))];
         private _h = [_knee, _ideal vectorAdd [0, 0, 0.6], 2] call FUNC(rayHits);
         if (_h isNotEqualTo []) then {
             private _hp = (_h select 0) select 0;

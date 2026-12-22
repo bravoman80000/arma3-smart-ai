@@ -132,7 +132,7 @@ _category = [SETTINGS_CATEGORY, "Movement"];
 
 [
     QGVAR(dynamicBlock), "CHECKBOX",
-    ["Vehicles and placed props block", "Vehicles (wrecks too) and props placed during the mission cut the walk network where they stand; AI walk around them, and groups whose route runs through one plan again. Props placed in Eden before baking are already part of the network."],
+    ["Vehicles and placed props block", "Vehicles (wrecks too) and props Zeus places during the mission cut the walk network where they stand (dropped weapons and other clutter don't); AI walk around them, and groups whose route runs through one plan again. Props placed in Eden before baking are already part of the network."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -264,12 +264,6 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(peeks), "CHECKBOX",
-    ["Peek around corners", "Men holding a spot with an enemy known close by (60 m) but out of sight lean out to the side (side-peek stance), or step out and lean for a wider corner, fire, and lean back in."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(autoBreach), "CHECKBOX",
     ["Stack up at doors on the way to a fight", "Groups of two or more TrueNavMesh walks stack up at each door on their way to a fight and go in one by one to the room's corners (like breaching squads do). Men on their own stop at the door and look in first."],
     _category, true, 1
@@ -277,13 +271,19 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 
 [
     QGVAR(grenades), "CHECKBOX",
-    ["Grenades into rooms", "With an enemy known just inside a room, the man at the door throws a flashbang (ACE M84) or else a frag in first, if he carries one. Never with friendlies near the enemy."],
+    ["Grenades into rooms", "The man at a door throws a flashbang or else a frag in first if an enemy is known inside, and assault teams throw at enemies ahead who went out of sight or bunched up. Works with the hand grenades of any mod that the men carry. TrueNavMesh does the throw itself: only with a clear path and no friendlies in the way or near the spot (another team there falls back first), and nobody walks in until it has gone off."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(grenadeLimit), "CHECKBOX",
-    ["Grenade limit", "The game's own AI throws every grenade it has in close fights. Walked men only carry the grenades they may throw: one throw per team every 45 s and one per side at the same contact every 20 s; each keeps his last grenade, breaching is free. Held-back grenades come back when allowed, on death (for looting) and when let go."],
+    ["Grenade limit", "The game's own AI throws grenades with friendlies in the way. Walked men don't carry frags or flashbangs except for a throw TrueNavMesh has checked: a frag per team every 45 s and per side at the same contact every 20 s, a flashbang every 20 s and 10 s, and one per door they stack up on. Held-back grenades come back on death (for looting) and when a man is let go. Off: the game's own AI throws as it likes."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(checkFire), "CHECKBOX",
+    ["Hold fire with friendlies in the way", "Walked men don't shoot while a friendly (AI or player) is in their line of fire, and don't give covering fire past one. Blocked for a while, they pick another enemy or keep moving."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -309,7 +309,7 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
 
 [
     QGVAR(takeOverMax), "SLIDER",
-    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, teams, cover and leans inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client), split evenly between the sides with AI in walk networks (150: one side 150, three sides 50 each). Men over the cap hold where they are and still fight. AI in players' squads and garrisoned AI (pathing off) are left alone."],
+    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, teams, cover inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client), split evenly between the sides with AI in walk networks (150: one side 150, three sides 50 each). Men over the cap hold where they are and still fight. AI in players' squads and garrisoned AI (pathing off) are left alone."],
     _category, [5, 300, 150, 0], 1
 ] call CBA_fnc_addSetting;
 

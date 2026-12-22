@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Stores a walk network for drawing, bucketed by 8 m so only nearby lines are drawn.
+ * Stores a walk network for drawing, ready made lines in blocks of 8 m.
  *
  * Arguments:
  * 0: Area id <NUMBER>
@@ -11,12 +11,6 @@
 params ["_id", "_pos", "_lines"];
 
 if (!GVAR(showNet)) exitWith {};
-private _buckets = createHashMap;
-for "_k" from 0 to (count _lines - 1) step 3 do {
-    private _a = _pos select (_lines select _k);
-    private _key = [floor ((_a select 0) / 8), floor ((_a select 1) / 8)];
-    private _list = _buckets getOrDefault [_key, []];
-    if (_list isEqualTo []) then {_buckets set [_key, _list]};
-    _list pushBack _k;
-};
-GVAR(net) set [_id, [_pos, _lines, _buckets]];
+private _colors = [[0.2, 1, 0.2, 0.55], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1], [0.6, 0.2, 1, 1]];
+GVAR(net) set [_id, [_pos, _lines, _colors] call EFUNC(main,lineBuckets)];
+GVAR(netAt) = []; // (work out afresh what to draw)

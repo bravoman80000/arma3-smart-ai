@@ -59,8 +59,8 @@ _pick spawn {
                 private _o = getPosASL _x;
                 private _r = [_x] call FUNC(logicRadius);
                 if ((_o distance2D _origin) < _r + _radius) then {
-                    ([_x] call FUNC(logicBox)) params ["", "", "", "", "_u", "_dn"];
-                    _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u];
+                    ([_x] call FUNC(logicBox)) params ["_ba", "_bb", "_bdir", "_brect", "_u", "_dn"];
+                    _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u, [_ba, _bb, _bdir, _brect]];
                 };
             };
         } forEach (((all3DENEntities select 3) + (all3DENEntities select 0)) select {typeOf _x == QGVAR(navData)});
@@ -73,7 +73,7 @@ _pick spawn {
         private _names = createHashMapFromArray [
             ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],
             ["DOORLINKS", "linking doors"], ["LADDERS", "linking ladders"], ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["ISLANDS", "finding closed-off rooms"], ["PRUNE", "pruning"],
-            ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
+            ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["EXTRA", "linking nearby spots"], ["INFO", "finishing"]
         ];
         waitUntil {
             GVAR(bakeBeat) = diag_tickTime;

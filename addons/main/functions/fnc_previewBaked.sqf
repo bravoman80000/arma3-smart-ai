@@ -19,16 +19,15 @@ private _origin = getPosASL _logic;
 private _dir = getDir _logic;
 private _c = cos _dir;
 private _s = sin _dir;
-private _pos = _spots apply {
-    _x params ["_mx", "_my", "_mz"];
+private _fnc_world = {
+    params ["_mx", "_my", "_mz"];
     _origin vectorAdd [_mx * _c + _my * _s, -_mx * _s + _my * _c, _mz]
 };
-private _lines = [];
-{
-    private _i = _forEachIndex;
-    {
-        _x params ["_j", "", "_type"];
-        if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP, EDGE_JUMP]}) then {_lines append [_i, _j, _type]};
-    } forEach _x;
-} forEach _edges;
-[_pos, _lines]
+private _pos = _spots apply {_x call _fnc_world};
+private _links = _edges apply {
+    _x apply {
+        _x params ["_j", "_cost", "_type", "", ["_via", []]];
+        [_j, _cost, _type, [], _via apply {_x call _fnc_world}]
+    }
+};
+[_pos, _links] call FUNC(netLines)

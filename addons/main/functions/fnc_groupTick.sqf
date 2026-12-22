@@ -16,7 +16,7 @@ params ["_group", "_state", "_dt"];
 // Members: new AI joining the group become smart too.
 private _units = [];
 {
-    if (alive _x && {!isPlayer _x} && {local _x}) then {
+    if (alive _x && {local _x} && {!([_x] call FUNC(handsOff))}) then {
         if (isNil {_x getVariable QGVAR(state)}) then {[_x] call FUNC(prepareUnit)};
         _units pushBack _x;
     };
@@ -40,16 +40,23 @@ if (_state get "leader" != _leader) then {
     if ((_state get "task") == "CLEAR") then {_state set ["path", []]};
 };
 
+// A new Zeus waypoint takes a squad brain team out of the brain until it gets there (teams
+// are only made of groups with no waypoints left, so one that has any got it since).
+if (!isNil {_group getVariable QGVAR(team)} && {count waypoints _group > 1} && {(currentWaypoint _group) < count waypoints _group}) then {
+    [_group, "given a Zeus waypoint"] call FUNC(teamDisband);
+    ["waypoint", ["%1 leaves the squad brain for its Zeus waypoint %2 of %3 at %4", groupId _group, currentWaypoint _group, count waypoints _group - 1, (waypointPosition [_group, currentWaypoint _group]) apply {round _x}]] call FUNC(debugLog);
+};
+
 // Walked automatically inside a walk network: its own AI picks where to go.
 if (_state getOrDefault ["auto", false] && {!([_group, _state, _leader] call FUNC(autoTick))}) exitWith {false};
 
 // New Zeus waypoints win over the group's current order: it goes back to its own AI,
 // which follows them (guided through walk networks). Waypoints are never deleted.
 private _wpCount = count waypoints _group;
-if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false])} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
+if (_wpCount > (_state getOrDefault ["wpCount", _wpCount]) && {!(_state getOrDefault ["auto", false]) || {!(_state getOrDefault ["reacting", false])}} && {(_state get "task") != "HOLD" || {_state getOrDefault ["stayPut", false]}}) then {
     _state set ["wpCount", _wpCount];
-    [_group, "HOLD"] call FUNC(order);
-    _state set ["stayPut", false];
+    [_group, "HOLD", [], false, false] call FUNC(order);
+    ["waypoint", ["%1: new Zeus waypoint wins over the order it had", groupId _group]] call FUNC(debugLog);
 };
 _state set ["wpCount", _wpCount];
 
@@ -81,7 +88,7 @@ if ((_state getOrDefault ["coverOn", false]) isNotEqualTo _still) then {
             _x setVariable [QGVAR(coverAnchor), nil];
             if (!_wantEngine) then {_x disableAI "PATH"};
         };
-        if (alive _x && {!isPlayer _x}) then {
+        if (alive _x && {!([_x] call FUNC(handsOff))}) then {
             if (_still) then {
                 _x enableAI "COVER";
                 _x enableAI "SUPPRESSION";
@@ -119,11 +126,15 @@ if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
             // Cover moves: pathing on while he stands, so the game's cover behaviour can
             // move him a little. Back he comes if he goes too far, up or down, or off the mesh.
             private _anchor = _x getVariable QGVAR(coverAnchor);
-            // (Not the leader: a stop order would cut him off from his own AI's moves, see autoTick.)
-            if (_still && {GVAR(coverMoves)} && {_x != _leader} && {(_uu getOrDefault ["mode", ""]) == "STAND"} && {!(_uu getOrDefault ["planning", false])}
+            // (Not the leader: a stop order would cut him off from his own AI's moves, see autoTick.
+            // Not Webknight's units: with pathing on, their own scripts send them straight at the
+            // enemy, into the walls between.)
+            if (_still && {GVAR(coverMoves)} && {_x != _leader} && {isNil {_x getVariable "WBK_AI_AttachedHandlers"}} && {isNil {_x getVariable "WBK_CovieAI"}} && {(_uu getOrDefault ["mode", ""]) == "STAND"} && {!(_uu getOrDefault ["planning", false])}
                 && {(_uu getOrDefault ["peek", []]) isEqualTo []} && {_now >= (_x getVariable [QGVAR(coverCool), 0])}
             ) then {
                 private _p = getPosASL _x;
+                // (Taken by a grav lift: where he comes out is his place now.)
+                if ((_x getVariable [QGVAR(teleportUntil), -1e9]) > _now) exitWith {_x setVariable [QGVAR(coverAnchor), nil]};
                 if (isNil "_anchor") exitWith {
                     _x setVariable [QGVAR(coverAnchor), _p];
                     _x enableAI "PATH";
@@ -202,17 +213,27 @@ if (_wantEngine) exitWith {
 };
 
 // Who is fighting right now
+private _t0 = diag_tickTime;
 private _fighting = [];
 {
     private _u = _x getVariable QGVAR(state);
-    if ([_x, _u] call FUNC(engageTick)) then {_fighting pushBack _x};
+    // (Stepping aside for another team: nothing else moves him, and he fights again once
+    // he's out of the way.)
+    private _walking = "aside" in _u && {[_x, _u, _dt] call FUNC(asideTick)};
+    if (!_walking) then {_walking = [_x, _u] call FUNC(engageTick)};
+    if (_walking || {"aside" in _u}) then {_fighting pushBack _x};
 } forEach _units;
 
 // Corner peeks while holding a spot.
 {
     private _uu = _x getVariable QGVAR(state);
-    if (_still || {(_uu getOrDefault ["peek", []]) isNotEqualTo []}) then {[_x, _uu, _still] call FUNC(peekTick)};
+    if (!("aside" in _uu) && {_still || {(_uu getOrDefault ["peek", []]) isNotEqualTo []} || {(_uu getOrDefault ["edge", []]) isNotEqualTo []}}) then {
+        // (Walking up to a corner: nothing else moves him meanwhile.)
+        if ([_x, _uu, _still, _dt] call FUNC(peekTick)) then {_fighting pushBackUnique _x};
+    };
 } forEach _units;
+
+["engage", _t0] call FUNC(perfAdd);
 
 private _lu = _leader getVariable QGVAR(state);
 private _task = _state get "task";
@@ -233,7 +254,47 @@ private _fnc_failed = {
 
 private _fnc_walk = {
     // Leader walks the group route. Returns the walkPath result.
+    // Friendly men standing in the way step aside (also for those following him).
+    private _fnc_ask = {
+        params ["_reach"];
+        private _line = [getPosASL _leader];
+        private _path = _state get "path";
+        for "_k" from (_state get "wp") to (((_state get "wp") + 4) min (count _path - 1)) do {
+            (_path select _k) params ["_p", "_type"];
+            if (_type in EDGES_ACT || {_type == EDGE_LIFT}) exitWith {};
+            _line pushBack _p;
+        };
+        [_leader, _line, _reach] call FUNC(askAside)
+    };
+    if (_now >= (_state getOrDefault ["nextAsk", 0])) then {
+        _state set ["nextAsk", _now + 0.4];
+        [4] call _fnc_ask;
+    };
     private _res = [_leader, _lu, _state, _pace, _dt] call FUNC(walkPath);
+    // Stuck on a friendly man, not on the building: the link stays open. He's asked to step
+    // aside, and it's tried again (three times at most).
+    private _byMen = false;
+    if (_res == "STUCK") then {
+        private _tp = ((_state get "path") param [_state get "wp", [getPosASL _leader]]) select 0;
+        private _dir = (getPosASL _leader) getDir _tp;
+        private _man = (_leader nearEntities ["CAManBase", 1.8]) findIf {
+            _x != _leader && {alive _x} && {((side _group) getFriend side group _x) >= 0.6}
+                && {abs ((((_leader getDir _x) - _dir + 540) % 360) - 180) < 70}
+        };
+        _byMen = _man != -1;
+        (_state getOrDefault ["friendJams", [0, [0, 0, 0]]]) params ["_n", "_at"];
+        _n = if ((_at distance (getPosASL _leader)) < 3) then {_n + 1} else {1};
+        if (_byMen && {_n <= 3}) then {
+            _state set ["friendJams", [_n, getPosASL _leader]];
+            private _asked = [6] call _fnc_ask;
+            [_leader, _lu] call FUNC(stand);
+            _lu set ["pauseUntil", _now + 1.5];
+            _res = "WAIT";
+            ["jam", ["%1 held up by friendly men at %2 (%3 stepping aside), try %4 of 3: the link stays open", groupId _group, (getPosASL _leader) apply {round _x}, _asked, _n]] call FUNC(debugLog);
+        } else {
+            _state deleteAt "friendJams";
+        };
+    };
     if (_res in ["STUCK", "BLOCKED"]) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         private _path = _state get "path";
@@ -241,8 +302,20 @@ private _fnc_walk = {
         if (count _area > 0 && {_wp < count _path}) then {
             (_path select _wp) params ["", "", "", "_node", "_prev"];
             if (_node >= 0 && {_prev >= 0} && {_node != _prev}) then {
-                (_area get "blocked") set [[_prev, _node], true];
-                (_area get "blocked") set [[_node, _prev], true];
+                // Closed for a minute (each new jam there: twice as long, 8 min at most),
+                // then it's tried again (blockTick opens it).
+                private _jams = _area getOrDefault ["jams", createHashMap];
+                _area set ["jams", _jams];
+                private _key = [_prev min _node, _prev max _node];
+                // (Friendly men who won't make room: only for 20 s, and it doesn't count.)
+                private _times = (_jams getOrDefault [_key, 0]) + ([1, 0] select _byMen);
+                _jams set [_key, _times];
+                private _secs = if (_byMen) then {20} else {(60 * 2 ^ (_times - 1)) min 480};
+                (_area get "blocked") set [[_prev, _node], _now + _secs];
+                (_area get "blocked") set [[_node, _prev], _now + _secs];
+                _area set ["reachCache", []];
+                ["jam", ["%1 %2 on link %3-%4 at %5: closed for %6 s (%7)", groupId _group, toLower _res, _prev, _node, (getPosASL _leader) apply {round _x}, _secs,
+                    if (_byMen) then {"friendly men in the way"} else {format ["jam no. %1 there", _times]}]] call FUNC(debugLog);
             };
         };
         private _replans = (_state get "replans") + 1;
@@ -290,7 +363,8 @@ private _stayPut = _state getOrDefault ["stayPut", false];
 private _reacting = _state getOrDefault ["reacting", false];
 
 // Reactions to contact (hunt, defend, investigate, take cover)
-call FUNC(groupReact);
+// (Not halfway through a door.)
+if !("entry" in _state) then {call FUNC(groupReact)};
 
 // Breaching squads stack up at doors on their way (clearing, hunting, patrolling), and
 // any group of two or more does on its way to a fight (reacting, reaching the fight).
@@ -355,7 +429,8 @@ switch (true) do {
 if (isNil {_group getVariable QGVAR(state)}) exitWith {true};
 
 // Leader's footsteps for the stack
-if ((_lu get "mode") == "MOVE") then {
+// (Not while he steps aside for someone: nobody follows him there.)
+if ((_lu get "mode") == "MOVE" && {!("aside" in _lu)}) then {
     private _trail = _state get "trail";
     private _lp = getPosASL _leader;
     // Followers walk the footsteps the way the leader did: scripted, or by the game on open ground.
@@ -369,20 +444,50 @@ if ((_lu get "mode") == "MOVE") then {
 };
 
 // Leader stopped for a moment: work out spots for the others to spread to.
-if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)}) then {
+if (((_lu get "mode") == "STAND" || {"aside" in _lu}) && {count _units > 1} && {!("entry" in _state)}) then {
     if ((_state getOrDefault ["standSince", -1]) < 0) then {_state set ["standSince", _now]};
     if (_now - (_state get "standSince") > 1.2 && {(_state getOrDefault ["spread", []]) isEqualTo []}) then {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
+        private _team = _group getVariable [QGVAR(team), createHashMap];
+        // (Standing by at a hold position: facing what it covers.)
+        private _teamP = [];
+        if ((_state get "task") == "HOLD") then {
+            if ((_team getOrDefault ["job", "IDLE"]) != "IDLE") then {_teamP = _team getOrDefault ["P", []]} else {
+                if (((_team getOrDefault ["holdPos", [0, 0, -1e6]]) distance (getPosASL _leader)) < 3) then {_teamP = _team getOrDefault ["holdLook", []]};
+            };
+        };
+        _state set ["watchP", _teamP];
         private _slots = switch (true) do {
             case ((_state get "task") == "DEFEND"): {(_state getOrDefault ["defSlots", []]) select [0, count _units - 1]};
-            // Squad brain team holding: a spot each facing the enemy's way in.
-            case ((_state getOrDefault ["teamSlots", []]) isNotEqualTo []): {(_state get "teamSlots") select [0, count _units - 1]};
-            default {[_area, _leader, count _units - 1] call FUNC(spreadSlots)};
+            // Squad brain team with a job: a spot each facing the enemy's way in, a few
+            // metres apart, worked out from where the leader stopped (not on his spot).
+            case (_teamP isNotEqualTo []): {
+                (([_area, _leader, count _units, _teamP] call FUNC(defendSlots)) select {(_x distance2D _leader) > 1.2}) select [0, count _units - 1]
+            };
+            default {[]};
         };
+        if (_slots isEqualTo [] && {(_state get "task") != "DEFEND"}) then {_slots = [_area, _leader, count _units - 1] call FUNC(spreadSlots)};
         // An empty result is remembered as [[]] so it isn't recomputed every frame.
         _state set ["spread", [[[]], _slots] select (_slots isNotEqualTo [])];
         _state set ["spreadId", (_state getOrDefault ["spreadId", 0]) + 1];
+        if (count _team > 0) then {
+            ["spots", ["%1 stopped: %2 spot(s) for %3 follower(s)%4", groupId _group, count _slots, count _units - 1, ["", ", facing the enemy's way in"] select (_teamP isNotEqualTo [])]] call FUNC(debugLog);
+        };
+    };
+    // More men than spots (someone joined while it stood): spots for them too, the others
+    // keep theirs.
+    private _have = _state getOrDefault ["spread", []];
+    private _short = count _units - 1 - count _have;
+    if (_short > 0 && {_have isNotEqualTo []} && {_have isNotEqualTo [[]]} && {(_state get "task") != "DEFEND"} && {_now >= (_state getOrDefault ["nextSpots", 0])}) then {
+        _state set ["nextSpots", _now + 5];
+        private _area = [[getPosASL _leader]] call FUNC(findArea);
+        private _more = ([_area, _leader, 3 * count _units] call FUNC(spreadSlots)) select {
+            private _p = _x;
+            (_p distance2D _leader) > 1.2 && {_have findIf {(_x distance2D _p) < 1.5} == -1}
+        };
+        _have append (_more select [0, _short]);
+        if (_more isNotEqualTo []) then {["spots", ["%1: %2 more spot(s) for %3 man/men without one", groupId _group, count _more min _short, _short]] call FUNC(debugLog)};
     };
 } else {
     _state set ["standSince", -1];
@@ -390,6 +495,7 @@ if ((_lu get "mode") == "STAND" && {count _units > 1} && {!("entry" in _state)})
 };
 
 // Followers
+_t0 = diag_tickTime;
 private _k = 0;
 {
     if (_x != _leader && {_x != ((_state getOrDefault ["breach", createHashMap]) getOrDefault ["breacher", objNull])}) then {
@@ -399,6 +505,7 @@ private _k = 0;
         };
     };
 } forEach _units;
+["followers", _t0] call FUNC(perfAdd);
 
 // Reaching the fight (intentTick) or a squad brain team: its label says how.
 private _il = _group getVariable [QGVAR(intentLabel), ""];

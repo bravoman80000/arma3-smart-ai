@@ -1,7 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Squad brain (once a second, where AI groups are local). One brain per side:
+ * Squad brain, where AI groups are local (each team thinks once a second, a quarter of
+ * them every quarter second, so there are no spikes). One brain per side:
  *  - Territory: every walk-network spot remembers which side stood on it last, and where
  *    each side last knew of enemies (fades after 2 min).
  *  - Teams, from the start: every walked group becomes a team as soon as it's taken over.
@@ -13,14 +14,15 @@
  *  - Jobs, handed out as contacts come and go: about 40% of the teams near a contact
  *    ASSAULT (move on the enemy), 30% OVERWATCH (follow an assault team about a room
  *    behind, covering), the rest HOLD (spots in their own ground watching his way in).
- *    Shares are settings. With no job a team stands by and now and then takes a hold
- *    position by a doorway nearby (one team at a time per side).
+ *    Shares are settings. With no job a team takes a defensive position nearby (one
+ *    team after the other per side) and stands by there.
  */
 if (!GVAR(squadBrain) || {count GVAR(areas) == 0}) exitWith {
     {[_x, "squad brain off", true] call FUNC(teamDisband)} forEach +GVAR(teams);
 };
 
 private _now = CBA_missionTime;
+GVAR(brainSlice) = (GVAR(brainSlice) + 1) % 4;
 GVAR(teams) = GVAR(teams) select {!isNull _x && {!isNil {_x getVariable QGVAR(team)}}};
 
 private _fnc_spotAt = {_this call FUNC(spotAt)};
@@ -28,13 +30,13 @@ private _fnc_reach = {_this call FUNC(meshReach)};
 
 // ---------- Territory ----------
 // terr: [side, spot] -> [+1 own / -1 enemy, time]
-if (_now >= (missionNamespace getVariable [QGVAR(nextTerr), 0])) then {
-    GVAR(nextTerr) = _now + 2;
+if (GVAR(brainSlice) == 1 && {_now >= (missionNamespace getVariable [QGVAR(nextTerr), 0])}) then {
+    GVAR(nextTerr) = _now + 1.9;
     {
         private _unit = _x;
         if (!alive _unit || {!(_unit isKindOf "CAManBase")} || {!isNull objectParent _unit}) then {continue};
         private _p = getPosASL _unit;
-        private _area = [[_p]] call FUNC(findArea);
+        private _area = [_unit] call FUNC(areaOf);
         if (count _area == 0) then {continue};
         private _terr = _area getOrDefault ["terr", createHashMap];
         _area set ["terr", _terr];
@@ -46,9 +48,10 @@ if (_now >= (missionNamespace getVariable [QGVAR(nextTerr), 0])) then {
         private _st = _x getVariable QGVAR(state);
         if (isNil "_st" || {!alive leader _x}) then {continue};
         private _side = side _x;
+        private _g = _x;
         {
-            private _p = getPosASL _x;
-            private _area = [[_p]] call FUNC(findArea);
+            private _p = [leader _g, _x] call FUNC(knownPos);
+            private _area = if (_p isEqualTo []) then {createHashMap} else {[[_p]] call FUNC(findArea)};
             if (count _area > 0) then {
                 private _terr = _area getOrDefault ["terr", createHashMap];
                 _area set ["terr", _terr];
@@ -65,10 +68,10 @@ if (_now >= (missionNamespace getVariable [QGVAR(nextTerr), 0])) then {
 };
 
 // ---------- Teams' own second ----------
-{[_x] call FUNC(teamTick)} forEach +GVAR(teams);
+{if (_forEachIndex % 4 == GVAR(brainSlice)) then {[_x] call FUNC(teamTick)}} forEach +GVAR(teams);
 
-if (_now < (missionNamespace getVariable [QGVAR(nextBrain), 0])) exitWith {};
-GVAR(nextBrain) = _now + 2;
+if (GVAR(brainSlice) != 3 || {_now < (missionNamespace getVariable [QGVAR(nextBrain), 0])}) exitWith {};
+GVAR(nextBrain) = _now + 1.9;
 
 // A team close by walking distance with room for more men (same side, standing by or
 // holding), or grpNull.
@@ -107,13 +110,13 @@ private _budget = 8;
     if ((_st get "task") != "HOLD" || {_st getOrDefault ["stayPut", false]}) then {continue};
     // (Still has waypoints to walk: teamed up once it has done them.)
     if ((currentWaypoint _group) < (count waypoints _group) && {count waypoints _group > 1}) then {continue};
-    if ((units _group) findIf {isPlayer _x} != -1 || {_group getVariable [QGVAR(breachSquad), false]}) then {continue};
+    if ((units _group) findIf {[_x] call FUNC(handsOff)} != -1 || {_group getVariable [QGVAR(breachSquad), false]}) then {continue};
     if (!isNil {_group getVariable QGVAR(intentParent)} || {!isNil {_group getVariable QGVAR(parent)}}) then {continue};
     private _men = (units _group) select {alive _x && {isNull objectParent _x}};
     if (_men isEqualTo []) then {continue};
     private _lp = getPosASL leader _group;
     private _area = [[_lp]] call FUNC(findArea);
-    if (count _area == 0) then {continue};
+    if (count _area == 0 || {!([_lp] call FUNC(onMesh))}) then {continue};
     _budget = _budget - 1;
     if (count _men == 1) then {
         _singles pushBack [_men select 0, _area, [_area, _lp] call _fnc_spotAt, _group];
@@ -143,7 +146,7 @@ while {_singles isNotEqualTo []} do {
         continue;
     };
     private _reach = [_area, _spot, GVAR(teamRadius)] call _fnc_reach;
-    private _mates = (_singles select {(_x select 1) isEqualTo _area && {side (_x select 3) == _side} && {(_x select 2) in _reach}}) apply {[_reach get (_x select 2), _x]};
+    private _mates = (_singles select {((_x select 1) get "id") isEqualTo (_area get "id") && {side (_x select 3) == _side} && {(_x select 2) in _reach}}) apply {[_reach get (_x select 2), _x]};
     _mates sort true;
     _mates = (_mates select [0, GVAR(teamSize) - 1]) apply {_x select 1};
     {_singles deleteAt (_singles find _x)} forEach _mates;
@@ -187,7 +190,15 @@ private _bySide = createHashMap;
     _bySide set [_side, _contacts];
     {
         private _e = _x;
-        private _P = getPosASL _e;
+        // (Where the group knows of him, not where he really is.)
+        private _P = [leader _g, _e] call FUNC(knownPos);
+        if (_P isEqualTo []) then {
+            if (GVAR(debug) && {_now - (_g getVariable [QGVAR(noIdeaLog), -1e9]) > 30}) then {
+                _g setVariable [QGVAR(noIdeaLog), _now];
+                ["lastknown", ["%1 knows of %2 but not where: no job for him yet", groupId _g, _e]] call FUNC(debugLog);
+            };
+            continue;
+        };
         if (count ([[_P]] call FUNC(findArea)) == 0 && {count ([[getPosASL leader _g]] call FUNC(findArea)) == 0}) then {continue};
         private _ka = (leader _g) knowsAbout _e;
         private _i = _contacts findIf {((_x select 0) distance _P) < 30};
@@ -209,6 +220,8 @@ private _fnc_setJob = {
     _t set ["job", _job];
     _t set ["enemy", _en];
     _t set ["P", _P];
+    _t set ["heardP", []];
+    _t set ["noWay", false];
     _t set ["buddy", _buddy];
     _t set ["sent", []];
     _t set ["holdP", []];
@@ -217,6 +230,7 @@ private _fnc_setJob = {
     _t set ["searchUntil", -1];
     _t set ["crumbs", [getPosASL leader _team]];
     {_team reveal [_x, _ka max 1]} forEach _ens;
+    [_team, _en, _P, false] call FUNC(noteEnemy);
     if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain %2: team %3 (%4 men) -> %5 for %6 at %7%8", _now toFixed 1, side _team, groupId _team, {alive _x} count units _team, _job, _en, _P apply {round _x}, ["", format [" behind %1", groupId _buddy]] select !isNull _buddy]};
 };
 

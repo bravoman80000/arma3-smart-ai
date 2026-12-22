@@ -11,6 +11,19 @@ addMissionEventHandler ["EntityKilled", {
     if (local _unit) then {[_unit] call FUNC(nadesBack)};
     if (isNull _instigator) then {_instigator = _killer};
     private _side = side group _unit;
+    // Debug log: was a grenade (anyone's) next to him shortly before?
+    if (GVAR(debug)) then {
+        GVAR(stats) set ["killed", (GVAR(stats) getOrDefault ["killed", 0]) + 1];
+        (_unit getVariable [QGVAR(blast), [-1e9]]) params ["_t", ["_who", ""], ["_whoSide", sideUnknown], ["_mag", ""], ["_d", 0], ["_open", false], ["_own", false]];
+        if (CBA_missionTime - _t < 20) then {
+            ["nadekill", ["%1 (%2) died %3 s after a %4 thrown by %5 (%6) went off %7 m away%8: %9", _unit, _side, (CBA_missionTime - _t) toFixed 1, _mag, _who, _whoSide,
+                _d toFixed 1, [", behind a wall", ""] select _open, ["ENEMY grenade", "FRIENDLY grenade", "HIS OWN grenade"] select (if (_own) then {2} else {parseNumber ((_whoSide getFriend _side) >= 0.6)})]] call FUNC(debugLog);
+        } else {
+            if (!isNull _instigator && {_instigator != _unit} && {_instigator isKindOf "CAManBase"} && {(_side getFriend side group _instigator) >= 0.6}) then {
+                ["friendlyfire", ["%1 (%2) killed by his own side's %3, %4 m away", _unit, _side, _instigator, round (_unit distance _instigator)]] call FUNC(debugLog);
+            };
+        };
+    };
     private _kpos = [];
     if (!isNull _instigator && {_instigator != _unit} && {(_side getFriend side group _instigator) < 0.6}) then {
         _kpos = getPosASL _instigator;
@@ -18,6 +31,12 @@ addMissionEventHandler ["EntityKilled", {
     };
     GVAR(deaths) pushBack [getPosASL _unit, CBA_missionTime, _side, _kpos];
 }];
+
+// Debug log: every hand grenade, walked man or not, and who's close when it goes off.
+["CAManBase", "Fired", {
+    params ["_unit", "_weapon", "", "", "", "_mag", "_projectile"];
+    if (_weapon == "Throw") then {[_unit, _mag, _projectile] call FUNC(watchNade)};
+}, true, [], true] call CBA_fnc_addClassEventHandler;
 
 // Orders for groups this machine runs; others are passed to the machine that runs them.
 [QGVAR(order), {
@@ -30,6 +49,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
+    diag_log "[TrueNavMesh] Build: defensive positions, scripted grenades, timing, merged networks, cheaper network view, grav lifts (22 Dec 2026, night). Search this log for #timing #hold #control #aside #lift #holdfire #nade #nadekill #friendlyfire #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
     diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, leave Webknight alone %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(skipWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
@@ -41,25 +61,47 @@ addMissionEventHandler ["EntityKilled", {
     diag_log format ["[TrueNavMesh] %1 Status: %2 networks (%3 spots), %4 walked groups, %5 walked men, %6 AI men, FPS %7",
         CBA_missionTime toFixed 0, count GVAR(areas), _spots, count (GVAR(groups) select {!isNull _x}), {!isNil {_x getVariable QGVAR(state)}} count allUnits,
         {!isPlayer _x} count allUnits, round diag_fps];
+    private _parts = [];
+    {_parts pushBack format ["#%1 %2", _x, _y]} forEach GVAR(stats);
+    _parts sort true;
+    private _cut = 0;
+    private _jam = 0;
+    {
+        _cut = _cut + count (_y getOrDefault ["objBlock", createHashMap]);
+        _jam = _jam + count (_y getOrDefault ["blocked", createHashMap]);
+    } forEach GVAR(areas);
+    diag_log format ["[TrueNavMesh] %1 Totals: %2 | links cut by props/vehicles now %3, closed after jams now %4, teams %5, held by the cap %6",
+        CBA_missionTime toFixed 0, _parts joinString ", ", _cut / 2, _jam / 2, count GVAR(teams), count GVAR(capMen)];
 }, 60] call CBA_fnc_addPerFrameHandler;
 
+// Debug log: how much of each frame every part takes.
+[LINKFUNC(perfTick), 0] call CBA_fnc_addPerFrameHandler;
+
 // AI entering walk networks are taken over (and the fall guard)
-[LINKFUNC(guideTick), 0.5] call CBA_fnc_addPerFrameHandler;
-[LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
+// (A fifth of the men each time, a quarter of the teams each time: no spikes.)
+[{["take over", FUNC(guideTick)] call FUNC(timed)}, 0.1] call CBA_fnc_addPerFrameHandler;
+[{["wall guard", FUNC(wallGuardTick)] call FUNC(timed)}, 0.1] call CBA_fnc_addPerFrameHandler;
+// Hands off men a Zeus remote controls.
+[{["zeus control", FUNC(controlTick)] call FUNC(timed)}, 0.1] call CBA_fnc_addPerFrameHandler;
 // Reach the fight: groups in walk networks go where they can see enemies they know about.
-[LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
+[{["reach fight", FUNC(intentTick)] call FUNC(timed)}, 1] call CBA_fnc_addPerFrameHandler;
 // Squad brain: teams with jobs (replaces reach the fight while on).
-[LINKFUNC(brainTick), 1] call CBA_fnc_addPerFrameHandler;
-// Grenade limit (the game's own AI throws everything it has in close fights).
-[{[] call FUNC(nadeTick)}, 1] call CBA_fnc_addPerFrameHandler;
-// Vehicles and props placed during the mission cut walk networks.
-[LINKFUNC(blockTick), 2] call CBA_fnc_addPerFrameHandler;
+[{["squad brain", FUNC(brainTick)] call FUNC(timed)}, 0.25] call CBA_fnc_addPerFrameHandler;
+// No shooting through friendlies.
+[{["line of fire", FUNC(fireLineTick)] call FUNC(timed)}, 0.1] call CBA_fnc_addPerFrameHandler;
+// Grenade limit (walked men only throw what TrueNavMesh has checked).
+[{["grenades", FUNC(nadeTick)] call FUNC(timed)}, 1] call CBA_fnc_addPerFrameHandler;
+// Vehicles, and props Zeus places during the mission, cut walk networks.
+[{["props", FUNC(blockTick)] call FUNC(timed)}, 2] call CBA_fnc_addPerFrameHandler;
 addMissionEventHandler ["EntityCreated", {
     params ["_obj"];
     if (CBA_missionTime < 3 || {isNull _obj} || {_obj isKindOf "CAManBase"} || {_obj isKindOf "AllVehicles"} || {_obj isKindOf "Logic"}) exitWith {};
     if !(_obj isKindOf "Static" || {_obj isKindOf "Thing"}) exitWith {};
-    if (_obj isKindOf "WeaponHolder" || {_obj isKindOf "GroundWeaponHolder"} || {[_obj] call FUNC(isDoorObject)}) exitWith {};
-    GVAR(dynProps) pushBack _obj;
+    // Not dropped gear, effects or the remains of something blown up.
+    if (["WeaponHolder", "GroundWeaponHolder", "WeaponHolderSimulated", "ThingEffect", "Crater", "Ruins"] findIf {_obj isKindOf _x} != -1) exitWith {};
+    if ([_obj] call FUNC(isDoorObject)) exitWith {};
+    // Only blocks once it's known that Zeus placed it (blockTick).
+    GVAR(newProps) pushBack [_obj, CBA_missionTime];
 }];
 
 // Door classes listed by a converted Game Logic

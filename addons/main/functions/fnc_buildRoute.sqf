@@ -32,8 +32,14 @@ for "_k" from 1 to (count _path - 1) do {
     private _prev = (_path select (_k - 1)) select 0;
     if (_via isNotEqualTo []) then {
         _via params ["_va", "_vb"];
-        _pts pushBack [_va, EDGE_WALK, [], _prev, _prev];
-        _pts pushBack [_vb, _type, _extra, _node, _prev];
+        if (_type == EDGE_LIFT) then {
+            // (A lift's step is its pad: he walks onto it, and it brings him to the exit.)
+            _pts pushBack [_va, EDGE_LIFT, _extra, _node, _prev];
+            _pts pushBack [_vb, EDGE_WALK, [], _node, _node];
+        } else {
+            _pts pushBack [_va, EDGE_WALK, [], _prev, _prev];
+            _pts pushBack [_vb, _type, _extra, _node, _prev];
+        };
         _pts pushBack [_pos select _node, EDGE_WALK, [], _node, _node];
     } else {
         _pts pushBack [_pos select _node, _type, _extra, _node, _prev];

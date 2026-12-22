@@ -22,6 +22,10 @@ if (!GVAR(ownSpotting)) exitWith {
     _t
 };
 
+// An enemy he couldn't fire at for friendlies in the way (fireLineTick): not him for now.
+((_unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["avoid", [objNull, -1]]) params ["_avoid", "_avoidEnd"];
+if (CBA_missionTime > _avoidEnd) then {_avoid = objNull};
+
 private _eye = eyePos _unit;
 private _side = side group _unit;
 private _best = objNull;
@@ -29,7 +33,7 @@ private _bestD = 1e9;
 
 {
     private _d = _unit distance _x;
-    if (_d < _bestD && {alive _x} && {!captive _x} && {(_side getFriend side group _x) < 0.6}) then {
+    if (_d < _bestD && {_x != _avoid} && {alive _x} && {!captive _x} && {(_side getFriend side group _x) < 0.6}) then {
         private _rel = _unit getRelDir _x;
         if (_rel > 180) then {_rel = 360 - _rel};
         if (_d < 10 || {_rel < 100} || {_unit knowsAbout _x > 1}) then {
@@ -43,11 +47,14 @@ private _bestD = 1e9;
 
 if (isNull _best) then {
     private _known = _unit findNearestEnemy _unit;
-    if (!isNull _known && {alive _known} && {_unit distance _known < GVAR(engageRange)}
+    if (!isNull _known && {_known != _avoid} && {alive _known} && {_unit distance _known < GVAR(engageRange)}
         && {([_unit, "VIEW", _known] checkVisibility [_eye, aimPos _known]) > 0.25}) then {
         _best = _known;
     };
 };
 
-if (!isNull _best) then {_unit reveal [_best, 4]};
+if (!isNull _best) then {
+    _unit reveal [_best, 4];
+    [group _unit, _best, getPosASL _best] call FUNC(noteEnemy);
+};
 _best

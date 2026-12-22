@@ -18,8 +18,9 @@
  *    "UNLEASH" []
  * 2: Arguments <ARRAY> (default: [])
  * 3: TrueNavMesh's own reaction to contact, not a Zeus order <BOOL> (default: false)
+ * 4: "HOLD" only: stay put whatever happens (a Zeus Hold) <BOOL> (default: true)
  */
-params ["_group", "_task", ["_args", []], ["_reacting", false]];
+params ["_group", "_task", ["_args", []], ["_reacting", false], ["_stay", true]];
 
 if (isNull _group) exitWith {};
 if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Order %2 -> %3 %4%5", CBA_missionTime toFixed 1, groupId _group, _task, _args apply {if (_x isEqualType []) then {_x apply {if (_x isEqualType 0) then {round _x} else {_x}}} else {_x}}, ["", " (reaction)"] select _reacting]};
@@ -45,7 +46,7 @@ if (_task == "BREACHSQUAD") exitWith {
     _group setVariable [QGVAR(breachSquad), true, true];
     if (GVAR(breachGear) && {isClass (configFile >> "CfgMagazines" >> "ACE_M84")}) then {
         {
-            if (alive _x && {!isPlayer _x} && {"ACE_M84" countType magazines _x < 2}) then {
+            if (alive _x && {!([_x] call FUNC(handsOff))} && {"ACE_M84" countType magazines _x < 2}) then {
                 for "_i" from 1 to 2 do {_x addMagazine "ACE_M84"};
             };
         } forEach units _group;
@@ -71,13 +72,14 @@ if (_task == "UNLEASH") exitWith {
 if (!_reacting) then {
     _state set ["base", [[], [_task, _args]] select (_task == "PATROL")];
     // Carried over if the group moves to another machine (headless client)
-    _state set ["lastOrder", [_task, _args]];
+    // (not a plain takeover: the other machine does that itself).
+    if (_task == "HOLD" && {!_stay}) then {_state deleteAt "lastOrder"} else {_state set ["lastOrder", [_task, _args]]};
 };
 
 private _leader = leader _group;
 _state set ["task", _task];
 // Zeus "Hold" means stay put even under fire; any other order leaves the group free to react.
-_state set ["stayPut", _task == "HOLD"];
+_state set ["stayPut", _task == "HOLD" && {!_reacting} && {_stay}];
 _state set ["reacting", _reacting];
 _state set ["path", []];
 _state set ["wp", 0];
@@ -88,7 +90,14 @@ _state set ["needPlan", false];
 _state set ["replans", 0];
 _state set ["hops", 0];
 _state deleteAt "breach";
+if (GVAR(debug) && {"entry" in _state}) then {
+    private _e = _state get "entry";
+    ["breach", ["%1: entry cut short in phase %2 (%3 s into it) by order %4%5", groupId _group, _e get "phase", (CBA_missionTime - (_e get "t")) toFixed 1, _task, ["", " (own reaction)"] select _reacting]] call FUNC(debugLog);
+};
 _state deleteAt "entry";
+// Spots of the last stop: worked out afresh at the next one.
+_state set ["spread", []];
+_state set ["standSince", -1];
 if (!_reacting) then {
     _state set ["breaches", 0];
 };
@@ -113,11 +122,12 @@ _state set ["lookUntil", 0];
         _u set ["planId", (_u getOrDefault ["planId", 0]) + 1];
         _u set ["planning", false];
         _u set ["pauseUntil", 0];
+        _u deleteAt "aside";
     };
 } forEach units _group;
 
 // Standing up again (crouched while defending)
-if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
+if (_task != "DEFEND") then {{if !([_x] call FUNC(handsOff)) then {_x setUnitPos "UP"}} forEach units _group};
 _state deleteAt "posMode";
 _state set ["nextStance", 0];
 
@@ -176,6 +186,6 @@ switch (_task) do {
             private _u = _x getVariable QGVAR(state);
             if (!isNil "_u") then {[_x, _u] call FUNC(stand)};
         } forEach units _group;
-        [_group, ["Standing by", "Holding (Zeus)"] select (_task == "HOLD" && {_state getOrDefault ["stayPut", false]})] call FUNC(setStatus);
+        [_group, ["Standing by", "Holding (Zeus)"] select (_state getOrDefault ["stayPut", false])] call FUNC(setStatus);
     };
 };

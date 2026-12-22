@@ -57,6 +57,7 @@ if ((_u get "mode") != "MOVE") then {
     // Coming out of a peek.
     if ((_u getOrDefault ["peek", []]) isNotEqualTo []) then {
         _u set ["peek", []];
+        _u set ["nextPeek", _now + 3 + random 4];
         if (_direct) then {_unit enableAI "ANIM"};
     };
     _unit setVariable [QGVAR(coverAnchor), nil];
