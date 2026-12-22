@@ -124,7 +124,7 @@ private _fnc_addGoer = {
     if (count ([side _group, _en] call _fnc_sideGoers) >= GVAR(reachEnemyCap)) exitWith {false};
     private _goers = _it get "goers";
     private _gone = _goers apply {_x select 0};
-    private _cands = (units _group) select {alive _x && {!isPlayer _x} && {!(_x in _gone)} && {isNull objectParent _x}};
+    private _cands = (units _group) select {alive _x && {!([_x] call FUNC(handsOff))} && {!(_x in _gone)} && {isNull objectParent _x}};
     if (_cands isEqualTo []) exitWith {false};
     private _fire = _it get "fire";
     _cands = _cands apply {[[_x, _group, _fire] call _fnc_role, _x]};

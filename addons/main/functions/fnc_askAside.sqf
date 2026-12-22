@@ -48,7 +48,7 @@ private _asked = 0;
 private _taken = [];
 {
     private _m = _x;
-    if (_m == _unit || {!alive _m} || {isPlayer _m} || {!local _m} || {(_side getFriend side group _m) < 0.6}) then {continue};
+    if (_m == _unit || {!alive _m} || {[_m] call FUNC(handsOff)} || {!local _m} || {(_side getFriend side group _m) < 0.6}) then {continue};
     private _u = _m getVariable QGVAR(state);
     if (isNil "_u") then {continue};
     private _g = group _m;

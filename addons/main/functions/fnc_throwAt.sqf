@@ -147,11 +147,11 @@ _unit enableAI "ANIM";
 // muzzle that takes this grenade, then it's thrown for him.
 [{
     params ["_unit", "_muzzle"];
-    if (alive _unit) then {_unit forceWeaponFire [_muzzle, _muzzle]};
+    if (alive _unit && {!([_unit] call FUNC(handsOff))}) then {_unit forceWeaponFire [_muzzle, _muzzle]};
 }, [_unit, _muzzle], 0.4] call CBA_fnc_waitAndExecute;
 [{
     params ["_unit", "_live", "_mag"];
-    if (_live select 5 || {!alive _unit}) exitWith {};
+    if (_live select 5 || {!alive _unit} || {[_unit] call FUNC(handsOff)}) exitWith {};
     private _muzzles = (GVAR(nadeMags) get toLowerANSI _mag) select 3;
     ["nade", ["%1: not thrown yet, trying again (%2 of them on him, ready to throw %3, muzzles %4, pose %5)", _unit, {_x == _mag} count magazines _unit, currentThrowable _unit, _muzzles, animationState _unit]] call FUNC(debugLog);
     {_unit forceWeaponFire [_x, _x]} forEach _muzzles;

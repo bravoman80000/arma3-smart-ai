@@ -10,7 +10,7 @@
  */
 params ["_unit", "_mag"];
 
-if (!alive _unit || {lifeState _unit == "INCAPACITATED"} || {!local _unit} || {(magazines _unit) findIf {_x == _mag} == -1}) exitWith {};
+if (!alive _unit || {[_unit] call FUNC(handsOff)} || {lifeState _unit == "INCAPACITATED"} || {!local _unit} || {(magazines _unit) findIf {_x == _mag} == -1}) exitWith {};
 _unit removeMagazine _mag;
 private _ammo = getText (configFile >> "CfgMagazines" >> _mag >> "ammo");
 private _hand = (eyePos _unit) vectorAdd [0.35 * sin getDir _unit, 0.35 * cos getDir _unit, -0.05];

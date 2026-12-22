@@ -119,7 +119,7 @@ while {_changed} do {
             private _made = 0;
             {
                 _x params ["_d", "_j"];
-                if (_forEachIndex < 10 && {_made < 4} && {[_p, _pos select _j] call FUNC(canWalk)}) then {
+                if (_forEachIndex < 10 && {_made < 4} && {[_p, _pos select _j, true] call FUNC(canWalk)}) then {
                     (_edges select _i) pushBack [_j, _d, EDGE_WALK, [], []];
                     (_edges select _j) pushBack [_i, _d, EDGE_WALK, [], []];
                     _made = _made + 1;

@@ -46,7 +46,7 @@ if (_task == "BREACHSQUAD") exitWith {
     _group setVariable [QGVAR(breachSquad), true, true];
     if (GVAR(breachGear) && {isClass (configFile >> "CfgMagazines" >> "ACE_M84")}) then {
         {
-            if (alive _x && {!isPlayer _x} && {"ACE_M84" countType magazines _x < 2}) then {
+            if (alive _x && {!([_x] call FUNC(handsOff))} && {"ACE_M84" countType magazines _x < 2}) then {
                 for "_i" from 1 to 2 do {_x addMagazine "ACE_M84"};
             };
         } forEach units _group;
@@ -127,7 +127,7 @@ _state set ["lookUntil", 0];
 } forEach units _group;
 
 // Standing up again (crouched while defending)
-if (_task != "DEFEND") then {{_x setUnitPos "UP"} forEach units _group};
+if (_task != "DEFEND") then {{if !([_x] call FUNC(handsOff)) then {_x setUnitPos "UP"}} forEach units _group};
 _state deleteAt "posMode";
 _state set ["nextStance", 0];
 

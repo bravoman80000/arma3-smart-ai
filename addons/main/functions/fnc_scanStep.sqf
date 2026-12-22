@@ -249,14 +249,15 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 _pos set [_i, _p];
             };
             // Does all of a man fit there now? (Between two walls too close together, or
-            // pushed in under something low, he doesn't.)
-            private _tight = !_parkour && {_walls} && {
+            // pushed in under something low, he doesn't. Looking up, not only sideways: right
+            // under a wall that hangs over the floor there may be nothing beside him.)
+            private _tight = !_parkour && {
                 private _c1 = _p vectorAdd [0, 0, 1];
                 private _c2 = _p vectorAdd [0, 0, 1.55];
-                ([_p vectorAdd [0, 0, 0.4], _p vectorAdd [0, 0, _headroom]] call FUNC(rayHits)) isNotEqualTo []
-                || {[[0.22, 0, 0], [-0.22, 0, 0], [0, 0.22, 0], [0, -0.22, 0]] findIf {
+                ([_p vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, _headroom]] call FUNC(rayHits)) isNotEqualTo []
+                || {_walls && {[[0.22, 0, 0], [-0.22, 0, 0], [0, 0.22, 0], [0, -0.22, 0]] findIf {
                     ([_c1, _c1 vectorAdd _x] call FUNC(rayHits)) isNotEqualTo [] || {([_c2, _c2 vectorAdd _x] call FUNC(rayHits)) isNotEqualTo []}
-                } != -1}
+                } != -1}}
             };
             if (_tight) exitWith {
                 _dead set [_i, true];
@@ -389,7 +390,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                             private _mh = [_m vectorAdd [0, 0, 0.5], _m vectorAdd [0, 0, -0.5], 3] call FUNC(rayHits);
                             GVAR(rayIgnore) = _ign;
                             if (_mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.35}
-                                && {([_a, _b] call FUNC(fits)) isEqualTo []}
+                                && {([_a, _b, true, false, true] call FUNC(fits)) isEqualTo []}
                             ) then {
                                 [_i, _j, EDGE_WALK] call _fnc_link;
                                 [_j, _i, EDGE_WALK] call _fnc_link;
@@ -445,6 +446,16 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                             if (_knee isNotEqualTo [] && {([_knee] call FUNC(doorFromHits)) isEqualTo []}
                                 && {([_a vectorAdd [0, 0, 1.25], _b vectorAdd [0, 0, 1.25]] call FUNC(rayHits)) isEqualTo []}
                                 && {([_a vectorAdd [0, 0, 1.6], _b vectorAdd [0, 0, 1.6]] call FUNC(rayHits)) isEqualTo []}
+                                // Room for his shoulders and over the top: something to vault, not
+                                // the foot of a wall.
+                                && {
+                                    private _side = vectorNormalized [(_a select 1) - (_b select 1), (_b select 0) - (_a select 0), 0] vectorMultiply 0.25;
+                                    private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
+                                    ([_mid vectorAdd [0, 0, 1.25], _mid vectorAdd [0, 0, 2.2]] call FUNC(rayHits)) isEqualTo []
+                                    && {[_side, _side vectorMultiply -1] findIf {
+                                        ([_a vectorAdd _x vectorAdd [0, 0, 1.25], _b vectorAdd _x vectorAdd [0, 0, 1.25]] call FUNC(rayHits)) isNotEqualTo []
+                                    } == -1}
+                                }
                             ) then {
                                 [_i, _j, EDGE_VAULT] call _fnc_link;
                                 [_j, _i, EDGE_VAULT] call _fnc_link;
@@ -725,7 +736,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     if (_type == EDGE_WALK && {!(_to in _cl)} && {!(_to in _rejected)}) then {
                         private _p = _pos select _to;
                         if (_p distance2D _cp <= _R && {abs ((_p select 2) - (_cp select 2)) <= 1}
-                            && {([_cp, _p, true, _parkour] call FUNC(fits)) isEqualTo []}
+                            && {([_cp, _p, true, _parkour, !_parkour] call FUNC(fits)) isEqualTo []}
                         ) then {
                             _cl set [_to, _c];
                             _members pushBack _to;
@@ -843,7 +854,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     // (Not past a door prop that happens to stand open: that way needs a door link.)
                     private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
                     if (_doors findIf {private _o = getPosASL _x; (_o distance _mid) < _d / 2 + 1.5 && {([_o select 0, _o select 1, _a select 2] distance _mid) < _d / 2 + 0.5}} != -1) then {continue};
-                    if ([_a, _b] call FUNC(canWalk)) then {
+                    if ([_a, _b, true] call FUNC(canWalk)) then {
                         _mine pushBack [_j, _d, EDGE_WALK, [], []];
                         (_edges select _j) pushBack [_i, _d, EDGE_WALK, [], []];
                         _n = _n + 1;

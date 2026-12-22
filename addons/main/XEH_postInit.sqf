@@ -49,7 +49,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
-    diag_log "[TrueNavMesh] Build: stepping aside, full body checks, extra links, grav lifts, stronger wall and fall guard, leaning off (22 Dec 2026). Search this log for #aside #lift #holdfire #nade #nadekill #friendlyfire #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
+    diag_log "[TrueNavMesh] Build: stepping aside, full body checks, extra links, grav lifts, stronger wall and fall guard, leaning off, Zeus control, low walls (22 Dec 2026). Search this log for #control #aside #lift #holdfire #nade #nadekill #friendlyfire #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
     diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, leave Webknight alone %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(skipWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
@@ -78,6 +78,8 @@ addMissionEventHandler ["EntityKilled", {
 // (A fifth of the men each time, a quarter of the teams each time: no spikes.)
 [LINKFUNC(guideTick), 0.1] call CBA_fnc_addPerFrameHandler;
 [LINKFUNC(wallGuardTick), 0.1] call CBA_fnc_addPerFrameHandler;
+// Hands off men a Zeus remote controls.
+[LINKFUNC(controlTick), 0.1] call CBA_fnc_addPerFrameHandler;
 // Reach the fight: groups in walk networks go where they can see enemies they know about.
 [LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
 // Squad brain: teams with jobs (replaces reach the fight while on).

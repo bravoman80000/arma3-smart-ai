@@ -48,7 +48,7 @@ _group setBehaviour "AWARE";
 _group setVariable ["lambs_danger_disableGroupAI", true, true];
 
 {
-    if (alive _x && {!isPlayer _x}) then {[_x] call FUNC(prepareUnit)};
+    if (alive _x && {!([_x] call FUNC(handsOff))}) then {[_x] call FUNC(prepareUnit)};
 } forEach units _group;
 
 GVAR(groups) pushBackUnique _group;

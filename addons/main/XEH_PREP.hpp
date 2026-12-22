@@ -120,3 +120,6 @@ PREP(toggleEdenNet);
 PREP(unmake);
 PREP(walkPath);
 PREP(wallGuardTick);
+PREP(handsOff);
+PREP(netLines);
+PREP(controlTick);
