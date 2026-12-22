@@ -19,5 +19,6 @@ private _side = side _group;
 {
     if (_x != _group && {side _x == _side} && {(leader _x) distance _unit < GVAR(shareRange)}) then {
         _x reveal [_enemy, _level];
+        [_x, _enemy, getPosASL _enemy, false] call FUNC(noteEnemy);
     };
 } forEach allGroups;

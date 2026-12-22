@@ -230,6 +230,7 @@ private _fnc_setJob = {
     _t set ["searchUntil", -1];
     _t set ["crumbs", [getPosASL leader _team]];
     {_team reveal [_x, _ka max 1]} forEach _ens;
+    [_team, _en, _P, false] call FUNC(noteEnemy);
     if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain %2: team %3 (%4 men) -> %5 for %6 at %7%8", _now toFixed 1, side _team, groupId _team, {alive _x} count units _team, _job, _en, _P apply {round _x}, ["", format [" behind %1", groupId _buddy]] select !isNull _buddy]};
 };
 

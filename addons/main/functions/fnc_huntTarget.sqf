@@ -27,13 +27,7 @@ private _bestD = GVAR(huntRange);
         } else {
             // Where the group believes he is, not where he really is.
             if ((_leader knowsAbout _x) > 1) then {
-                _pos = (_leader targetKnowledge _x) select 6;
-                if (_pos isNotEqualTo []) then {
-                    // The height format isn't documented: take whichever reading matches his level.
-                    private _realZ = (getPosASL _x) select 2;
-                    private _asAGL = AGLToASL _pos;
-                    if (abs ((_asAGL select 2) - _realZ) < abs ((_pos select 2) - _realZ)) then {_pos = _asAGL};
-                };
+                _pos = [_leader, _x] call FUNC(knownPos);
             };
         };
         if (_pos isNotEqualTo []) then {

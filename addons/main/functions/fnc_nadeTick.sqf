@@ -15,7 +15,8 @@
 params [["_only", objNull]];
 
 if (isNil QGVAR(nadeMags)) then {
-    // Grenade magazines (frags and flashbangs) of the Throw weapon: [flashbang, muzzle, blast radius].
+    // Grenade magazines (frags and flashbangs) of the Throw weapon: [flashbang, muzzle, blast radius,
+    // all muzzles that take it].
     GVAR(nadeMags) = createHashMap;
     {
         private _muzzle = _x;
@@ -24,7 +25,9 @@ if (isNil QGVAR(nadeMags)) then {
             private _ammo = configFile >> "CfgAmmo" >> getText (configFile >> "CfgMagazines" >> _x >> "ammo");
             private _flash = "m84" in _m || {"flash" in _m} || {"stun" in _m};
             if (_flash || {getNumber (_ammo >> "indirectHit") > 4}) then {
-                GVAR(nadeMags) set [_m, [_flash, _muzzle, getNumber (_ammo >> "indirectHitRange")]];
+                private _had = GVAR(nadeMags) getOrDefault [_m, []];
+                if (_had isNotEqualTo []) exitWith {(_had select 3) pushBackUnique _muzzle};
+                GVAR(nadeMags) set [_m, [_flash, _muzzle, getNumber (_ammo >> "indirectHitRange"), [_muzzle]]];
                 ["nade", ["type %1: %2, blast radius %3 m, fuse %4 s", _x, ["frag", "flashbang"] select _flash, getNumber (_ammo >> "indirectHitRange"), getNumber (_ammo >> "explosionTime")]] call FUNC(debugLog);
             };
         } forEach getArray (configFile >> "CfgWeapons" >> "Throw" >> _muzzle >> "magazines");

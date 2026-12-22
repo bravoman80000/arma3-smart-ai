@@ -53,5 +53,8 @@ if (isNull _best) then {
     };
 };
 
-if (!isNull _best) then {_unit reveal [_best, 4]};
+if (!isNull _best) then {
+    _unit reveal [_best, 4];
+    [group _unit, _best, getPosASL _best] call FUNC(noteEnemy);
+};
 _best

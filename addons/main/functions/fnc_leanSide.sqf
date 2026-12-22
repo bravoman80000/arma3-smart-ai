@@ -12,7 +12,8 @@
  * 2: The enemy there, if any <OBJECT> (default: objNull)
  *
  * Return Value:
- * [side (-1 left, 1 right, facing the spot), how far out (m)], [] for no lean <ARRAY>
+ * [side (-1 left, 1 right, facing the spot), how far out (m), a step out first], [] for
+ * no lean <ARRAY>
  */
 params ["_unit", "_aim", ["_t", objNull]];
 
@@ -34,11 +35,14 @@ if (!_seen && {!([_eye] call _fnc_edge)}) exitWith {[]};
 
 private _best = [];
 private _bestS = 0;
+private _stance = stance _unit;
 {
-    private _off = _x;
+    private _step = _x;
     if (_best isEqualTo []) then {
         {
             private _side = _x;
+            // How far his head really goes in this lean, measured on earlier ones (peekTick).
+            private _off = _step + (GVAR(leanReach) getOrDefault [format ["%1%2", _stance, _side], 0.45]);
             private _out = _eye vectorAdd (_across vectorMultiply (_side * _off));
             // Room for his head there, and the spot in view from there?
             if (([_eye, _eye vectorAdd (_across vectorMultiply (_side * (_off + 0.15)))] call FUNC(rayHits)) isEqualTo []
@@ -49,9 +53,9 @@ private _bestS = 0;
                 }}
             ) then {
                 private _s = 1 + ({[_out, _aim vectorAdd (_across vectorMultiply _x)] call _fnc_sees} count [-3, -1.5, 1.5, 3]);
-                if (_s > _bestS) then {_bestS = _s; _best = [_side, _off]};
+                if (_s > _bestS) then {_bestS = _s; _best = [_side, _off, _step > 0]};
             };
         } forEach [-1, 1];
     };
-} forEach ([[0.45, 0.9], [0.45]] select _seen);
+} forEach ([[0, 0.45], [0]] select _seen);
 _best

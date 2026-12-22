@@ -39,6 +39,8 @@ if (_pk isNotEqualTo []) exitWith {
     // Aim and fire, ten times a second.
     if (_why == "" && {_now >= (_info get "nextAim")}) then {
         _info set ["nextAim", _now + 0.1];
+        private _head = (((eyePos _unit) vectorDiff (getPosASL _unit)) vectorDiff (_info get "eye0")) vectorDotProduct (_info get "out");
+        _info set ["head", (_info get "head") max _head];
         // Whoever he sees now goes first.
         private _seen = _u getOrDefault ["target", objNull];
         if (!isNull _seen && {alive _seen} && {_seen != _t}) then {
@@ -105,9 +107,16 @@ if (_pk isNotEqualTo []) exitWith {
     _u set ["peek", []];
     _u set ["nextPeek", _now + ([3 + random 4, 12] select (_why == "gun won't come onto him"))];
     private _saw = (_info get "seenT") > 0;
-    ["lean", ["%1 back in after %2 s (%3): %4, %5 shot(s) of which %6 made by us", _unit, (_now - _start) toFixed 1, _why,
+    // What this lean really does, for the next one (a full one, not cut short).
+    private _head = _info get "head";
+    if (_now - _start > 1.4 && {_why in ["time's up", "nothing to see", "enemy down"]}) then {
+        private _key = _info get "reachKey";
+        private _was = GVAR(leanReach) getOrDefault [_key, _head];
+        GVAR(leanReach) set [_key, ((_was + _head) / 2) max 0.1 min 0.8];
+    };
+    ["lean", ["%1 back in after %2 s (%3): %4, %5 shot(s) of which %6 made by us, head moved %7 m out", _unit, (_now - _start) toFixed 1, _why,
         if (_saw) then {format ["saw %1, gun at best %2 deg off", _t, (_info get "bestOff") toFixed 1]} else {"saw nobody"},
-        _info get "shots", _info get "pushed"]] call FUNC(debugLog);
+        _info get "shots", _info get "pushed", _head toFixed 2]] call FUNC(debugLog);
     {
         _x params ["_key", "_n"];
         GVAR(stats) set [_key, (GVAR(stats) getOrDefault [_key, 0]) + _n];
@@ -139,8 +148,11 @@ if (isNull _t || {!alive _t} || {(_unit distance _t) > 60} || {(_unit knowsAbout
 private _eye = eyePos _unit;
 private _aim = aimPos _t;
 if (([_unit, "VIEW", _t] checkVisibility [_eye, _aim]) <= 0.3) then {
-    // Out of sight: where he's thought to be, not where he really is.
+    // Out of sight: where he was last seen, if that's only seconds ago (an older spot isn't
+    // worth leaning out for: he's gone).
     private _kp = [_unit, _t] call FUNC(knownPos);
+    private _note = (_t getVariable [QGVAR(notes), createHashMap]) getOrDefault [str group _unit, []];
+    if (time - (_note param [2, -1e9]) > 8) then {_kp = []};
     _aim = if (_kp isEqualTo []) then {[]} else {_kp vectorAdd [0, 0, 1.2]};
 };
 if (_aim isEqualTo []) exitWith {false};

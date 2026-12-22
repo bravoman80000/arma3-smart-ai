@@ -66,6 +66,9 @@ if (count _entry > 0 && {_now - (_entry get "t") < 30}) exitWith {
     _t set ["lastKnown", _now];
 };
 
+// Its leader is stepping aside for another team: a moment.
+if ("aside" in (_leader getVariable [QGVAR(state), createHashMap])) exitWith {};
+
 private _fnc_go = {
     params ["_to", ["_pace", "RUN"]];
     private _sent = _t get "sent";
@@ -183,7 +186,10 @@ if (_see) then {_t set ["lastSee", _now]};
 // Where he is: only while someone sees him. Else where he was last seen or heard (what the
 // game's own AI knows, when that's news), not where he really is.
 if (_known) then {
-    if (_see) then {_P = getPosASL _en} else {
+    if (_see) then {
+        _P = getPosASL _en;
+        [_team, _en, _P] call FUNC(noteEnemy);
+    } else {
         private _kp = [_leader, _en] call FUNC(knownPos);
         if (_kp isNotEqualTo [] && {(_t getOrDefault ["heardP", []]) isEqualTo [] || {((_t get "heardP") distance _kp) > 1}}) then {
             _t set ["heardP", _kp];
@@ -194,7 +200,7 @@ if (_known) then {
     if (GVAR(debug) && {_see isNotEqualTo (_t getOrDefault ["sawHim", false]) || {!_see && {((_t getOrDefault ["logP", [0, 0, -1e6]]) distance _P) > 5}}}) then {
         _t set ["sawHim", _see];
         _t set ["logP", _P];
-        ["lastknown", [["team %1 lost sight of %2: works from where he was last seen or heard, %3 (%4 m from where he really is)", "team %1 sees %2 at %3"] select _see, groupId _team, _en, _P apply {round _x}, round (_P distance _en)]] call FUNC(debugLog);
+        ["lastknown", [["team %1 lost sight of %2: works from where he was last seen or heard, %3 (%4 m from where he really is)", "team %1 sees %2 at %3"] select _see, groupId _team, _en, _P apply {round _x}, round (_P distance (getPosASL _en))]] call FUNC(debugLog);
     };
 };
 
