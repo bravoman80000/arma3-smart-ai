@@ -73,7 +73,7 @@ _pick spawn {
         private _names = createHashMapFromArray [
             ["FLOORS", "finding floors"], ["NUDGE", "checking walls"], ["LINKS", "linking"],
             ["DOORLINKS", "linking doors"], ["LADDERS", "linking ladders"], ["SEEDS", "pruning"], ["FLOOD", "pruning"], ["ISLANDS", "finding closed-off rooms"], ["PRUNE", "pruning"],
-            ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["INFO", "finishing"]
+            ["CLUSTER", "grouping into spots"], ["PORTALS", "linking spots"], ["COARSE", "finishing"], ["EXTRA", "linking nearby spots"], ["INFO", "finishing"]
         ];
         waitUntil {
             GVAR(bakeBeat) = diag_tickTime;

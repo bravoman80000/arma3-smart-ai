@@ -1,9 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Can a man walk straight from one floor spot to another? Nothing in the way at the
- * knees (checked at both shoulders) or the chest, and floor all the way with no step
- * too high and no hole.
+ * Can a man walk straight from one floor spot to another? Room for all of him on the way
+ * (knees, chest and head, see fits), and floor all the way with no step too high and no hole.
  *
  * Arguments:
  * 0: From ASL (on the floor) <ARRAY>
@@ -16,10 +15,7 @@ params ["_a", "_b"];
 
 private _len = _a distance2D _b;
 if (_len < 0.05) exitWith {abs ((_b select 2) - (_a select 2)) < GVAR(maxStep)};
-private _side = vectorNormalized [(_a select 1) - (_b select 1), (_b select 0) - (_a select 0), 0] vectorMultiply 0.25;
-if (([(_a vectorAdd _side) vectorAdd [0, 0, 0.5], (_b vectorAdd _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isNotEqualTo []) exitWith {false};
-if (([(_a vectorDiff _side) vectorAdd [0, 0, 0.5], (_b vectorDiff _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits)) isNotEqualTo []) exitWith {false};
-if (([_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isNotEqualTo []) exitWith {false};
+if (([_a, _b] call FUNC(fits)) isNotEqualTo []) exitWith {false};
 
 // Floor all along: sample about every 0.7 m.
 private _steps = ceil (_len / 0.7);

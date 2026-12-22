@@ -11,15 +11,23 @@
 private _now = CBA_missionTime;
 // Links closed after a jam open again when their time is up.
 {
+    private _area = _y;
     private _shut = _y getOrDefault ["blocked", createHashMap];
     if (count _shut > 0) then {
         {
             if (_y isEqualType 0 && {_now >= _y}) then {
                 _shut deleteAt _x;
+                _area set ["reachCache", []];
                 if ((_x select 0) < (_x select 1)) then {["jam", ["link %1-%2 open again", _x select 0, _x select 1]] call FUNC(debugLog)};
             };
         } forEach +_shut;
     };
+} forEach GVAR(areas);
+
+// Grav lifts inside a network: links of it, made again when the lifts change.
+private _lifts = missionNamespace getVariable [QGVAR(navLinks), []];
+{
+    if ((_y getOrDefault ["ready", true]) && {(_y getOrDefault ["liftsFor", []]) isNotEqualTo _lifts}) then {[_y] call FUNC(linkLifts)};
 } forEach GVAR(areas);
 
 // New props: Zeus placed them (marked by the Zeus's machine, or editable by a Zeus), or
@@ -137,7 +145,7 @@ GVAR(blockers) = _list;
     private _old = _area getOrDefault ["objBlock", createHashMap];
     private _changed = count _old != count _new || {(keys _new) findIf {!(_x in _old)} != -1};
     _area set ["objBlock", _new];
-    if (_changed) then {_area set ["losCache", createHashMap]; _area set ["reachCache", createHashMap]};
+    if (_changed) then {_area set ["losCache", createHashMap]; _area set ["reachCache", []]};
     if (_changed) then {
         ["placed", ["network %1: %2 link(s) cut now, by %3 (%4 vehicle(s)/prop(s) near)", _areaId, (count _new) / 2, keys _cutBy, count _mine]] call FUNC(debugLog);
         // Groups whose route runs through a cut link plan again.

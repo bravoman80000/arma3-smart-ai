@@ -1,0 +1,90 @@
+/*
+ * Author: TrueNavMesh
+ * Carries a man (or vehicle) through a grav lift. Runs where he is local; the server
+ * sends this code along, so it uses nothing from the mod (players needn't have it).
+ *
+ * Going up: he floats up the beam, the screen fades, and he's at the exit.
+ * Going down: he lifts off the pad, the screen fades, and he floats down onto the exit.
+ *
+ * Arguments:
+ * 0: Man or vehicle <OBJECT>
+ * 1: Pad ASL <ARRAY>
+ * 2: Exit ASL <ARRAY>
+ * 3: Facing at the exit <NUMBER>
+ * 4: Lift time (s) <NUMBER>
+ */
+params ["_e", "_pad", "_exit", "_dir", "_time"];
+if (!local _e || {!alive _e}) exitWith {};
+
+private _up = (_exit select 2) > (_pad select 2);
+private _me = _e == vehicle player || {_e == player};
+// Free headroom above a point (stop short of ceilings and the ship's hull)
+private _fnc_room = {
+    params ["_p", "_max"];
+    private _hits = lineIntersectsSurfaces [_p vectorAdd [0, 0, 0.3], _p vectorAdd [0, 0, _max + 2.5], _e, objNull, true, 1, "GEOM", "NONE"];
+    if (_hits isEqualTo []) then {_max} else {(((_hits select 0) select 0) select 2) - (_p select 2) - 2.3 max 0 min _max}
+};
+private _start = getPosASL _e;
+private _rise = if (_up) then {[_pad, 7 min ((_exit select 2) - (_pad select 2))] call _fnc_room} else {0.8};
+private _drop = if (_up) then {0} else {[_exit, 6 min ((_pad select 2) - (_exit select 2))] call _fnc_room};
+private _upTime = [0.7, _time] select _up;
+private _downTime = [0, (_time max 1) * (_drop / 6) max 0.6] select (!_up && {_drop > 0.3});
+// TrueNavMesh's wall guard, fall guard and guiding leave him alone meanwhile.
+_e setVariable ["sai_main_teleportUntil", CBA_missionTime + _upTime + _downTime + 3, true];
+
+private _pp = -1;
+if (_me) then {
+    _pp = ppEffectCreate ["ColorCorrections", 1501];
+    _pp ppEffectEnable true;
+    _pp ppEffectAdjust [1, 1, 0, [0.35, 0.1, 0.6, 0.25], [1, 0.85, 1.2, 1], [0.3, 0.3, 0.3, 0]];
+    _pp ppEffectCommit 0.6;
+};
+
+[{
+    params ["_args", "_handle"];
+    _args params ["_e", "_pad", "_exit", "_dir", "_up", "_me", "_pp", "_start", "_rise", "_drop", "_upTime", "_downTime", "_t0", "_state"];
+    private _t = CBA_missionTime - _t0;
+    private _fnc_end = {
+        [_handle] call CBA_fnc_removePerFrameHandler;
+        if (_pp >= 0) then {
+            _pp ppEffectAdjust [1, 1, 0, [0, 0, 0, 0], [1, 1, 1, 1], [0.3, 0.3, 0.3, 0]];
+            _pp ppEffectCommit 1;
+            [{ppEffectDestroy _this}, _pp, 1.2] call CBA_fnc_waitAndExecute;
+        };
+        _e setVariable ["sai_main_teleportUntil", CBA_missionTime + 2, true];
+    };
+    if (!alive _e) exitWith {call _fnc_end; if (_me) then {cutText ["", "BLACK IN", 0.5]}};
+
+    if ((_state select 0) == 0) then {
+        // In the beam: float up, pulled to its middle.
+        private _k = (_t / _upTime) min 1;
+        private _c = (_k * 3) min 1;
+        private _p = [
+            (_start select 0) + ((_pad select 0) - (_start select 0)) * _c,
+            (_start select 1) + ((_pad select 1) - (_start select 1)) * _c,
+            ((_start select 2) max (_pad select 2)) + 0.15 + _rise * (_k * _k * (3 - 2 * _k))
+        ];
+        _e setVelocity [0, 0, 0];
+        _e setPosASL _p;
+        if (_me && {!(_state select 1)} && {_t > _upTime - 0.5}) then {
+            _state set [1, true];
+            cutText ["", "BLACK OUT", 0.45];
+        };
+        if (_k >= 1) then {
+            // Through: at the exit (going down: above it, then float down)
+            _e setVelocity [0, 0, 0];
+            _e setDir _dir;
+            _e setPosASL (_exit vectorAdd [0, 0, _drop + 0.05]);
+            if (_me) then {cutText ["", "BLACK IN", 0.8]};
+            _state set [0, 1];
+            _args set [12, CBA_missionTime];
+        };
+    } else {
+        private _k = if (_downTime > 0) then {(_t / _downTime) min 1} else {1};
+        _e setVelocity [0, 0, 0];
+        if (_downTime > 0) then {
+            _e setPosASL (_exit vectorAdd [0, 0, 0.05 + _drop * (1 - _k * _k * (3 - 2 * _k))]);
+        };
+        if (_k >= 1) then {call _fnc_end};
+    };
+}, 0, [_e, _pad, _exit, _dir, _up, _me, _pp, _start, _rise, _drop, _upTime, _downTime, CBA_missionTime, [0, false]]] call CBA_fnc_addPerFrameHandler;

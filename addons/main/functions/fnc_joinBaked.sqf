@@ -92,7 +92,7 @@ while {_changed} do {
         // Stitch the seams: spots of different parts close together, walkable in a straight line.
         private _grid = createHashMap;
         {
-            private _key = [floor ((_x select 0) / 4), floor ((_x select 1) / 4)];
+            private _key = [floor ((_x select 0) / 6), floor ((_x select 1) / 6)];
             private _list = _grid getOrDefault [_key, []];
             if (_list isEqualTo []) then {_grid set [_key, _list]};
             _list pushBack _forEachIndex;
@@ -101,8 +101,8 @@ while {_changed} do {
         {
             private _i = _forEachIndex;
             private _p = _x;
-            private _gx = floor ((_p select 0) / 4);
-            private _gy = floor ((_p select 1) / 4);
+            private _gx = floor ((_p select 0) / 6);
+            private _gy = floor ((_p select 1) / 6);
             private _cands = [];
             for "_dx" from -1 to 1 do {
                 for "_dy" from -1 to 1 do {
@@ -110,22 +110,25 @@ while {_changed} do {
                         if (_x > _i && {(_part select _x) != (_part select _i)}) then {
                             private _q = _pos select _x;
                             private _d = _p distance _q;
-                            if (_d < 4.5 && {abs ((_q select 2) - (_p select 2)) < 1}) then {_cands pushBack [_d, _x]};
+                            if (_d < 6 && {abs ((_q select 2) - (_p select 2)) < ((_d * 0.6) max 1)}) then {_cands pushBack [_d, _x]};
                         };
                     } forEach (_grid getOrDefault [[_gx + _dx, _gy + _dy], []]);
                 };
             };
             _cands sort true;
+            private _made = 0;
             {
                 _x params ["_d", "_j"];
-                if (_forEachIndex < 3 && {[_p, _pos select _j] call FUNC(canWalk)}) then {
+                if (_forEachIndex < 10 && {_made < 4} && {[_p, _pos select _j] call FUNC(canWalk)}) then {
                     (_edges select _i) pushBack [_j, _d, EDGE_WALK, [], []];
                     (_edges select _j) pushBack [_i, _d, EDGE_WALK, [], []];
+                    _made = _made + 1;
                     _links = _links + 1;
                 };
             } forEach _cands;
         } forEach _pos;
         {[QGVAR(netForget), [_x]] call CBA_fnc_globalEvent} forEach _gone;
+        _main deleteAt "liftsFor"; // (linked again by blockTick)
         // Ladders whose top and bottom were in two different networks
         [_main] call FUNC(linkLadders);
         [_main] call FUNC(sendNetwork);

@@ -41,22 +41,33 @@ private _cells = _area get "cells";
 // Spots the group can walk to from where it is.
 private _start = [_area, _from] call FUNC(nearestNode);
 // (Same rules as findPath: not through closed links, vehicles and props in the way, locked
-// doors or climbs it can't do. Kept for 4 s for others starting from the same spot.)
-private _reachCache = _area getOrDefault ["reachCache", createHashMap];
-_area set ["reachCache", _reachCache];
+// doors or climbs it can't do.)
+// Everyone on the same connected floor can reach the same spots, so the answer is kept for
+// all of it: [spots of that floor, spots within reach, link types skipped, when]. Dropped
+// when a link closes or opens. (Worked out once instead of for every start: on a ship with
+// thousands of spots it takes a while.)
 private _now = CBA_missionTime;
-(_reachCache getOrDefault [[_start, _skip], [createHashMap, -1e9]]) params ["_reach", "_reachT"];
-if (_start >= 0 && {_now - _reachT > 4}) then {
-    if (count _reachCache > 200) then {_reachCache = createHashMap; _area set ["reachCache", _reachCache]};
+private _reach = createHashMap;
+if (_start >= 0) then {
+    private _reachCache = (_area getOrDefault ["reachCache", []]) select {_now - (_x select 3) < 60};
+    private _hit = _reachCache findIf {(_x select 2) isEqualTo _skip && {_start in (_x select 0)}};
+    if (_hit != -1) exitWith {_reach = (_reachCache select _hit) select 1};
     private _shut = _area getOrDefault ["blocked", createHashMap];
     private _objBlock = _area getOrDefault ["objBlock", createHashMap];
     private _cuts = count _shut > 0 || {count _objBlock > 0};
-    _reach = createHashMap;
-    _reachCache set [[_start, _skip], [_reach, _now]];
+    private _floor = createHashMapFromArray [[_start, true]];
     _reach set [_start, true];
     private _queue = [_start];
+    private _others = []; // reached by a climb, drop, ladder... only (often one way)
+    private _onFloor = true;
     private _k = 0;
-    while {_k < count _queue} do {
+    while {_k < count _queue || {_onFloor && {_others isNotEqualTo []}}} do {
+        if (_k >= count _queue) then {
+            // The floor itself is done: now what lies beyond it.
+            _onFloor = false;
+            {if !(_x in _reach) then {_reach set [_x, true]; _queue pushBack _x}} forEach _others;
+            continue;
+        };
         private _at = _queue select _k;
         {
             _x params ["_to", "", "_type", ["_extra", []]];
@@ -66,11 +77,15 @@ if (_start >= 0 && {_now - _reachT > 4}) then {
                 _extra params [["_bld", objNull], ["_dn", 1]];
                 if (!isNull _bld && {(_bld getVariable [format ["bis_disabled_Door_%1", _dn], 0]) == 1}) then {continue};
             };
+            if (_onFloor && {!(_type in [EDGE_WALK, EDGE_DOOR])}) then {_others pushBackUnique _to; continue};
             _reach set [_to, true];
+            if (_onFloor) then {_floor set [_to, true]};
             _queue pushBack _to;
         } forEach (_edges select _at);
         _k = _k + 1;
     };
+    _reachCache pushBack [_floor, _reach, +_skip, _now];
+    _area set ["reachCache", _reachCache];
 };
 private _ok = {(_start < 0) || {_this in _reach}};
 

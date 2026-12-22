@@ -24,7 +24,7 @@ private _lines = [];
     private _i = _forEachIndex;
     {
         _x params ["_j", "", "_type"];
-        if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP, EDGE_JUMP]}) then {_lines append [_i, _j, _type]};
+        if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP, EDGE_JUMP, EDGE_LIFT]}) then {_lines append [_i, _j, _type]};
     } forEach _x;
 } forEach (_area get "edges");
 

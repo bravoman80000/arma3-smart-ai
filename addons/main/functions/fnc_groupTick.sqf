@@ -131,6 +131,8 @@ if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
                 && {(_uu getOrDefault ["peek", []]) isEqualTo []} && {_now >= (_x getVariable [QGVAR(coverCool), 0])}
             ) then {
                 private _p = getPosASL _x;
+                // (Taken by a grav lift: where he comes out is his place now.)
+                if ((_x getVariable [QGVAR(teleportUntil), -1e9]) > _now) exitWith {_x setVariable [QGVAR(coverAnchor), nil]};
                 if (isNil "_anchor") exitWith {
                     _x setVariable [QGVAR(coverAnchor), _p];
                     _x enableAI "PATH";

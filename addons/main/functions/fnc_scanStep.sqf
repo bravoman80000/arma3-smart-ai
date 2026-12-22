@@ -6,7 +6,8 @@
  *  FLOORS:  a vertical line down each grid column finds every floor with headroom
  *           (ground, storeys, roofs, tunnels under the terrain).
  *  NUDGE:   points hugging a wall are pushed off it so men don't scrape corners;
- *           wall tops and thin ledges are dropped.
+ *           wall tops, thin ledges and places a man doesn't fit (low or narrow at any
+ *           height) are dropped.
  *  LINKS:   neighbouring points are joined where a man can walk, open a door,
  *           climb, drop or vault between them.
  *  SEEDS, FLOOD, PRUNE: only what can be reached from the ground, people or the
@@ -15,6 +16,8 @@
  *           crossed in a straight line from their middle (the "room spots").
  *  PORTALS: the best crossing between each pair of neighbouring spots (a doorway,
  *           a gap, a climb...) becomes one link of the light network.
+ *  EXTRA:   spots close together that a man can walk straight between are linked too, so
+ *           there's more than one way along a hallway or up a ramp.
  *  INFO:    each spot learns whether it is on the ground, open, and under a roof.
  *  The dense points are thrown away at the end.
  *
@@ -223,18 +226,42 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             private _p = _pos select _i;
             private _c = _p vectorAdd [0, 0, 1];
             private _push = [0, 0, 0];
+            private _walls = false;
             // Parkour: only a nudge, so a point on a narrow beam stays on it.
             private _off = [0.45, 0.15] select _parkour;
             {
                 private _h = [_c, _c vectorAdd (_x vectorMultiply _off)] call FUNC(rayHits);
-                if (_h isNotEqualTo []) then {
-                    private _dist = ((_h select 0) select 0) distance _c;
-                    _push = _push vectorAdd (_x vectorMultiply (_dist - _off));
+                private _in = 0;
+                if (_h isNotEqualTo []) then {_in = _off - (((_h select 0) select 0) distance _c)};
+                // Head and shoulders: a wall that leans inward is closer up there.
+                if (!_parkour) then {
+                    private _c2 = _p vectorAdd [0, 0, 1.55];
+                    _h = [_c2, _c2 vectorAdd (_x vectorMultiply 0.35)] call FUNC(rayHits);
+                    if (_h isNotEqualTo []) then {_in = _in max (0.35 - (((_h select 0) select 0) distance _c2))};
+                };
+                if (_in > 0) then {
+                    _push = _push vectorDiff (_x vectorMultiply _in);
+                    _walls = true;
                 };
             } forEach [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
             if (_push isNotEqualTo [0, 0, 0]) then {
                 _p = _p vectorAdd _push;
                 _pos set [_i, _p];
+            };
+            // Does all of a man fit there now? (Between two walls too close together, or
+            // pushed in under something low, he doesn't.)
+            private _tight = !_parkour && {_walls} && {
+                private _c1 = _p vectorAdd [0, 0, 1];
+                private _c2 = _p vectorAdd [0, 0, 1.55];
+                ([_p vectorAdd [0, 0, 0.4], _p vectorAdd [0, 0, _headroom]] call FUNC(rayHits)) isNotEqualTo []
+                || {[[0.22, 0, 0], [-0.22, 0, 0], [0, 0.22, 0], [0, -0.22, 0]] findIf {
+                    ([_c1, _c1 vectorAdd _x] call FUNC(rayHits)) isNotEqualTo [] || {([_c2, _c2 vectorAdd _x] call FUNC(rayHits)) isNotEqualTo []}
+                } != -1}
+            };
+            if (_tight) exitWith {
+                _dead set [_i, true];
+                _area set ["tight", (_area getOrDefault ["tight", 0]) + 1];
+                _i = _i + 1;
             };
             // Is there floor (or a wall) a step to each side? A point with a drop on
             // both sides is a wall top or thin ledge: nobody should walk there.
@@ -307,16 +334,13 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     };
                     if (_j in _dead) then {
                     } else { if (abs _dz <= _maxStep || {_slope}) then {
-                        // Knee height checked at both shoulders, so men don't clip corners.
-                        private _side = vectorNormalized [(_a select 1) - (_b select 1), (_b select 0) - (_a select 0), 0] vectorMultiply 0.25;
-                        private _r1 = ([(_a vectorAdd _side) vectorAdd [0, 0, 0.5], (_b vectorAdd _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits))
-                            + ([(_a vectorDiff _side) vectorAdd [0, 0, 0.5], (_b vectorDiff _side) vectorAdd [0, 0, 0.5]] call FUNC(rayHits));
-                        private _r2 = [_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits);
-                        if (_r1 isEqualTo [] && {_r2 isEqualTo []}) then {
+                        // Room for all of him, so men don't clip corners, sloping walls or low beams.
+                        private _hits = [_a, _b, false, _parkour] call FUNC(fits);
+                        if (_hits isEqualTo []) then {
                             [_i, _j, EDGE_WALK] call _fnc_link;
                             [_j, _i, EDGE_WALK] call _fnc_link;
                         } else {
-                            private _door = [_r1 + _r2] call FUNC(doorFromHits);
+                            private _door = [_hits] call FUNC(doorFromHits);
                             if (_door isNotEqualTo []) then {
                                 [_i, _j, EDGE_DOOR, _door] call _fnc_link;
                                 [_j, _i, EDGE_DOOR, _door] call _fnc_link;
@@ -365,8 +389,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                             private _mh = [_m vectorAdd [0, 0, 0.5], _m vectorAdd [0, 0, -0.5], 3] call FUNC(rayHits);
                             GVAR(rayIgnore) = _ign;
                             if (_mh isNotEqualTo [] && {abs ((((_mh select 0) select 0) select 2) - (_m select 2)) < 0.35}
-                                && {([_a vectorAdd [0, 0, 0.6], _b vectorAdd [0, 0, 0.6]] call FUNC(rayHits)) isEqualTo []}
-                                && {([_a vectorAdd [0, 0, 1.4], _b vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
+                                && {([_a, _b] call FUNC(fits)) isEqualTo []}
                             ) then {
                                 [_i, _j, EDGE_WALK] call _fnc_link;
                                 [_j, _i, EDGE_WALK] call _fnc_link;
@@ -693,8 +716,6 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             _cl set [_centre, _c];
             private _members = [_centre];
             private _rejected = createHashMap;
-            private _knee = _cp vectorAdd [0, 0, 0.6];
-            private _chest = _cp vectorAdd [0, 0, 1.4];
             _q = 0;
             while {_q < count _members} do {
                 private _n = _members select _q;
@@ -704,8 +725,7 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                     if (_type == EDGE_WALK && {!(_to in _cl)} && {!(_to in _rejected)}) then {
                         private _p = _pos select _to;
                         if (_p distance2D _cp <= _R && {abs ((_p select 2) - (_cp select 2)) <= 1}
-                            && {([_knee, _p vectorAdd [0, 0, 0.6]] call FUNC(rayHits)) isEqualTo []}
-                            && {([_chest, _p vectorAdd [0, 0, 1.4]] call FUNC(rayHits)) isEqualTo []}
+                            && {([_cp, _p, true, _parkour] call FUNC(fits)) isEqualTo []}
                         ) then {
                             _cl set [_to, _c];
                             _members pushBack _to;
@@ -773,11 +793,65 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
             _area set ["edges", _cEdges];
             _area set ["cells", _area get "mCells"];
             _area set ["dead", createHashMap];
-            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells", "doors", "edgePts"];
+            {_area deleteAt _x} forEach ["cPos", "mCells", "best", "cl", "col", "ter", "fcells", "edgePts"];
             _pos = _cPos;
             _edges = _cEdges;
-            _phase = "INFO";
+            _phase = ["EXTRA", "INFO"] select _parkour;
             _i = 0;
+        };
+
+        // Links so far only join patches of floor that touch at the right place. Any two spots
+        // close together with a straight walk between them (floor, height and width checked
+        // all the way) are linked as well: nearest first, up to 8 walking links a spot.
+        // (Spots are looked up on a 6 m grid, so a big ship takes longer in proportion only.)
+        case "EXTRA": {
+            if (_i >= count _pos) exitWith {_area deleteAt "grid"; _area deleteAt "doors"; _phase = "INFO"; _i = 0};
+            private _grid = _area getOrDefault ["grid", createHashMap];
+            if (count _grid == 0) then {
+                {
+                    private _key = [floor ((_x select 0) / 6), floor ((_x select 1) / 6)];
+                    private _list = _grid getOrDefault [_key, []];
+                    if (_list isEqualTo []) then {_grid set [_key, _list]};
+                    _list pushBack _forEachIndex;
+                } forEach _pos;
+                _area set ["grid", _grid];
+            };
+            private _a = _pos select _i;
+            private _mine = _edges select _i;
+            private _n = {(_x select 2) == EDGE_WALK} count _mine;
+            if (_n < 8) then {
+                private _gx = floor ((_a select 0) / 6);
+                private _gy = floor ((_a select 1) / 6);
+                private _cands = [];
+                for "_dx" from -1 to 1 do {
+                    for "_dy" from -1 to 1 do {
+                        {
+                            private _b = _pos select _x;
+                            private _d = _a distance _b;
+                            if (_x > _i && {_d < 6} && {abs ((_b select 2) - (_a select 2)) < ((_d * 0.7) max 0.6)}) then {_cands pushBack [_d, _x]};
+                        } forEach (_grid getOrDefault [[_gx + _dx, _gy + _dy], []]);
+                    };
+                };
+                _cands sort true;
+                private _doors = _area getOrDefault ["doors", []];
+                {
+                    _x params ["_d", "_j"];
+                    if (_n >= 8) exitWith {};
+                    if (_mine findIf {(_x select 0) == _j && {(_x select 2) in [EDGE_WALK, EDGE_DOOR]}} != -1) then {continue};
+                    if ({(_x select 2) == EDGE_WALK} count (_edges select _j) >= 8) then {continue};
+                    private _b = _pos select _j;
+                    // (Not past a door prop that happens to stand open: that way needs a door link.)
+                    private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
+                    if (_doors findIf {private _o = getPosASL _x; (_o distance _mid) < _d / 2 + 1.5 && {([_o select 0, _o select 1, _a select 2] distance _mid) < _d / 2 + 0.5}} != -1) then {continue};
+                    if ([_a, _b] call FUNC(canWalk)) then {
+                        _mine pushBack [_j, _d, EDGE_WALK, [], []];
+                        (_edges select _j) pushBack [_i, _d, EDGE_WALK, [], []];
+                        _n = _n + 1;
+                        _area set ["extra", (_area getOrDefault ["extra", 0]) + 1];
+                    };
+                } forEach _cands;
+            };
+            _i = _i + 1;
         };
 
         case "INFO": {
@@ -819,7 +893,7 @@ if (_phase == "DONE") then {
     {_sum set [_x select 0, (_sum getOrDefault [_x select 0, 0]) + (_x select 1)]} forEach _times;
     private _parts = [];
     {_parts pushBack format ["%1 %2s", toLower _x, _y toFixed 0]} forEach _sum;
-    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged, %9 moved back from ledges, %10 resampled off lips/seams), %4 spots, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0], _area getOrDefault ["ledges", 0], _area getOrDefault ["resampled", 0]];
+    diag_log format ["[TrueNavMesh] Scan %1: %2 m, %3 floor points (%7 from visual surfaces, %8 seams bridged, %9 moved back from ledges, %10 resampled off lips/seams, %11 dropped as too low or narrow for a man), %4 spots, %12 extra links between them, %6 closed-off rooms kept, stages: %5", _area get "id", _area get "radius", _area get "fine", count _pos, _parts joinString ", ", _area getOrDefault ["islands", 0], _area getOrDefault ["visual", 0], _area getOrDefault ["seams", 0], _area getOrDefault ["ledges", 0], _area getOrDefault ["resampled", 0], _area getOrDefault ["tight", 0], _area getOrDefault ["extra", 0]];
     if (_area get "eden") then {[format ["Stages: %1", _parts joinString ", "]] call FUNC(feedback)};
     // Ladder links between spots (also ladders the dense pass didn't reach)
     [_area] call FUNC(linkLadders);

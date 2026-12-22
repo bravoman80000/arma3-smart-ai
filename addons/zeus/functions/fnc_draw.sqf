@@ -51,7 +51,7 @@ _camera = GVAR(netFocus);
 private _br = ceil (_r / 8);
 private _bx = floor ((_camera select 0) / 8);
 private _by = floor ((_camera select 1) / 8);
-private _colors = [[0.2, 1, 0.2, 0.55], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1]];
+private _colors = [[0.2, 1, 0.2, 0.55], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1], [0.6, 0.2, 1, 1]];
 {
     _y params ["_pos", "_lines", "_buckets"];
     for "_dx" from -_br to _br do {

@@ -163,29 +163,36 @@ if (_now >= (_u getOrDefault ["nextFan", 0])) then {
     (_trail select _idx) params ["", "_ttype", "", "", "", ["_how", 0]];
     if (_ok && {_ttype == EDGE_WALK}) then {
         // 2. Room around the leader: wide wedge in the open, tight wedge inside,
-        //    single file in a corridor.
+        //    both sides of the hallway in a corridor (single file only where it's too
+        //    narrow for that).
         private _knee = _fut vectorAdd [0, 0, 0.6];
-        private _room = 99;
+        private _sides = []; // [right, left]
         {
             private _sd = _dir + _x;
             private _h = [_knee, _knee vectorAdd [4 * sin _sd, 4 * cos _sd, 0], 1] call FUNC(rayHits);
-            if (_h isNotEqualTo []) then {_room = _room min (((_h select 0) select 0) distance _knee)};
+            _sides pushBack (if (_h isEqualTo []) then {99} else {((_h select 0) select 0) distance _knee});
         } forEach [90, -90];
+        private _room = selectMin _sides;
         private _open = _how > 0;
         private _row = ceil (_k / 2);
         private _side = [1, -1] select (_k % 2 == 0);
         private _wide = [[0, 1.1] select (_room > 1.6), 3] select (_open && {_room > 3.5});
+        // Hallway: up to a man's width off the wall on his side, whichever side the leader
+        // walks on.
+        private _hall = 0;
+        if (_wide == 0) then {_hall = (((_sides select ([0, 1] select (_side < 0))) - 0.55) max 0) min 1.6};
         private _back = [GVAR(stackGap), 2.5] select (_wide >= 3);
-        _u set ["fanBack", _back * _row];
         // 3. Personal drift, wandering slowly inside half a metre.
         private _drift = _u getOrDefault ["drift", [0, 0]];
         _drift = [((_drift select 0) + random 0.2 - 0.1) max -0.5 min 0.5, ((_drift select 1) + random 0.2 - 0.1) max -0.5 min 0.5];
         _u set ["drift", _drift];
-        private _rx = _side * _wide * _row + (_drift select 0);
-        private _ry = -_back * _row + (_drift select 1);
+        private _rx = _side * (_wide * _row + _hall) + (_drift select 0) * ([1, 0.3] select (_hall > 0));
+        // (In a hallway they also stay staggered: no two men level with each other.)
+        private _ry = -_back * ([_row, _k * 0.75] select (_hall > 0)) + (_drift select 1);
         private _ideal = _fut vectorAdd [_rx * cos _dir + _ry * sin _dir, -_rx * sin _dir + _ry * cos _dir, 0];
         // 4. Soften: from the leader's future spot toward the ideal slot, stop short of walls.
         private _goal = _ideal;
+        _u set ["fanBack", _back * ([_row, _k * 0.75] select (_hall > 0))];
         private _h = [_knee, _ideal vectorAdd [0, 0, 0.6], 2] call FUNC(rayHits);
         if (_h isNotEqualTo []) then {
             private _hp = (_h select 0) select 0;

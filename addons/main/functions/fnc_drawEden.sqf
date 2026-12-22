@@ -46,7 +46,7 @@ private _cam = getPosASL get3DENCamera;
             private _colors = [[0.2, 1, 0.2, 0.7], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1]];
             for "_k" from 0 to (count _lines - 1) step 3 do {
                 private _a = _pos select (_lines select _k);
-                if (_a distance _cam < 80) then {
+                if (_a distance _cam < 60) then {
                     drawLine3D [ASLToAGL (_a vectorAdd [0, 0, 0.1]), ASLToAGL ((_pos select (_lines select (_k + 1))) vectorAdd [0, 0, 0.1]), _colors select (_lines select (_k + 2))];
                 };
             };

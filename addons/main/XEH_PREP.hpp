@@ -42,6 +42,8 @@ PREP(joinBaked);
 PREP(knownPos);
 PREP(ladderEnds);
 PREP(linkLadders);
+PREP(linkLifts);
+PREP(fits);
 PREP(loadBaked);
 PREP(logicBox);
 PREP(logicRadius);

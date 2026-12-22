@@ -49,13 +49,14 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     private _group = group _unit;
     if ((units _group) findIf {isPlayer _x} != -1) then {continue};
     private _me = getPosASL _unit;
+    // Carried by a grav lift (or another teleport) right now: hands off until he's out.
+    if ((_unit getVariable [QGVAR(teleportUntil), -1e9]) > _now) then {_unit setVariable [QGVAR(fallSafe), nil]; continue};
 
     // Fall guard
     if (GVAR(catchFalls) && {!(_unit getVariable [QGVAR(acting), false])}) then {
         private _safe = _unit getVariable [QGVAR(fallSafe), []];
         if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < 4}
             && {_now - (_unit getVariable [QGVAR(zeusMoved), -1e9]) > 3}
-            && {_now > (_unit getVariable [QGVAR(teleportUntil), -1])}
         ) then {
             private _a = [[_me]] call FUNC(findArea);
             if (count _a == 0 || {([_a, _me, 3] call FUNC(nearestNode)) < 0}) then {
