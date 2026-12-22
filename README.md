@@ -37,6 +37,10 @@ Teams with no job stand by and now and then take a position covering a doorway. 
 
 **Grenades.** The game's own AI throws with friendlies in the way, so walked men don't carry frags or flashbangs: TrueNavMesh plans each throw. Only assault teams (at an enemy who went out of sight, or enemies bunched up) and the first man at a door throw. Throws are flat, direct tosses (higher only over something low in the way). A throw needs a clear path through the air, nobody friendly near that path, and nobody friendly in the blast, about to walk into it, or on the way there. Friendlies then stay out until it goes off. At most one per team every 45 s, one per side at the same contact every 20 s, and one per door. Held-back grenades come back on death, when a man is let go, and when he joins a player's squad.
 
+**Room for a man.** Every point and link is checked at knee, chest and head height and at shoulder width, so low, narrow or inward-leaning spots get no network. Spots up to 6 m apart with a straight walk between them are linked too, so there is more than one way along a hallway. Networks baked before 22 Dec 2026 need a rebake for this.
+
+**Making way.** Men standing in the way of a group on the move step aside and go back once it has passed. Assault teams also ask teams that come toward them.
+
 **Obstacles.** Vehicles, wrecks and props Zeus places mid-mission cut the network where they stand. Dropped weapons, effects and other clutter from fights don't. Structures Zeus places and then scans become part of the network. A link where a group jams is closed for a minute (longer if it keeps happening), then tried again.
 
 ## Using it in Zeus
@@ -156,9 +160,11 @@ Halo-style grav lifts: a see-through glowing purple tube with rings of light flo
 
 **Zeus modules** (TrueNavMesh): **Grav Lift** (place where the beam starts, set it up, then left-click where people come out), and, placed on a lift's beam or exit: **Grav Lift: Toggle State (players)**, **Grav Lift: Send down Reinforcements**, **Grav Lift on / off**, **Remove Grav Lift**. In the Zeus view each lift is labelled with whether players can use it.
 
-**Send down Reinforcements** works like ZEN's reinforcements: pick the faction, then a group from its list (or random men, how many), how many groups, and what they do once down: hold by the beam, seek and destroy nearby, or move to a spot you click. They appear at the top of the beam one after another and float down it. As each man lands he's switched on at once: he knows every enemy his side has already spotted (so he can engage far targets straight away), steps off the pad, and from then on is normal AI (vanilla, LAMBS, Webknight...), guided through walk networks like anyone else.
+**Send down Reinforcements** works like ZEN's reinforcements: pick the faction, then a group from its list (or random men, how many), how many groups, and what they do once down: hold by the beam, seek and destroy nearby, or move to a spot you click. They appear at the top of the beam one after another and float down it. As each man lands he's switched on at once: he knows every enemy his side has already spotted (so he can engage far targets straight away), steps off the pad, and from then on is normal AI (vanilla, LAMBS, Webknight...), walked through walk networks like anyone else.
 
-**AI:** when a unit's destination is on another walk network (or out on open ground) and a lift joins the two sides, TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. This works for TrueNavMesh orders, guided AI (Zeus waypoints) and Webknight Covenant. A plain way in on the ground wins when it's shorter.
+**Look:** beam, sparks, lights and hum can each be switched off, and the beam given a height, for example to put only the sparks over a beam prop of your own.
+
+**AI:** when a lift is the way to where a walked unit is going (another deck of the same walk network, another network, or open ground), TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. A plain way on foot wins when it's shorter. Untick *AI may use it* to keep the AI off a lift.
 
 Setting (each player's own): *Solid grav lift beam*. Off shows the haze column instead of the tube.
 
@@ -180,12 +186,14 @@ With *Debug log* on (the default), lines about these carry a tag you can search 
 | `#nadekill`, `#friendlyfire` | men who died within 20 s of a grenade going off near them, with whose it was; men shot by their own side |
 | `#waypoint` | teams leaving the squad brain for a Zeus waypoint |
 | `#frozen` | men who get their pathing back |
-| `#jam` | links closed after a jam, and opened again |
+| `#aside` | men stepping aside for another team, and those with nowhere to go |
+| `#lift` | grav lifts linked into a walk network |
+| `#jam` | links closed after a jam, and opened again; groups held up by friendly men (the link stays open) |
 | `#reach` | spots given up because there's no way there or no view |
 | `#offmesh` | groups beside or under a structure that are left alone |
 | `#sight` | view checks started afresh after a door opened |
 | `#lastknown` | where a team thinks the enemy is, and how far off that is |
-| `#lean` | each lean: which side and why, whether he saw anyone, how close his gun came to the target, shots fired |
+| `#lean` | each lean: which side and why, whether he saw anyone, how close his gun came to the target, shots fired, how far his head moved out |
 | `#wall` | wall guard |
 
 ## Scripting

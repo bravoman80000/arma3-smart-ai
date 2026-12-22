@@ -96,6 +96,14 @@ switch (_phase) do {
     case "GATHER": {
         private _ready = 0;
         private _there = [];
+        // Men of other teams standing at the door make room for the stack.
+        if (_now >= (_e getOrDefault ["nextAsk", 0])) then {
+            _e set ["nextAsk", _now + 1];
+            {
+                private _slot = (_e get "slots") param [(_e get "order") find _x, []];
+                if (_slot isNotEqualTo [] && {(_x distance (ASLToAGL _slot)) > 0.8} && {(_x distance (ASLToAGL _slot)) < 8}) then {[_x, [getPosASL _x, _slot], 8] call FUNC(askAside)};
+            } forEach _order;
+        };
         {
             if !(_x in _fighting) then {
                 private _res = [_x, "RUN"] call _fnc_walk;

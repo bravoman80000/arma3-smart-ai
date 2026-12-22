@@ -133,24 +133,36 @@ if (_i != -1) then {
 // (Counted from now: nobody else in the team or at this contact starts one meanwhile.)
 group _unit setVariable [QGVAR(nadeT), _now];
 GVAR(sideNades) pushBack [_side, getPosASL _unit, _now];
-private _live = [_side, _spot, _radius, _now + 3.5, objNull, false]; // (nadeAhead)
+private _live = [_side, _spot, _radius, _now + 4.5, objNull, false]; // (nadeAhead)
 GVAR(liveNades) pushBack _live;
-_u set ["throwUntil", _now + 3];
+_u set ["throwUntil", _now + 4];
 _unit setVariable [QGVAR(lastThrow), [_spot, _now]];
 _u set ["throwPlan", [_land, _time, _live]];
-_u set ["pauseUntil", (_u getOrDefault ["pauseUntil", 0]) max (_now + 2.2)];
+_u set ["pauseUntil", (_u getOrDefault ["pauseUntil", 0]) max (_now + 3)];
 _unit setDir (_unit getDir _spot);
 _unit doWatch (ASLToAGL (_spot vectorAdd [0, 0, 0.5]));
 _unit enableAI "ANIM";
 // A moment to turn, then throw (the game's own throw: mods' grenade scripts, like ACE's
-// flashbang, see it as a normal throw).
+// flashbang, see it as a normal throw). It doesn't always happen: one more try with every
+// muzzle that takes this grenade, then it's thrown for him.
 [{
     params ["_unit", "_muzzle"];
     if (alive _unit) then {_unit forceWeaponFire [_muzzle, _muzzle]};
 }, [_unit, _muzzle], 0.4] call CBA_fnc_waitAndExecute;
+[{
+    params ["_unit", "_live", "_mag"];
+    if (_live select 5 || {!alive _unit}) exitWith {};
+    private _muzzles = (GVAR(nadeMags) get toLowerANSI _mag) select 3;
+    ["nade", ["%1: not thrown yet, trying again (%2 of them on him, ready to throw %3, muzzles %4, pose %5)", _unit, {_x == _mag} count magazines _unit, currentThrowable _unit, _muzzles, animationState _unit]] call FUNC(debugLog);
+    {_unit forceWeaponFire [_x, _x]} forEach _muzzles;
+}, [_unit, _live, _mag], 1.5] call CBA_fnc_waitAndExecute;
+[{
+    params ["_unit", "_live", "_mag"];
+    if !(_live select 5) then {[_unit, _mag] call FUNC(handThrow)};
+}, [_unit, _live, _mag], 2.5] call CBA_fnc_waitAndExecute;
 ["nade", ["%1 (%2) throws a %3 (%4), %5: at %6, %7 m away, %9 m/s, about %10 m of arc, keeping %8 m clear", _unit, groupId group _unit, ["frag", "flashbang"] select _flash, _mag, _what, _spot apply {round _x}, round (_unit distance (ASLToAGL _spot)), _radius, round _speed, (1.23 * _time * _time) toFixed 1]] call FUNC(debugLog);
 [{
     params ["_unit", "_live"];
     if !(_live select 5) then {["nade", ["%1: the planned grenade never left his hand", _unit]] call FUNC(debugLog)};
-}, [_unit, _live], 3.6] call CBA_fnc_waitAndExecute;
+}, [_unit, _live], 4.2] call CBA_fnc_waitAndExecute;
 true

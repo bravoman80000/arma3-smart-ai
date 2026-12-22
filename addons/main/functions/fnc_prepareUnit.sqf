@@ -20,9 +20,16 @@ _unit setVariable ["lambs_danger_disableAI", true, true];
 private _ehs = [
     _unit addEventHandler ["FiredNear", {
         params ["_unit", "_firer"];
-        if ((side group _unit getFriend side group _firer) < 0.6 && {_unit knowsAbout _firer < 1.5}) then {
-            _unit reveal [_firer, 1.5];
-            [_unit, _firer, 1.5] call FUNC(shareContact);
+        if ((side group _unit getFriend side group _firer) < 0.6 && {_firer isKindOf "CAManBase"}) then {
+            // (Heard: that's where he is now.)
+            if (CBA_missionTime >= (_unit getVariable [QGVAR(nextHeard), 0])) then {
+                _unit setVariable [QGVAR(nextHeard), CBA_missionTime + 1];
+                [group _unit, _firer, getPosASL _firer, false] call FUNC(noteEnemy);
+            };
+            if (_unit knowsAbout _firer < 1.5) then {
+                _unit reveal [_firer, 1.5];
+                [_unit, _firer, 1.5] call FUNC(shareContact);
+            };
         };
     }],
     // Grenade limit: a throw counts for his team and his side at this contact.
@@ -49,6 +56,7 @@ private _ehs = [
         (_unit getVariable [QGVAR(state), createHashMap]) set ["leanHit", CBA_missionTime];
         if (!isNull _instigator) then {
             _unit reveal [_instigator, 4];
+            if (_instigator != _unit) then {[group _unit, _instigator, getPosASL _instigator, false] call FUNC(noteEnemy)};
             [_unit, _instigator, 2] call FUNC(shareContact);
             if !(([_unit, "VIEW", _instigator] checkVisibility [eyePos _unit, eyePos _instigator]) > 0.3) then {
                 // Shot by someone he can't see: the group gets into cover facing him.

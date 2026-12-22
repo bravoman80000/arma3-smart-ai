@@ -8,7 +8,7 @@
  * Arguments:
  * 0: Unit <OBJECT>
  * 1: Unit state <HASHMAP>
- * 2: [side, how far out] from leanSide <ARRAY>
+ * 2: [side, how far out, a step out first] from leanSide <ARRAY>
  * 3: What he looks at ASL <ARRAY>
  * 4: The enemy he leans out for <OBJECT> (default: objNull = checking a corner)
  * 5: For how long (s) <NUMBER> (default: 3)
@@ -17,7 +17,7 @@
  * Leaning <BOOL>
  */
 params ["_unit", "_u", "_leanTo", "_look", ["_t", objNull], ["_secs", 3]];
-_leanTo params ["_side", "_off"];
+_leanTo params ["_side", "_off", ["_wide", false]];
 
 private _weapon = currentWeapon _unit;
 if (!isNull objectParent _unit || {_weapon == ""} || {_weapon != primaryWeapon _unit}) exitWith {false};
@@ -41,7 +41,7 @@ private _dir = _from getDir _look;
 private _stepped = false;
 // Left and right are as seen facing the spot.
 _unit setDir _dir;
-if (_off > 0.6) then {
+if (_wide) then {
     // Wide corner: a small step out first (only onto open floor).
     private _sd = _dir + 90 * _side;
     private _to = _from vectorAdd [0.45 * sin _sd, 0.45 * cos _sd, 0];
@@ -57,7 +57,9 @@ _unit disableAI "ANIM";
 doStop _unit;
 _unit playMoveNow _lean;
 if (isNull _t) then {_unit doWatch (ASLToAGL _look)} else {_unit doWatch _t; _unit doTarget _t};
-private _info = createHashMapFromArray [["start", _now], ["forced", 0], ["nextAim", _now + 0.4], ["seenT", -1], ["onT", -1], ["bestOff", 180], ["shots", 0], ["pushed", 0], ["lastShot", -1]];
+private _info = createHashMapFromArray [["start", _now], ["forced", 0], ["nextAim", _now + 0.4], ["seenT", -1], ["onT", -1], ["bestOff", 180], ["shots", 0], ["pushed", 0], ["lastShot", -1],
+    // (For measuring how far his head goes.)
+    ["eye0", (eyePos _unit) vectorDiff (getPosASL _unit)], ["out", [_side * cos _dir, -_side * sin _dir, 0]], ["head", 0], ["reachKey", format ["%1%2", stance _unit, _side]], ["want", _off]];
 // [until, stance to go back to, where he stood, stepped out, enemy, lean pose, details]
 _u set ["peek", [_now + _secs, _base, _from, _stepped, _t, _lean, _info]];
 ["lean", ["%1 leans %2%3 (%4)", _unit, ["left", "right"] select (_side > 0), ["", " after a step out"] select _stepped,

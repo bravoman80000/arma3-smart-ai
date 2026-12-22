@@ -122,6 +122,7 @@ _state set ["lookUntil", 0];
         _u set ["planId", (_u getOrDefault ["planId", 0]) + 1];
         _u set ["planning", false];
         _u set ["pauseUntil", 0];
+        _u deleteAt "aside";
     };
 } forEach units _group;
 
