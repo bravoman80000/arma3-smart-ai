@@ -119,11 +119,11 @@ switch (_phase) do {
                 if (_res in ["DONE", "STUCK", "BLOCKED"]) then {_there pushBack _x};
             };
         } forEach _order;
-        // Go once everyone's in place; after 4 s most of them (two at least) is enough, and
-        // after 12 s they go anyway.
+        // Go once everyone's in place; after 4 s half of them is enough, with one who goes in
+        // among them, and after 7 s they go anyway.
         private _need = count _order - count (_order arrayIntersect _fighting);
         private _waited = _now - (_e get "t");
-        if (_ready >= _need || {_waited > 4 && {_ready >= ((floor (_need / 2) + 1) max 2)} && {_entrants findIf {_x in _there} != -1}} || {_waited > 12}) then {
+        if (_ready >= _need || {_waited > 4 && {_ready >= ceil (_need / 2)} && {_entrants findIf {_x in _there} != -1}} || {_waited > 7}) then {
             ["breach", ["%1: going in after %2 s, %3 of %4 in place, %5 fighting", groupId _group, _waited toFixed 1, _ready, _need, count (_order arrayIntersect _fighting)]] call FUNC(debugLog);
             // Those in place go first, latecomers after them.
             _entrants = (_entrants select {_x in _there}) + (_entrants select {!(_x in _there)});
@@ -131,22 +131,44 @@ switch (_phase) do {
             _e set ["phase", "GO"];
             _e set ["t", _now];
             _e set ["nextSend", _now + 0.8];
-            // First man in the stack throws a grenade in first, if an enemy is known inside.
-            private _first = _entrants param [0, objNull];
-            private _fu = _first getVariable QGVAR(state);
-            if (!isNil "_fu" && {[_first, _fu, _door] call FUNC(throwGrenade)}) then {
-                // Nobody goes in until it has gone off (8 s at most).
-                _e set ["nade", ((_fu getOrDefault ["throwPlan", []]) param [2, []])];
-                _e set ["nadeEnd", _now + 8];
+            // A grenade first, if an enemy is known inside and one of them has one: the door is
+            // opened, and it's thrown in from beside it a second later.
+            private _throwers = _entrants select {
+                private _fu = _x getVariable QGVAR(state);
+                !isNil "_fu" && {!(_x in _fighting)} && {[_x, _fu, _door, _e get "dir", true] call FUNC(throwGrenade)}
             };
+            if (_throwers isNotEqualTo [] && {(_e get "doorKey") call FUNC(openDoor)}) then {_e set ["nadeTry", [_throwers, _now + 1, _now + 3]]};
         };
         "Stacking up"
     };
     case "GO": {
+        private _try = _e getOrDefault ["nadeTry", []];
+        if (_try isNotEqualTo []) then {
+            _try params ["_throwers", "_from", "_till"];
+            // (The door is opening: nobody in yet.)
+            _e set ["t", _now];
+            _e set ["nextSend", _now + 0.3];
+            if (_now < _from) exitWith {};
+            _try set [1, _now + 0.5];
+            private _i = _throwers findIf {
+                private _fu = _x getVariable QGVAR(state);
+                alive _x && {!isNil "_fu"} && {[_x, _fu, _door, _e get "dir"] call FUNC(throwGrenade)}
+            };
+            if (_i != -1) exitWith {
+                // Nobody goes in until it has gone off (9 s at most).
+                _e set ["nade", (((_throwers select _i) getVariable QGVAR(state)) getOrDefault ["liveNade", []])];
+                _e set ["nadeEnd", _now + 9];
+                _e set ["nadeTry", []];
+            };
+            if (_now > _till) then {
+                _e set ["nadeTry", []];
+                ["breach", ["%1: no safe throw through the door, going in without", groupId _group]] call FUNC(debugLog);
+            };
+        };
         private _nade = _e getOrDefault ["nade", []];
         if (_nade isNotEqualTo []) then {
             // (Gone off, or never left his hand.)
-            private _gone = [_now > (_nade select 3), isNull (_nade select 4)] select (_nade select 5);
+            private _gone = _now > (_nade select 3) || {_nade select 5 && {isNull (_nade select 4)}};
             if (!_gone && {_now < (_e get "nadeEnd")}) then {
                 _e set ["t", _now];
                 _e set ["nextSend", _now + 0.3];

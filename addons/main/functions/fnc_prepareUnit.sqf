@@ -34,7 +34,7 @@ private _ehs = [
     }],
     // Grenade limit: a throw counts for his team and his side at this contact.
     _unit addEventHandler ["Fired", {
-        params ["_unit", "_weapon", "", "", "", "_mag", "_projectile"];
+        params ["_unit", "_weapon", "", "", "", "_mag"];
         private _pk = (_unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["peek", []];
         if (_pk isNotEqualTo [] && {_weapon == currentWeapon _unit}) then {
             // A shot from a lean (peekTick).
@@ -44,8 +44,9 @@ private _ehs = [
         };
         if (_weapon != "Throw" || {!((toLowerANSI _mag) in (missionNamespace getVariable [QGVAR(nadeMags), createHashMap]))}) exitWith {};
         group _unit setVariable [QGVAR(nadeT), CBA_missionTime];
-        GVAR(sideNades) pushBack [side group _unit, getPosASL _unit, CBA_missionTime];
-        [_unit, _projectile] call FUNC(nadeThrown);
+        group _unit setVariable [QGVAR(fragT), CBA_missionTime];
+        GVAR(sideNades) pushBack [side group _unit, getPosASL _unit, CBA_missionTime, true];
+        [_unit] call FUNC(nadeThrown);
         // (Next frame: the one just thrown is out of his inventory by then.)
         [{if (!isNull _this) then {[_this] call FUNC(nadeTick)}}, _unit] call CBA_fnc_execNextFrame;
     }],

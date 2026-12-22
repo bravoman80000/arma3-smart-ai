@@ -36,7 +36,7 @@ if (GVAR(brainSlice) == 1 && {_now >= (missionNamespace getVariable [QGVAR(nextT
         private _unit = _x;
         if (!alive _unit || {!(_unit isKindOf "CAManBase")} || {!isNull objectParent _unit}) then {continue};
         private _p = getPosASL _unit;
-        private _area = [[_p]] call FUNC(findArea);
+        private _area = [_unit] call FUNC(areaOf);
         if (count _area == 0) then {continue};
         private _terr = _area getOrDefault ["terr", createHashMap];
         _area set ["terr", _terr];

@@ -95,7 +95,7 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
             };
         };
         if (isTouchingGround _unit && {abs ((velocity _unit) select 2) < 1}) then {
-            private _a = [[_me]] call FUNC(findArea);
+            private _a = [_unit] call FUNC(areaOf);
             if (count _a > 0 && {([_a, _me, 2] call FUNC(nearestNode)) >= 0}) then {_unit setVariable [QGVAR(fallSafe), [_me, _now]]};
         };
     };
@@ -112,7 +112,7 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     if ((units _group) findIf {!isNull objectParent _x} != -1) then {continue};
     if !([_me] call FUNC(onMesh)) then {
         // Inside its circle, but under or beside the structure: nothing to walk on there.
-        if (GVAR(debug) && {_now - (_group getVariable [QGVAR(offLog), -1e9]) > 60} && {count ([[_me]] call FUNC(findArea)) > 0}) then {
+        if (GVAR(debug) && {_now - (_group getVariable [QGVAR(offLog), -1e9]) > 60} && {count ([_unit] call FUNC(areaOf)) > 0}) then {
             _group setVariable [QGVAR(offLog), _now];
             ["offmesh", ["%1 at %2 is inside a network's circle but not on its floor: not taken over", groupId _group, _me apply {round _x}]] call FUNC(debugLog);
         };

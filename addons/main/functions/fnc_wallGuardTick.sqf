@@ -24,20 +24,24 @@ if (!GVAR(wallGuard) || {count GVAR(areas) == 0}) exitWith {};
 private _dt = ((CBA_missionTime - (missionNamespace getVariable [QGVAR(wallGuardLast), CBA_missionTime])) max 0.1) min 1;
 GVAR(wallGuardLast) = CBA_missionTime;
 
-// Who's inside a walk network (every half second).
-if (diag_tickTime > GVAR(wallGuardNext)) then {
-    GVAR(wallGuardNext) = diag_tickTime + 0.5;
-    private _was = GVAR(wallGuardUnits);
-    GVAR(wallGuardUnits) = allUnits select {
-        alive _x && {isNull objectParent _x} && {local _x || {isServer && {isPlayer _x}}}
-        && {count ([[getPosASL _x]] call FUNC(findArea)) > 0}
-    };
-    // Men who left every walk network start afresh when they come back.
-    {_x setVariable [QGVAR(lastGood), nil]} forEach (_was - GVAR(wallGuardUnits));
-    {
+// Who's inside a walk network (each man every half second, a fifth of them each time).
+GVAR(guardSlice) = (GVAR(guardSlice) + 1) % 5;
+if (GVAR(guardSlice) == 0) then {GVAR(wallGuardUnits) = GVAR(wallGuardUnits) select {alive _x}};
+{
+    if (_forEachIndex % 5 != GVAR(guardSlice)) then {continue};
+    private _in = alive _x && {isNull objectParent _x} && {local _x || {isServer && {isPlayer _x}}} && {count ([_x] call FUNC(areaOf)) > 0};
+    if (_in) then {
+        GVAR(wallGuardUnits) pushBackUnique _x;
         _x setVariable [QGVAR(wallGuardAlways), !([_x] call FUNC(handsOff))];
-    } forEach GVAR(wallGuardUnits);
-};
+    } else {
+        // Men who left every walk network start afresh when they come back.
+        private _i = GVAR(wallGuardUnits) find _x;
+        if (_i != -1) then {
+            GVAR(wallGuardUnits) deleteAt _i;
+            _x setVariable [QGVAR(lastGood), nil];
+        };
+    };
+} forEach allUnits;
 
 {
     private _unit = _x;

@@ -2,8 +2,8 @@
 /*
  * Author: TrueNavMesh
  * Squad brain: one second of a team (see brainTick).
- *  IDLE      stands by. Now and then (one team per side at a time) it takes a hold
- *            position covering a doorway close by, then stays there.
+ *  IDLE      stands by. One team per side after the other takes a defensive position close
+ *            by (a doorway, or a long view from beside a wall), then stays there watching it.
  *  ASSAULT   goes to a spot it can reach that can see the enemy (a window, a doorway,
  *            a corner), stacking up at doors on the way (see groupTick), fights from
  *            there, then pushes on to where he is if it can't see him. If no spot on
@@ -37,7 +37,7 @@ if (!(_st getOrDefault ["reacting", false]) && {_task != "HOLD" || {_st getOrDef
     [_team, "given a Zeus order"] call FUNC(teamDisband);
 };
 private _me = getPosASL _leader;
-private _area = [[_me]] call FUNC(findArea);
+private _area = [_leader] call FUNC(areaOf);
 if (count _area == 0) exitWith {[_team, "left the walk network"] call FUNC(teamDisband)};
 private _job = _t get "job";
 // Under or beside the structure, with nothing to walk on, for 8 s: back to its own AI.
@@ -64,6 +64,12 @@ if (count _entry > 0 && {_now - (_entry get "t") < 30}) exitWith {
         ["breach", ["%1: squad brain (%2) waits until it's through the door", groupId _team, _job]] call FUNC(debugLog);
     };
     _t set ["lastKnown", _now];
+};
+
+// Falling back from where another team wants to throw a grenade (nadeClear).
+if (_now < (_t getOrDefault ["backUntil", -1])) exitWith {
+    _t set ["lastKnown", _now];
+    _team setVariable [QGVAR(intentLabel), format ["Team (%1): clear of a friendly grenade", _n]];
 };
 
 // Its leader is stepping aside for another team: a moment.
@@ -123,17 +129,27 @@ if (_job == "IDLE") exitWith {
     private _next = missionNamespace getVariable [QGVAR(nextSettle), createHashMap];
     GVAR(nextSettle) = _next;
     private _settled = _t get "settled";
-    if ((_settled < 0 || {_now - _settled > 150 + random 60}) && {_task == "HOLD"} && {_now >= (_next getOrDefault [side _team, 0])}) then {
-        _next set [side _team, _now + 6];
+    private _holdPos = _t getOrDefault ["holdPos", []];
+    private _at = _holdPos isNotEqualTo [] && {(_holdPos distance _me) < 3};
+    // (At its position it stays; elsewhere it looks for one again after a while.)
+    if ((_settled < 0 || {!_at && {_now - _settled > 60 + random 60}}) && {_task == "HOLD"} && {_now >= (_next getOrDefault [side _team, 0])}) then {
+        _next set [side _team, _now + 3];
         _t set ["settled", _now];
         private _spot = [_team, _area] call FUNC(teamHoldSpot);
         if (_spot isNotEqualTo [] && {(_spot distance _me) > 2}) then {
             _t set ["sentT", -1e9];
             [_spot, "WALK"] call _fnc_go;
-            if (GVAR(debug)) then {diag_log format ["[TrueNavMesh] %1 Squad brain: team %2 takes a hold position at %3", _now toFixed 1, groupId _team, _spot apply {round _x}]};
+        } else {
+            // Already there: the others take their spots around it.
+            if (_spot isNotEqualTo []) then {_st set ["spread", []]};
         };
     };
-    _team setVariable [QGVAR(intentLabel), format ["Team (%1): %2", _n, ["standing by", "taking a hold position"] select (_task == "MOVE")]];
+    // In position: the leader watches the way in.
+    if (_at && {_task == "HOLD"} && {!(_t getOrDefault ["holdWatch", false])}) then {
+        _t set ["holdWatch", true];
+        _leader doWatch (ASLToAGL ((_t getOrDefault ["holdLook", _me]) vectorAdd [0, 0, 1.3]));
+    };
+    _team setVariable [QGVAR(intentLabel), format ["Team (%1): %2", _n, [["standing by", "holding a position"] select _at, "taking a hold position"] select (_task == "MOVE")]];
 };
 
 // ---------- The enemy ----------
@@ -355,6 +371,7 @@ switch (_job) do {
             private _best = [];
             private _bestS = -1e9;
             private _base = [];
+            private _bestLos = false;
             {
                 _x params ["_q", "_los", "_cover", ["_spotAt", []]];
                 private _d = _q distance _me;
@@ -366,10 +383,19 @@ switch (_job) do {
                 } forEach (_cells getOrDefault [[floor (_q select 0), floor (_q select 1)], []]);
                 if (_bad) then {continue};
                 private _s = ([0, 30] select _los) + ([0, 15] select _cover) - _d;
-                if (_s > _bestS) then {_bestS = _s; _best = _q; _base = _spotAt};
+                if (_s > _bestS) then {_bestS = _s; _best = _q; _base = _spotAt; _bestLos = _los};
             } forEach _spots;
+            // None of them will do: any defensive spot close by that looks his way.
+            if (_best isEqualTo []) then {
+                _best = [_team, _area, _P] call FUNC(teamHoldSpot);
+                _bestLos = false;
+            };
             _t set ["holdSpot", _best];
             _t set ["holdBase", _base];
+            _t set ["holdLos", _bestLos];
+            // Caught in the open: the first seconds go to getting there, not to standing and
+            // shooting (see engageTick).
+            if (_best isNotEqualTo [] && {(_me distance _best) > 2.5}) then {_st set ["dashUntil", _now + 6]};
         };
         private _spot = _t getOrDefault ["holdSpot", []];
         if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {[_spot] call _fnc_noWay}) exitWith {
@@ -377,11 +403,14 @@ switch (_job) do {
             _t set ["holdP", []];
             _t set ["sent", []];
         };
-        if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {!_see}) then {[_spot] call _fnc_go} else {call _fnc_stop};
-        // Held a spot a while and never saw him from it: another one.
+        // (Seeing him on the way doesn't cancel it: men who see him stop to shoot, then go on.
+        // Only with him right on top of them do they fight where they are.)
+        if (_spot isNotEqualTo [] && {(_me distance _spot) > 2.5} && {!_see || {(_leader distance _en) > 10}}) then {[_spot] call _fnc_go} else {call _fnc_stop};
+        // Held a spot that should see him a while and never did: another one. (A spot that
+        // only covers his way in is kept.)
         if (_spot isNotEqualTo [] && {_task == "HOLD"} && {(_me distance _spot) <= 2.5}) then {
             if ((_t getOrDefault ["holdAt", -1]) < 0) then {_t set ["holdAt", _now]};
-            if (!_see && {_now - (_t get "holdAt") > 5} && {_now - (_t get "lastSee") > 5} && {((_t get "holdP") distance _P) < 3}) then {
+            if (!_see && {_t getOrDefault ["holdLos", false]} && {_now - (_t get "holdAt") > 5} && {_now - (_t get "lastSee") > 5} && {((_t get "holdP") distance _P) < 3}) then {
                 [_spot, _t getOrDefault ["holdBase", []]] call _fnc_bad;
                 _t set ["holdP", []];
             };

@@ -59,8 +59,8 @@ _pick spawn {
                 private _o = getPosASL _x;
                 private _r = [_x] call FUNC(logicRadius);
                 if ((_o distance2D _origin) < _r + _radius) then {
-                    ([_x] call FUNC(logicBox)) params ["", "", "", "", "_u", "_dn"];
-                    _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u];
+                    ([_x] call FUNC(logicBox)) params ["_ba", "_bb", "_bdir", "_brect", "_u", "_dn"];
+                    _claims pushBack [_o, _r, (_o select 2) - _dn, (_o select 2) + _u, [_ba, _bb, _bdir, _brect]];
                 };
             };
         } forEach (((all3DENEntities select 3) + (all3DENEntities select 0)) select {typeOf _x == QGVAR(navData)});

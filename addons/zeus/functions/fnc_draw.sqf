@@ -47,26 +47,12 @@ if (diag_frameNo % 5 == 0 || {isNil QGVAR(netFocus)}) then {
     private _hit = lineIntersectsSurfaces [_camera, _camera vectorAdd (_dir vectorMultiply 1000), curatorCamera, objNull, true, 1, "VIEW", "GEOM"];
     GVAR(netFocus) = if (_hit isEqualTo []) then {_camera} else {(_hit select 0) select 0};
 };
-_camera = GVAR(netFocus);
-private _br = ceil (_r / 8);
-private _bx = floor ((_camera select 0) / 8);
-private _by = floor ((_camera select 1) / 8);
-private _colors = [[0.2, 1, 0.2, 0.55], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1], [0.6, 0.2, 1, 1]];
-{
-    _y params ["_pos", "_lines", "_buckets"];
-    for "_dx" from -_br to _br do {
-        for "_dy" from -_br to _br do {
-            {
-                private _a = _pos select (_lines select _x);
-                if (_a distance _camera < _r) then {
-                    private _b = _pos select (_lines select (_x + 1));
-                    drawLine3D [
-                        ASLToAGL (_a vectorAdd [0, 0, 0.08]),
-                        ASLToAGL (_b vectorAdd [0, 0, 0.08]),
-                        _colors select (_lines select (_x + 2))
-                    ];
-                };
-            } forEach (_buckets getOrDefault [[_bx + _dx, _by + _dy], []]);
-        };
-    };
-} forEach GVAR(net);
+// What's near it is worked out again only once it has moved a few metres (or the network
+// changed), three times a second at most. In between the same lines are drawn as they are.
+if ((GVAR(netAt) isEqualTo [] || {(GVAR(netAt) distance GVAR(netFocus)) > 4} || {GVAR(netRange) != _r}) && {diag_tickTime > GVAR(netNext) || {GVAR(netAt) isEqualTo []}}) then {
+    GVAR(netNext) = diag_tickTime + 0.33;
+    GVAR(netAt) = GVAR(netFocus);
+    GVAR(netRange) = _r;
+    GVAR(netLines) = [values GVAR(net), GVAR(netAt), _r, 1500] call EFUNC(main,nearLines);
+};
+{drawLine3D _x} forEach GVAR(netLines);

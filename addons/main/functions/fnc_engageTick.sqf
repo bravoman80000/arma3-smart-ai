@@ -107,6 +107,14 @@ if (_now >= (_u getOrDefault ["nextLook", 0])) then {
 };
 
 private _t = _u getOrDefault ["target", objNull];
+// Running for a defensive position (see teamTick): only stops for an enemy close by.
+if (_now < ((group _unit getVariable [QGVAR(state), createHashMap]) getOrDefault ["dashUntil", -1]) && {isNull _t || {(_unit distance _t) > 8}}) exitWith {
+    if (!isNull _t) then {
+        _u set ["target", objNull];
+        _unit doWatch objNull;
+    };
+    false
+};
 if (isNull _t || {!alive _t} || {_now > (_u getOrDefault ["engageUntil", 0])}) exitWith {
     if (!isNull _t) then {
         _u set ["target", objNull];

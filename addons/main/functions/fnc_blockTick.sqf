@@ -39,14 +39,14 @@ if (GVAR(newProps) isNotEqualTo []) then {
     GVAR(newProps) = GVAR(newProps) select {
         _x params ["_obj", "_made"];
         private _placed = _obj getVariable [QGVAR(placed), false];
-        if (!_placed && {_obj in _editable}) then {
+        if (!_placed && {!isNull _obj} && {_obj in _editable}) then {
             _placed = true;
             _obj setVariable [QGVAR(placed), true, true]; // (headless clients can't tell)
         };
         if (_placed) then {
             GVAR(dynProps) pushBackUnique _obj;
             _obj setVariable [QGVAR(propMade), _made];
-            ["placed", ["%1 placed by Zeus: can block walk networks", typeOf _obj]] call FUNC(debugLog);
+            ["placed", ["%1 placed by Zeus: can block walk networks", [typeOf _obj, str _obj] select (typeOf _obj == "")]] call FUNC(debugLog);
         };
         private _keep = !isNull _obj && {!_placed} && {_now - _made < 20};
         if (GVAR(debug) && {!_keep} && {!_placed} && {!isNull _obj}) then {

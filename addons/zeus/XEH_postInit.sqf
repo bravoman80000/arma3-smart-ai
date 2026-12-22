@@ -5,7 +5,11 @@ if (!hasInterface) exitWith {};
 GVAR(groups) = [];
 GVAR(nextScan) = 0;
 GVAR(showNet) = false;
-GVAR(net) = createHashMap;
+GVAR(net) = createHashMap;     // area -> lines ready to draw, in blocks (main lineBuckets)
+GVAR(netLines) = [];           // the ones drawn now
+GVAR(netAt) = [];              // worked out for this spot
+GVAR(netRange) = 0;            // and this range
+GVAR(netNext) = 0;
 
 // Men Zeus moves by hand: the wall and fall guards take where he put them as good.
 [{
@@ -37,6 +41,7 @@ GVAR(net) = createHashMap;
 [QEGVAR(main,netForget), {
     params ["_id"];
     GVAR(net) deleteAt _id;
+    GVAR(netAt) = [];
 }] call CBA_fnc_addEventHandler;
 
 call FUNC(addActions);
@@ -108,4 +113,4 @@ GVAR(onClick) = _fnc_onClick;
     call FUNC(toggleNetwork);
 }, ICON] call zen_custom_modules_fnc_register;
 
-addMissionEventHandler ["Draw3D", LINKFUNC(draw)];
+addMissionEventHandler ["Draw3D", {["zeus view", FUNC(draw)] call EFUNC(main,timed)}];

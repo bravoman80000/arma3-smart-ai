@@ -28,6 +28,7 @@ private _myPos = getPosASL _unit;
 private _now = CBA_missionTime;
 private _last = count _trail - 1;
 
+private _spread = _state getOrDefault ["spread", []];
 private _fnc_watchOut = {
     // Cover outward from the leader (or to the side of his facing if right next to him).
     params ["_awayFrom"];
@@ -35,6 +36,11 @@ private _fnc_watchOut = {
         _u set ["watching", true];
         if ((_state get "task") == "DEFEND") exitWith {
             _unit doWatch (ASLToAGL ((_state get "threat") vectorAdd [0, 0, 1.2]));
+        };
+        // At a defensive position: two of three watch the way in, the third the rest.
+        private _wp = _state getOrDefault ["watchP", []];
+        if (_wp isNotEqualTo [] && {_k % 3 != 0} && {_spread isNotEqualTo []}) exitWith {
+            _unit doWatch (ASLToAGL (_wp vectorAdd [0, 0, 1.3]));
         };
         private _dir = if (_myPos distance2D _awayFrom > 1) then {_awayFrom getDir _myPos} else {
             getDir _leader + ([-1, 1] select (_k % 2 == 0)) * (35 + 10 * (_k min 4))
@@ -69,7 +75,6 @@ if ((_u getOrDefault ["trailId", -1]) != (_state get "trailId") || {(_u getOrDef
 };
 
 // Leader stopped: spread out to my own spot.
-private _spread = _state getOrDefault ["spread", []];
 if (_spread isNotEqualTo [] && {_k <= count _spread} && {((_spread select (_k - 1)) isNotEqualTo [])}) exitWith {
     private _slot = _spread select (_k - 1);
     if ((_u getOrDefault ["spreadId", -1]) != (_state get "spreadId")) exitWith {
