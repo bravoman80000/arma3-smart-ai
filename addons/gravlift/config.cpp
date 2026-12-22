@@ -6,13 +6,20 @@ class CfgPatches {
         units[] = {QGVAR(module), QGVAR(exit), QGVAR(hum)};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"sai_main"};
+        requiredAddons[] = {"sai_main", "zen_modules"};
         author = "Jacob's unit";
         VERSION_CONFIG;
     };
 };
 
 #include "CfgEventHandlers.hpp"
+
+// "Send down Reinforcements": ZEN's Spawn Reinforcements window, set up by our own code
+// (the vehicle parts are hidden; see fnc_reinforceGui).
+class zen_modules_RscSpawnReinforcements;
+class GVAR(RscReinforcements): zen_modules_RscSpawnReinforcements {
+    onLoad = QUOTE(_this call FUNC(reinforceGui));
+};
 
 // Looping hum of a lift beam (local sound source made on each player's machine)
 class CfgSFX {

@@ -14,8 +14,9 @@
  * 2: Groups: an array of class name arrays, one per group <ARRAY>
  * 3: Order: "HOLD", "SAD" or "MOVE" <STRING>
  * 4: Move to (ASL, for "MOVE") <ARRAY> (default: [])
+ * 5: Behaviour once down: 0 as they are, 1 relaxed, 2 cautious, 3 combat <NUMBER> (default: 0)
  */
-params ["_id", "_sideNum", "_groups", ["_order", "HOLD"], ["_movePos", []]];
+params ["_id", "_sideNum", "_groups", ["_order", "HOLD"], ["_movePos", []], ["_behaviour", 0]];
 if (!isServer) exitWith {};
 
 private _lift = GVAR(lifts) getOrDefault [_id, createHashMap];
@@ -44,7 +45,7 @@ private _delay = 0;
     {
         private _n = _forEachIndex;
         [{
-            params ["_grp", "_class", "_n", "_count", "_low", "_tall", "_radius", "_outDir", "_order", "_movePos"];
+            params ["_grp", "_class", "_n", "_count", "_low", "_tall", "_radius", "_outDir", "_order", "_movePos", "_behaviour"];
             // A little spread so they don't land on each other's heads
             private _a = _n * 137.5;
             private _land = _low vectorAdd [sin _a * _radius * 0.45 * (sqrt ((_n + 1) / (_count max 1))), cos _a * _radius * 0.45 * (sqrt ((_n + 1) / (_count max 1))), 0];
@@ -69,7 +70,7 @@ private _delay = 0;
             // Float down the beam
             [{
                 params ["_args", "_handle"];
-                _args params ["_unit", "_top", "_land", "_time", "_t0", "_grp", "_n", "_outDir", "_order", "_movePos", "_low", "_radius"];
+                _args params ["_unit", "_top", "_land", "_time", "_t0", "_grp", "_n", "_outDir", "_order", "_movePos", "_low", "_radius", "_behaviour"];
                 if (!alive _unit) exitWith {[_handle] call CBA_fnc_removePerFrameHandler};
                 private _k = ((CBA_missionTime - _t0) / _time) min 1;
                 _unit setVelocity [0, 0, 0];
@@ -96,7 +97,7 @@ private _delay = 0;
                 _grp setVariable [QGVAR(pending), _left];
                 if (_left > 0) exitWith {};
                 [{
-                    params ["_grp", "_order", "_movePos", "_low", "_outDir", "_radius"];
+                    params ["_grp", "_order", "_movePos", "_low", "_outDir", "_radius", "_behaviour"];
                     if ((units _grp) findIf {alive _x} == -1) exitWith {};
                     {deleteWaypoint [_grp, 0]} forEach (waypoints _grp);
                     private _ldr = leader _grp;
@@ -113,11 +114,13 @@ private _delay = 0;
                     private _wp = _grp addWaypoint [_wpPos, 0];
                     _wp setWaypointType (["HOLD", "SAD", "MOVE"] select ((["HOLD", "SAD", "MOVE"] find _order) max 0));
                     if (_order == "MOVE") then {_wp setWaypointSpeed "FULL"};
+                    // Already fighting: they stay in combat whatever was asked
+                    if (_behaviour > 0 && {behaviour _ldr != "COMBAT"}) then {_wp setWaypointBehaviour (["SAFE", "AWARE", "COMBAT"] select (_behaviour - 1))};
                     _grp setCurrentWaypoint _wp;
                     {_x doFollow leader _grp} forEach units _grp;
-                }, [_grp, _order, _movePos, _low, _outDir, _radius], 1] call CBA_fnc_waitAndExecute;
-            }, 0, [_unit, _top, _land, _time, CBA_missionTime, _grp, _n, _outDir, _order, _movePos, _low, _radius]] call CBA_fnc_addPerFrameHandler;
-        }, [_grp, _x, _n, count _classes, _low, _tall, _radius, _outDir, _order, _movePos], _delay] call CBA_fnc_waitAndExecute;
+                }, [_grp, _order, _movePos, _low, _outDir, _radius, _behaviour], 1] call CBA_fnc_waitAndExecute;
+            }, 0, [_unit, _top, _land, _time, CBA_missionTime, _grp, _n, _outDir, _order, _movePos, _low, _radius, _behaviour]] call CBA_fnc_addPerFrameHandler;
+        }, [_grp, _x, _n, count _classes, _low, _tall, _radius, _outDir, _order, _movePos, _behaviour], _delay] call CBA_fnc_waitAndExecute;
         _delay = _delay + 0.7;
     } forEach _classes;
     _delay = _delay + 1;
