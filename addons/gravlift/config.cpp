@@ -136,7 +136,7 @@ class CfgVehicles {
             class GVAR(height): Edit {
                 property = QGVAR(height);
                 displayName = "Beam height (m)";
-                tooltip = "How tall the effects are, to match a beam prop. 0 = up to the exit. 30 m at most.";
+                tooltip = "How tall the effects are, to match a beam prop. 0 = up to the exit. 150 m at most.";
                 typeName = "NUMBER";
                 defaultValue = "0";
                 expression = "_this setVariable ['%s', _value];";
@@ -190,9 +190,9 @@ class CfgVehicles {
 class Cfg3DEN {
     class EventHandlers {
         class ADDON {
-            onMissionSave = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
-            onMissionAutosave = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
-            onMissionPreview = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
+            init = QUOTE(with missionNamespace do {call FUNC(edenInit)});
+            onMissionLoad = QUOTE(with missionNamespace do {call FUNC(edenInit)});
+            onMissionNew = QUOTE(with missionNamespace do {call FUNC(edenInit)});
         };
     };
 };

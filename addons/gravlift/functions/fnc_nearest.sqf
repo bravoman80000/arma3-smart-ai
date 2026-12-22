@@ -10,7 +10,7 @@
  * Return Value:
  * Lift id, -1 if none <NUMBER>
  */
-params ["_pos", ["_max", 15]];
+params ["_pos", ["_max", 20]];
 
 private _best = -1;
 private _bd = _max;

@@ -29,6 +29,9 @@ if (!isServer) exitWith {};
         diag_log format ["[TrueNavMesh] Grav lift %1 has no exit synced", _logic];
     };
     private _exitPos = if (typeOf _exit == QGVAR(exit)) then {[_exit] call _fnc_pos} else {getPosASL _exit};
+    diag_log format ["[TrueNavMesh] Grav lift module %1: stored height %2 (now ATL %3), exit %4: stored height %5 (now ATL %6)",
+        _logic, str (_logic getVariable [QGVAR(atl), ""]), round ((getPosATL _logic) select 2),
+        _exit, str (_exit getVariable [QGVAR(atl), ""]), round ((getPosATL _exit) select 2)];
     [
         [_logic] call _fnc_pos, _exitPos, getDir _exit,
         (_logic getVariable [QGVAR(radius), 2]) max 0.5 min 10,
@@ -42,7 +45,7 @@ if (!isServer) exitWith {};
             _logic getVariable [QGVAR(lights), true],
             _logic getVariable [QGVAR(humOn), true]
         ],
-        (_logic getVariable [QGVAR(height), 0]) max 0 min 30,
+        (_logic getVariable [QGVAR(height), 0]) max 0 min 150,
         _logic getVariable [QGVAR(players), false]
     ] call FUNC(add);
 }, [_logic], 1] call CBA_fnc_waitAndExecute;

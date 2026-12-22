@@ -29,7 +29,7 @@ private _low = [_exit, _pad] select ((_pad select 2) < (_exit select 2));
 private _high = [_pad, _exit] select ((_pad select 2) < (_exit select 2));
 private _tall = _lift get "height";
 if (_tall <= 0) then {_tall = (_high select 2) - (_low select 2)};
-_tall = _tall max 4 min 30;
+_tall = _tall max 4 min 150;
 // Out of the beam: the way the exit faces when they land at the exit, else away from the exit
 private _outDir = if (_low isEqualTo _exit) then {_lift get "dir"} else {_exit getDir _pad};
 if ((_exit distance2D _pad) < 1 && {_low isNotEqualTo _exit}) then {_outDir = random 360};
@@ -53,7 +53,7 @@ private _delay = 0;
             _unit setDir _outDir;
             _unit disableAI "MOVE";
             _unit disableAI "PATH";
-            private _time = (_tall / 5) max 2 min 5;
+            private _time = (_tall / 8) max 2 min 10;
             _unit setVariable [QGVAR(busy), CBA_missionTime + _time + 6];
             _unit setVariable [QEGVAR(main,teleportUntil), CBA_missionTime + _time + 3, true];
             {_x addCuratorEditableObjects [[_unit], true]} forEach allCurators;

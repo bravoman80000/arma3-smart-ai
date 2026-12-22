@@ -3,6 +3,7 @@ PREP(beam);
 PREP(carry);
 PREP(carryFx);
 PREP(edenHeights);
+PREP(edenInit);
 PREP(exitModule);
 PREP(factions);
 PREP(module);

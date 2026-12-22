@@ -12,7 +12,7 @@ if (isServer) then {
     [QGVAR(removeNear), {
         params ["_pos"];
         private _id = [_pos] call FUNC(nearest);
-        if (_id < 0) exitWith {["Grav lift: none within 15 m"] call EFUNC(main,feedback)};
+        if (_id < 0) exitWith {["Grav lift: none within 20 m"] call EFUNC(main,feedback)};
         private _owner = (GVAR(lifts) get _id) get "owner";
         [_id] call FUNC(remove);
         // An editor-placed module would bring it back nowhere, but delete it so it's gone for good
@@ -33,7 +33,7 @@ if (isServer) then {
     [QGVAR(toggleNear), {
         params ["_pos"];
         private _id = [_pos] call FUNC(nearest);
-        if (_id < 0) exitWith {["Grav lift: none within 15 m"] call EFUNC(main,feedback)};
+        if (_id < 0) exitWith {["Grav lift: none within 20 m"] call EFUNC(main,feedback)};
         private _lift = GVAR(lifts) get _id;
         _lift set ["on", !(_lift get "on")];
         [_id] call FUNC(refresh);
@@ -63,7 +63,7 @@ if (isNil "zen_custom_modules_fnc_register" || {isNil QEFUNC(zeus,clickPos)}) ex
             ["CHECKBOX", ["Sparks", "Sparks moving along the beam. Good over a beam prop of your own."], true],
             ["CHECKBOX", ["Lights", "Purple light around the beam."], true],
             ["CHECKBOX", ["Hum", "Sound of the beam (players with the mod only)."], true],
-            ["SLIDER", ["Beam height (m)", "How tall the effects are. 0 = up to the exit."], [0, 30, 0, 1]]
+            ["SLIDER", ["Beam height (m)", "How tall the effects are. 0 = up to the exit (150 m at most)."], [0, 150, 0, 0]]
         ],
         {
             params ["_values", "_pad"];
@@ -129,3 +129,29 @@ addMissionEventHandler ["Draw3D", {
             format ["Grav lift%1: players %2", ["", " (off)"] select !_on, ["can't use", "can use"] select _players], 2, 0.035, "PuristaMedium"];
     } forEach (missionNamespace getVariable [QGVAR(info), []]);
 }];
+
+// Right-click near a lift in Zeus: Grav lift menu
+private _fnc_lift = {[[_position] call EFUNC(zeus,clickPos)] call GVAR(fnc_nearestInfo)};
+private _fnc_info = {
+    private _id = call _fnc_lift;
+    (missionNamespace getVariable [QGVAR(info), []]) param [(missionNamespace getVariable [QGVAR(info), []]) findIf {(_x select 0) == _id}, []]
+};
+GVAR(ctxLift) = _fnc_lift;
+GVAR(ctxInfo) = _fnc_info;
+[
+    [QGVAR(ctx), "Grav lift", ICON, {}, {(call GVAR(ctxLift)) >= 0}] call zen_context_menu_fnc_createAction,
+    [], 53
+] call zen_context_menu_fnc_addAction;
+{
+    _x params ["_name", "_label", "_code", "_cond"];
+    [
+        [_name, _label, "", _code, _cond] call zen_context_menu_fnc_createAction,
+        [QGVAR(ctx)], 100 - _forEachIndex
+    ] call zen_context_menu_fnc_addAction;
+} forEach [
+    [QGVAR(ctxReinforce), "Send down Reinforcements...", {[call GVAR(ctxLift)] call FUNC(reinforceDialog)}, {true}],
+    [QGVAR(ctxAllow), "Let players use it", {[QGVAR(togglePlayers), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {!((call GVAR(ctxInfo)) param [4, true])}],
+    [QGVAR(ctxBlock), "Stop players using it", {[QGVAR(togglePlayers), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {(call GVAR(ctxInfo)) param [4, false]}],
+    [QGVAR(ctxOnOff), "Switch on / off", {[QGVAR(toggleNear), [[_position] call EFUNC(zeus,clickPos)]] call CBA_fnc_serverEvent}, {true}],
+    [QGVAR(ctxRemove), "Remove", {[QGVAR(removeNear), [[_position] call EFUNC(zeus,clickPos)]] call CBA_fnc_serverEvent}, {true}]
+];

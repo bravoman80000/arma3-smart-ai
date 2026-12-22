@@ -152,13 +152,13 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 Halo-style grav lifts: a see-through glowing purple tube with rings of light flowing along it, heat shimmer and Halo-style sparkles, that carries whoever stands in it to an exit somewhere else, such as up into a ship's belly. **Players can't use a lift unless Zeus (or the mission) allows it**; AI always can (untick *AI may use it* to stop them). Players don't need the mod to ride a lift or see it: without the mod they see a purple haze column in place of the tube, and no hum.
 
-- **Exit above the beam:** they float up the beam, the screen fades, and they're standing at the exit.
+- **Exit above the beam:** they float up the beam (all the way, up to just under a ceiling or hull), the screen fades, and they're standing at the exit. Beams go up to 150 m.
 - **Exit below the beam:** they step on the pad, the screen fades, and they float down onto the exit. A beam shows coming down onto the exit.
 - For both ways, place two lifts. Keep each lift's pad a few metres away from the other lift's exit, or people bounce straight back.
 
 **Eden:** Systems > Modules > TrueNavMesh > **Grav Lift** where the beam starts (radius, lift time, players can use it, vehicles, AI may use it, which effects show, beam height), and a **Grav Lift Exit** where people come out, facing the way they should face. Sync the lift to the exit. Both work inside floating compositions: their height is saved with the mission.
 
-**Zeus modules** (TrueNavMesh): **Grav Lift** (place where the beam starts, set it up, then left-click where people come out), and, placed on a lift's beam or exit: **Grav Lift: Toggle State (players)**, **Grav Lift: Send down Reinforcements**, **Grav Lift on / off**, **Remove Grav Lift**. In the Zeus view each lift is labelled with whether players can use it.
+**Zeus modules** (TrueNavMesh): **Grav Lift** (place where the beam starts, set it up, then left-click where people come out), and, placed on a lift's beam or exit: **Grav Lift: Toggle State (players)**, **Grav Lift: Send down Reinforcements**, **Grav Lift on / off**, **Remove Grav Lift**. In the Zeus view each lift is labelled with whether players can use it. Easiest: **right-click on or near a lift > Grav lift** for the same choices (Send down Reinforcements, let / stop players, on / off, remove).
 
 **Send down Reinforcements** works like ZEN's reinforcements: pick the faction, then a group from its list (or random men, how many), how many groups, and what they do once down: hold by the beam, seek and destroy nearby, or move to a spot you click. They appear at the top of the beam one after another and float down it. As each man lands he's switched on at once: he knows every enemy his side has already spotted (so he can engage far targets straight away), steps off the pad, and from then on is normal AI (vanilla, LAMBS, Webknight...), walked through walk networks like anyone else.
 

@@ -18,7 +18,7 @@
  * Arguments:
  * 0: Lift id <NUMBER>
  * 1: [pad ASL, exit ASL, radius, [beam, sparks, lights, hum] shown, beam height (0 = up
- *    to the exit, 30 m at most)], or [] to take it away <ARRAY>
+ *    to the exit, 150 m at most)], or [] to take it away <ARRAY>
  */
 params ["_id", "_data"];
 if (!hasInterface) exitWith {};
@@ -36,7 +36,7 @@ _fx params [["_doBeam", true], ["_doSparks", true], ["_doLights", true], ["_doHu
 private _up = (_exit select 2) > (_pad select 2);
 private _objs = [];
 if (_tall <= 0) then {_tall = (abs ((_exit select 2) - (_pad select 2))) max 3};
-_tall = _tall min 30;
+_tall = _tall min 150;
 private _mod = isClass (configFile >> "CfgPatches" >> "sai_gravlift");
 private _solid = _mod && {missionNamespace getVariable ["sai_gravlift_solidBeam", true]};
 private _tubes = [];   // [object, centre ASL, turn speed (deg/s)]
@@ -63,7 +63,7 @@ private _fnc_column = {
                 _tubes pushBack [_t, _c, [14, -10] select (_k % 2 == 1)];
             };
             // Rings of light flowing along it, about one every 2.5 m
-            private _n = 2 max (round (_height / 2.5)) min 10;
+            private _n = 2 max (round (_height / 2.5)) min 24;
             for "_k" from 0 to (_n - 1) do {
                 private _ring = createSimpleObject ["\z\sai\addons\gravlift\data\ring.p3d", _base, true];
                 _ring setObjectScale (_r * 1.02);
@@ -80,7 +80,7 @@ private _fnc_column = {
                 [1], 0, 0, "", "", _haze, 0, false, -1, [[30, 10, 60, 0]]
             ];
             _haze setParticleRandom [0.3, [_r * 0.4, _r * 0.4, 0.2], [0.05, 0.05, 0.2], 0, 0.3, [0, 0, 0, 0.03], 0, 0];
-            _haze setDropInterval 0.05;
+            _haze setDropInterval (0.05 max (_life / 150));
             _objs pushBack _haze;
         };
         // Heat shimmer inside the beam
@@ -93,7 +93,7 @@ private _fnc_column = {
             [1], 0, 0, "", "", _shim, 0, false, -1
         ];
         _shim setParticleRandom [0.3, [_r * 0.35, _r * 0.35, 0.2], [0.05, 0.05, 0.2], 0, 0.2, [0, 0, 0, 0], 0, 0];
-        _shim setDropInterval 0.12;
+        _shim setDropInterval (0.12 max (_life / 100));
         _objs pushBack _shim;
     };
 
@@ -108,19 +108,25 @@ private _fnc_column = {
             [1], 0.35, 0.25, "", "", _sparks, 0, false, -1, [[90, 60, 140, 0]]
         ];
         _sparks setParticleRandom [0.4, [_r * 0.85, _r * 0.85, 0.3], [0.1, 0.1, 0.5], 0, 0.04, [0, 0, 0, 0], 0, 0];
-        _sparks setDropInterval (0.035 / (_r max 0.5));
+        _sparks setDropInterval ((0.035 / (_r max 0.5)) max (_life / 600));
         _objs pushBack _sparks;
     };
 
-    if (_doLights) then {{
-        private _l = "#lightpoint" createVehicleLocal [0, 0, 0];
-        _l setPosASL (_base vectorAdd [0, 0, _x]);
-        _l setLightColor [0.6, 0.25, 1];
-        _l setLightAmbient [0.3, 0.1, 0.55];
-        _l setLightBrightness 0.9;
-        _l setLightDayLight true;
-        _objs pushBack _l;
-    } forEach ([[0.5], [0.5, _height * 0.6]] select (_height > 5))};
+    if (_doLights) then {
+        // At the floor, and every 25 m up (just one more up the beam when it's short)
+        private _at = [0.5];
+        if (_height > 5 && {_height <= 30}) then {_at pushBack (_height * 0.6)};
+        if (_height > 30) then {for "_z" from 25 to (_height - 5) step 25 do {_at pushBack _z}};
+        {
+            private _l = "#lightpoint" createVehicleLocal [0, 0, 0];
+            _l setPosASL (_base vectorAdd [0, 0, _x]);
+            _l setLightColor [0.6, 0.25, 1];
+            _l setLightAmbient [0.3, 0.1, 0.55];
+            _l setLightBrightness 0.9;
+            _l setLightDayLight true;
+            _objs pushBack _l;
+        } forEach _at;
+    };
 };
 
 if (_up) then {
@@ -158,4 +164,6 @@ if (_tubes isNotEqualTo [] || {_rings isNotEqualTo []}) then {
         } forEach _rings;
     }, 0, [_tubes, _rings, _radius]] call CBA_fnc_addPerFrameHandler;
 };
+diag_log format ["[TrueNavMesh] Grav lift %1 beam: %2 m tall, %3, tube pieces %4 (%5 failed), rings %6, mod %7",
+    _id, round _tall, ["going down", "going up"] select _up, count _tubes, {isNull (_x select 0)} count _tubes, count _rings, _mod];
 _all set [_id, [_objs, _pfh]];

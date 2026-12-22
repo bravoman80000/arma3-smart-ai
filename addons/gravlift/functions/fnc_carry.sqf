@@ -25,9 +25,11 @@ private _fnc_room = {
     if (_hits isEqualTo []) then {_max} else {(((_hits select 0) select 0) select 2) - (_p select 2) - 2.3 max 0 min _max}
 };
 private _start = getPosASL _e;
-private _rise = if (_up) then {[_pad, 7 min ((_exit select 2) - (_pad select 2))] call _fnc_room} else {0.8};
+// Going up: float as far up the beam as there is room (up to the exit's height)
+private _rise = if (_up) then {[_pad, 150 min ((_exit select 2) - (_pad select 2) - 1) max 0] call _fnc_room} else {0.8};
 private _drop = if (_up) then {0} else {[_exit, 6 min ((_pad select 2) - (_exit select 2))] call _fnc_room};
-private _upTime = [0.7, _time] select _up;
+private _upTime = [0.7, _time max (_rise / 9)] select _up;
+diag_log format ["[TrueNavMesh] Grav lift carries %1 %2: from ASL %3 to exit ASL %4, floats %5 m", _e, ["down", "up"] select _up, _start apply {round _x}, _exit apply {round _x}, round _rise];
 private _downTime = [0, (_time max 1) * (_drop / 6) max 0.6] select (!_up && {_drop > 0.3});
 // TrueNavMesh's wall guard, fall guard and guiding leave him alone meanwhile.
 _e setVariable ["sai_main_teleportUntil", CBA_missionTime + _upTime + _downTime + 3, true];
@@ -77,6 +79,7 @@ if (_me) then {
             _e setPosASL (_exit vectorAdd [0, 0, _drop + 0.05]);
             if (_me) then {cutText ["", "BLACK IN", 0.8]};
             _state set [0, 1];
+            diag_log format ["[TrueNavMesh] Grav lift put %1 at ASL %2", _e, (getPosASL _e) apply {round _x}];
             _args set [12, CBA_missionTime];
         };
     } else {
