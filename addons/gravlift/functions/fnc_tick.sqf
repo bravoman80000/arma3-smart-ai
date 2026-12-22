@@ -22,6 +22,8 @@ private _gone = [];
         if (!alive _e || {(_e getVariable [QGVAR(busy), -1e9]) > _now}) then {continue};
         if ((_e getVariable [QEGVAR(main,teleportUntil), -1e9]) > _now) then {continue};
         if (_e isKindOf "CAManBase" && {!isNull objectParent _e}) then {continue};
+        // Players only when Zeus (or the mission) lets them
+        if (!(_lift get "players") && {(crew _e) findIf {isPlayer _x} != -1}) then {continue};
         private _p = getPosASL _e;
         if ((_p distance2D _pad) > _radius || {((_p select 2) - (_pad select 2)) > 2.5} || {((_p select 2) - (_pad select 2)) < -1}) then {continue};
         private _time = _lift get "time";

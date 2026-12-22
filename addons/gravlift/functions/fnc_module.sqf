@@ -42,7 +42,8 @@ if (!isServer) exitWith {};
             _logic getVariable [QGVAR(lights), true],
             _logic getVariable [QGVAR(humOn), true]
         ],
-        (_logic getVariable [QGVAR(height), 0]) max 0 min 30
+        (_logic getVariable [QGVAR(height), 0]) max 0 min 30,
+        _logic getVariable [QGVAR(players), false]
     ] call FUNC(add);
 }, [_logic], 1] call CBA_fnc_waitAndExecute;
 true

@@ -15,11 +15,12 @@
  * 7: Object the lift belongs to: when it's deleted, the lift goes too <OBJECT> (default: objNull)
  * 8: Effects shown: [haze, sparks, lights, hum] <ARRAY> (default: all)
  * 9: Beam height (m), 0 = up to the exit <NUMBER> (default: 0)
+ * 10: Players can use it <BOOL> (default: false)
  *
  * Return Value:
  * Lift id <NUMBER>
  */
-params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_ai", true], ["_owner", objNull], ["_fx", [true, true, true, true]], ["_height", 0]];
+params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_ai", true], ["_owner", objNull], ["_fx", [true, true, true, true]], ["_height", 0], ["_players", false]];
 if (!isServer) exitWith {-1};
 
 private _id = GVAR(nextId);
@@ -33,7 +34,7 @@ if (isNull _owner) then {
 };
 private _lift = createHashMapFromArray [
     ["id", _id], ["pad", _pad], ["exit", _exit], ["dir", _dir], ["radius", _radius], ["time", _time],
-    ["vehicles", _vehicles], ["ai", _ai], ["on", true], ["owner", _owner], ["fx", _fx], ["height", _height]
+    ["vehicles", _vehicles], ["ai", _ai], ["on", true], ["owner", _owner], ["fx", _fx], ["height", _height], ["players", _players]
 ];
 GVAR(lifts) set [_id, _lift];
 [_id] call FUNC(refresh);

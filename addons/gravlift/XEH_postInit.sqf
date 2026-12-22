@@ -1,11 +1,11 @@
 #include "script_component.hpp"
 
 if (isServer) then {
-    // A Zeus makes a lift: [pad ASL, exit ASL, facing at the exit, radius, lift time, vehicles, effects, beam height]
+    // A Zeus makes a lift: [pad ASL, exit ASL, facing at the exit, radius, lift time, vehicles, effects, beam height, players can use it]
     [QGVAR(create), {
-        params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_fx", [true, true, true, true]], ["_height", 0]];
+        params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_fx", [true, true, true, true]], ["_height", 0], ["_players", false]];
         if ((_pad distance _exit) < 2) exitWith {["Grav lift: the exit is too close to the beam"] call EFUNC(main,feedback)};
-        [_pad, _exit, _dir, _radius, _time, _vehicles, true, objNull, _fx, _height] call FUNC(add);
+        [_pad, _exit, _dir, _radius, _time, _vehicles, true, objNull, _fx, _height, _players] call FUNC(add);
         [format ["Grav lift made (%1)", ["going down", "going up"] select ((_exit select 2) > (_pad select 2))]] call EFUNC(main,feedback);
     }] call CBA_fnc_addEventHandler;
     // A Zeus removes the lift nearest a spot (its beam or its exit)
@@ -19,6 +19,16 @@ if (isServer) then {
         if (!isNull _owner) then {deleteVehicle _owner};
         ["Grav lift removed"] call EFUNC(main,feedback);
     }] call CBA_fnc_addEventHandler;
+    // A Zeus lets players use a lift, or not
+    [QGVAR(togglePlayers), {
+        params ["_id"];
+        private _lift = GVAR(lifts) getOrDefault [_id, createHashMap];
+        if (count _lift == 0) exitWith {};
+        _lift set ["players", !(_lift get "players")];
+        [_id] call FUNC(refresh);
+        [format ["Grav lift: players %1", ["can't use it", "can use it"] select (_lift get "players")]] call EFUNC(main,feedback);
+    }] call CBA_fnc_addEventHandler;
+    [QGVAR(reinforce), LINKFUNC(reinforce)] call CBA_fnc_addEventHandler;
     // A Zeus switches the lift nearest a spot on or off
     [QGVAR(toggleNear), {
         params ["_pos"];
@@ -48,7 +58,8 @@ if (isNil "zen_custom_modules_fnc_register" || {isNil QEFUNC(zeus,clickPos)}) ex
             ["SLIDER", ["Beam radius (m)", "Anyone standing this close to the middle is taken."], [0.5, 6, 2, 1]],
             ["SLIDER", ["Lift time (s)", "How long they float before arriving."], [0.5, 10, 3, 1]],
             ["CHECKBOX", ["Carries vehicles too", "Ground vehicles driven into the beam are lifted as well."], false],
-            ["CHECKBOX", ["Haze", "The purple column."], true],
+            ["CHECKBOX", ["Players can use it", "Off: the lift ignores players (AI still use it). Switch it later with Grav Lift: Toggle State."], false],
+            ["CHECKBOX", ["Beam", "The see-through purple tube with rings of light flowing along it, and heat shimmer (a purple haze for players without the mod)."], true],
             ["CHECKBOX", ["Sparks", "Sparks moving along the beam. Good over a beam prop of your own."], true],
             ["CHECKBOX", ["Lights", "Purple light around the beam."], true],
             ["CHECKBOX", ["Hum", "Sound of the beam (players with the mod only)."], true],
@@ -56,13 +67,13 @@ if (isNil "zen_custom_modules_fnc_register" || {isNil QEFUNC(zeus,clickPos)}) ex
         ],
         {
             params ["_values", "_pad"];
-            _values params ["_radius", "_time", "_vehicles", "_haze", "_sparks", "_lights", "_hum", "_height"];
+            _values params ["_radius", "_time", "_vehicles", "_players", "_haze", "_sparks", "_lights", "_hum", "_height"];
             EGVAR(zeus,pick) = [[], {
                 params ["", "_exit", "_args"];
-                _args params ["_pad", "_radius", "_time", "_vehicles", "_fx", "_height"];
+                _args params ["_pad", "_radius", "_time", "_vehicles", "_fx", "_height", "_players"];
                 private _dir = (getPosASL curatorCamera) getDir _exit;
-                [QGVAR(create), [_pad, _exit, _dir, _radius, _time, _vehicles, _fx, _height]] call CBA_fnc_serverEvent;
-            }, [_pad, _radius, _time, _vehicles, [_haze, _sparks, _lights, _hum], _height]];
+                [QGVAR(create), [_pad, _exit, _dir, _radius, _time, _vehicles, _fx, _height, _players]] call CBA_fnc_serverEvent;
+            }, [_pad, _radius, _time, _vehicles, [_haze, _sparks, _lights, _hum], _height, _players]];
             [objNull, "Now left-click where people come out (right-click to cancel)"] call BIS_fnc_showCuratorFeedbackMessage;
         },
         {},
@@ -79,3 +90,42 @@ if (isNil "zen_custom_modules_fnc_register" || {isNil QEFUNC(zeus,clickPos)}) ex
     params ["_position"];
     [QGVAR(removeNear), [[_position, 0] call EFUNC(zeus,clickPos)]] call CBA_fnc_serverEvent;
 }, ICON] call zen_custom_modules_fnc_register;
+
+// The lift nearest a spot, from what the server shares (-1 if none within 20 m)
+GVAR(fnc_nearestInfo) = {
+    params ["_pos"];
+    private _best = -1;
+    private _bd = 20;
+    {
+        _x params ["_id", "_pad", "_exit"];
+        private _d = (_pad distance _pos) min (_exit distance _pos);
+        if (_d < _bd) then {_bd = _d; _best = _id};
+    } forEach (missionNamespace getVariable [QGVAR(info), []]);
+    _best
+};
+
+[CATEGORY, "Grav Lift: Toggle State (players)", {
+    params ["_position"];
+    private _id = [[_position, 0] call EFUNC(zeus,clickPos)] call GVAR(fnc_nearestInfo);
+    if (_id < 0) exitWith {[objNull, "Place this on a grav lift (its beam or its exit)"] call BIS_fnc_showCuratorFeedbackMessage};
+    [QGVAR(togglePlayers), [_id]] call CBA_fnc_serverEvent;
+}, ICON] call zen_custom_modules_fnc_register;
+
+[CATEGORY, "Grav Lift: Send down Reinforcements", {
+    params ["_position"];
+    private _id = [[_position, 0] call EFUNC(zeus,clickPos)] call GVAR(fnc_nearestInfo);
+    if (_id < 0) exitWith {[objNull, "Place this on a grav lift (its beam or its exit)"] call BIS_fnc_showCuratorFeedbackMessage};
+    [_id] call FUNC(reinforceDialog);
+}, ICON] call zen_custom_modules_fnc_register;
+
+// In the Zeus view: a label on each lift saying whether players can use it
+addMissionEventHandler ["Draw3D", {
+    if (isNull findDisplay 312) exitWith {};
+    {
+        _x params ["_id", "_pad", "_exit", "_on", "_players"];
+        private _at = ASLToAGL (_pad vectorAdd [0, 0, 2.2]);
+        if ((positionCameraToWorld [0, 0, 0]) distance _at > 300) then {continue};
+        drawIcon3D ["\a3\ui_f\data\igui\cfg\simpletasks\types\upload_ca.paa", [[0.75, 0.45, 1, 1], [0.5, 0.5, 0.5, 1]] select !_on, _at, 0.8, 0.8, 0,
+            format ["Grav lift%1: players %2", ["", " (off)"] select !_on, ["can't use", "can use"] select _players], 2, 0.035, "PuristaMedium"];
+    } forEach (missionNamespace getVariable [QGVAR(info), []]);
+}];

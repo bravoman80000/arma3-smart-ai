@@ -26,3 +26,10 @@ private _links = [];
     };
 } forEach GVAR(lifts);
 missionNamespace setVariable [QEGVAR(main,navLinks), _links, true];
+
+// For Zeus: where the lifts are and what state they're in (labels, nearest-lift modules)
+private _info = [];
+{
+    _info pushBack [_x, _y get "pad", _y get "exit", _y get "on", _y get "players", _y get "radius", _y get "height"];
+} forEach GVAR(lifts);
+missionNamespace setVariable [QGVAR(info), _info, true];

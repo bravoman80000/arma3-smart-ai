@@ -93,10 +93,18 @@ class CfgVehicles {
                 defaultValue = "true";
                 expression = "_this setVariable ['%s', _value];";
             };
+            class GVAR(players): Checkbox {
+                property = QGVAR(players);
+                displayName = "Players can use it";
+                tooltip = "Off: the lift ignores players (AI still use it). Zeus can switch this in the mission with the Grav Lift: Toggle State module.";
+                typeName = "BOOL";
+                defaultValue = "false";
+                expression = "_this setVariable ['%s', _value];";
+            };
             class GVAR(haze): Checkbox {
                 property = QGVAR(haze);
-                displayName = "Effect: haze";
-                tooltip = "The purple column of the beam. Switch it off if you use a beam prop of your own.";
+                displayName = "Effect: beam";
+                tooltip = "The see-through purple tube with rings of light flowing along it, and heat shimmer inside (a purple haze for players without the mod).";
                 typeName = "BOOL";
                 defaultValue = "true";
                 expression = "_this setVariable ['%s', _value];";
