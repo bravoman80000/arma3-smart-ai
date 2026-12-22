@@ -45,7 +45,7 @@ if (_now >= (_u getOrDefault ["nextClose", 0])) then {
         } else {
             if (_now > (_u getOrDefault ["nextFire", 0])) then {
                 _u set ["nextFire", _now + 0.6];
-                _unit doFire _e;
+                if (isNil {_unit getVariable QGVAR(fireHeld)} && {!GVAR(checkFire) || {isNull ([_unit, aimPos _e, 0.45] call FUNC(friendsOnLine))}}) then {_unit doFire _e};
             };
         };
     };
@@ -121,6 +121,7 @@ if (_now >= (_u getOrDefault ["nextFire", 0])) then {
     _u set ["nextFire", _now + 0.6];
     _unit doWatch _t;
     _unit doTarget _t;
-    _unit doFire _t;
+    // (Not with a friendly in the way: he aims, and fires once it's clear.)
+    if (isNil {_unit getVariable QGVAR(fireHeld)} && {!GVAR(checkFire) || {isNull ([_unit, aimPos _t, 0.45] call FUNC(friendsOnLine))}}) then {_unit doFire _t};
 };
 true

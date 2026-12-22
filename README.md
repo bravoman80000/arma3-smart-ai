@@ -33,7 +33,9 @@ Teams with no job stand by and now and then take a position covering a doorway. 
 
 **Doors.** Teams of two or more stack up, go in once most of them are in place (12 s at the latest), clear the corners and carry on. The squad brain gives no new orders until they're through. A Zeus order or waypoint still wins.
 
-**Grenades.** The game's own AI throws with friendlies in the way, so walked men don't carry frags or flashbangs: TrueNavMesh plans each throw. Only assault teams (at an enemy who went out of sight, or enemies bunched up) and the first man at a door throw. A throw needs a clear path through the air, nobody friendly near that path, and nobody friendly in the blast, about to walk into it, or on the way there. Friendlies then stay out until it goes off. At most one per team every 45 s, one per side at the same contact every 20 s, and one per door. Held-back grenades come back on death, when a man is let go, and when he joins a player's squad.
+**Line of fire.** Walked men hold their fire while a friendly (AI or player) is between them and their target or in front of their gun, and covering fire isn't given past one (*Hold fire with friendlies in the way*). Webknight's units fire by their own scripts and aren't checked.
+
+**Grenades.** The game's own AI throws with friendlies in the way, so walked men don't carry frags or flashbangs: TrueNavMesh plans each throw. Only assault teams (at an enemy who went out of sight, or enemies bunched up) and the first man at a door throw. Throws are flat, direct tosses (higher only over something low in the way). A throw needs a clear path through the air, nobody friendly near that path, and nobody friendly in the blast, about to walk into it, or on the way there. Friendlies then stay out until it goes off. At most one per team every 45 s, one per side at the same contact every 20 s, and one per door. Held-back grenades come back on death, when a man is let go, and when he joins a player's squad.
 
 **Obstacles.** Vehicles, wrecks and props Zeus places mid-mission cut the network where they stand. Dropped weapons, effects and other clutter from fights don't. Structures Zeus places and then scans become part of the network. A link where a group jams is closed for a minute (longer if it keeps happening), then tried again.
 
@@ -156,6 +158,7 @@ With *Debug log* on (the default), lines about these carry a tag you can search 
 | `#breach` | stacking up, going in, how each entry ended |
 | `#spots` | spots given out when a team stops, or when someone joins it |
 | `#nade` | grenades held back, each planned throw (or why not), and who was close when any grenade went off |
+| `#holdfire` | men holding fire, and who was in the way; the totals line counts the seconds |
 | `#nadekill`, `#friendlyfire` | men who died within 20 s of a grenade going off near them, with whose it was; men shot by their own side |
 | `#waypoint` | teams leaving the squad brain for a Zeus waypoint |
 | `#frozen` | men who get their pathing back |

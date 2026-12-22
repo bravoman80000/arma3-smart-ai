@@ -396,7 +396,10 @@ private _fnc_group = {
                 private _uu = _x getVariable QGVAR(state);
                 if (_n < 2 && {alive _x} && {!(_x in _gone)} && {!isNil "_uu"} && {(_uu getOrDefault ["mode", ""]) == "STAND"}
                     && {([_x, "VIEW", _en] checkVisibility [eyePos _x, _P vectorAdd [0, 0, 1]]) > 0.15}
+                    && {!GVAR(checkFire) || {isNull ([_x, _P vectorAdd [0, 0, 1], 1.2] call FUNC(friendsOnLine))}}
                 ) then {
+                    _uu set ["coverP", _P vectorAdd [0, 0, 1]];
+                    _uu set ["coverUntil", _now + 6];
                     _x doSuppressiveFire (ASLToAGL (_P vectorAdd [0, 0, 1]));
                     _n = _n + 1;
                 };

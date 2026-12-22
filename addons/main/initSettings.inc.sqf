@@ -288,6 +288,12 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(checkFire), "CHECKBOX",
+    ["Hold fire with friendlies in the way", "Walked men don't shoot while a friendly (AI or player) is in their line of fire, and don't give covering fire past one. Blocked for a while, they pick another enemy or keep moving."],
+    _category, true, 1
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(overwatch), "CHECKBOX",
     ["Cover the men going", "While some of a group go for an enemy, the men holding who can see roughly where he is fire at it now and then to keep his head down."],
     _category, true, 1

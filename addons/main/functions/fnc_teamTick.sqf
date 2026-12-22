@@ -325,7 +325,11 @@ switch (_job) do {
                 if (!_done && {!isNil "_uu"} && {(_uu getOrDefault ["mode", ""]) == "STAND"}
                     && {([_x, "VIEW", _en] checkVisibility [eyePos _x, _P vectorAdd [0, 0, 1]]) > 0.15}
                     && {([eyePos _x, eyePos _bl] call FUNC(rayHits)) isNotEqualTo [] || {(_x distance _bl) > 6}}
+                    // (Covering fire spreads: nobody friendly anywhere near the line.)
+                    && {!GVAR(checkFire) || {isNull ([_x, _P vectorAdd [0, 0, 1], 1.2] call FUNC(friendsOnLine))}}
                 ) then {
+                    _uu set ["coverP", _P vectorAdd [0, 0, 1]];
+                    _uu set ["coverUntil", _now + 6];
                     _x doSuppressiveFire (ASLToAGL (_P vectorAdd [0, 0, 1]));
                     _done = true;
                 };

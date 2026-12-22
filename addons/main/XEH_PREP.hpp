@@ -67,6 +67,8 @@ PREP(leanSide);
 PREP(leanCorner);
 PREP(leanOut);
 PREP(friendsOnLine);
+PREP(holdFire);
+PREP(fireLineTick);
 PREP(planClearStep);
 PREP(planPath);
 PREP(prepareUnit);

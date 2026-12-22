@@ -18,6 +18,7 @@ if (alive _unit && {(_state get "mode") in ["MOVE", "ACT"]}) then {
     private _stop = [_unit, "STOP"] call FUNC(moveAnim);
     if (_stop != "") then {_unit playMoveNow _stop};
 };
+[_unit, false] call FUNC(holdFire);
 _unit setVariable [QGVAR(state), nil];
 _unit setVariable [QGVAR(crouch), nil];
 _unit setVariable [QGVAR(coverAnchor), nil];

@@ -2,7 +2,8 @@
 /*
  * Author: TrueNavMesh
  * A checked grenade throw. Only thrown if:
- *  - there's a clear path through the air to the spot (three speeds are tried);
+ *  - there's a clear path through the air to the spot. A flat, direct toss if at all possible,
+ *    a higher one only if something low is in the way;
  *  - no friendly is close to that path;
  *  - no friendly (nor he himself) is in the blast at the spot, stands about to walk into it,
  *    or belongs to a team on its way there. Behind a wall from it, more than 4 m off, is fine.
@@ -47,16 +48,23 @@ private _plan = [];
         private _d = _hand distance _spot;
         if (_d > 32 || {_d < 3}) then {_why = "too near or too far"; continue};
         // 1. Friendlies in the blast, or about to be.
+        // (A flat toss skids on: up to 4 m further counts as well, or up to the wall there.)
         private _chest = _spot vectorAdd [0, 0, 0.4];
+        private _on = _chest vectorAdd ((vectorNormalized [(_spot select 0) - (_hand select 0), (_spot select 1) - (_hand select 1), 0]) vectorMultiply 4);
+        private _wall = [_chest, _on, 1] call FUNC(rayHits);
+        if (_wall isNotEqualTo []) then {_on = _chest vectorAdd (((((_wall select 0) select 0) vectorDiff _chest)) vectorMultiply 0.8)};
         private _friend = objNull;
         {
             if (isNull _friend && {alive _x} && {(_side getFriend side group _x) >= 0.6}) then {
                 private _p = getPosASL _x;
-                private _near = _p distance _spot;
-                private _soon = (_p vectorAdd ((velocity _x) vectorMultiply 3)) distance _spot;
-                if ((_near min _soon) < 4 || {(_near min _soon) < _radius && {([_chest, aimPos _x] call FUNC(rayHits)) isEqualTo []}}) then {_friend = _x};
+                private _then = _p vectorAdd ((velocity _x) vectorMultiply 3);
+                private _aim = aimPos _x;
+                if ([_chest, _on] findIf {
+                    private _near = (_p distance _x) min (_then distance _x);
+                    _near < 4 || {_near < _radius && {([_x, _aim] call FUNC(rayHits)) isEqualTo []}}
+                } != -1) then {_friend = _x};
             };
-        } forEach ((ASLToAGL _spot) nearEntities ["CAManBase", _radius + 15]);
+        } forEach ((ASLToAGL _spot) nearEntities ["CAManBase", _radius + 19]);
         if (!isNull _friend) then {_why = format ["%1 is too close to the spot", [_friend, "he himself"] select (_friend == _unit)]; continue};
         private _team = GVAR(teams) findIf {
             !isNull _x && {side _x == _side} && {_x != group _unit} && {
@@ -66,7 +74,9 @@ private _plan = [];
             }
         };
         if (_team != -1) then {_why = format ["%1 is on its way there", groupId (GVAR(teams) select _team)]; continue};
-        // 2. The way through the air. It's aimed short: it bounces on.
+        // 2. The way through the air, flattest first. It's aimed short: it bounces on.
+        // (In the air for 0.7 s or less it rises about half a metre; 22 m/s is a hard throw.)
+        private _hard = ((_hand distance2D _spot) / 0.7) max 8 min 22;
         {
             if (_plan isNotEqualTo []) exitWith {};
             private _speed = _x;
@@ -86,10 +96,10 @@ private _plan = [];
                 };
             };
             if (_clear) then {
-                if ([_unit, _land vectorAdd [0, 0, 1.2], 1.2] call FUNC(friendsOnLine)) exitWith {_why = "friendlies in the way"};
-                _plan = [_mag, _muzzle, _flash, _radius, _spot, _land, _time];
+                if (!isNull ([_unit, _land vectorAdd [0, 0, 1.2], 1.2] call FUNC(friendsOnLine))) exitWith {_why = "friendlies in the way"};
+                _plan = [_mag, _muzzle, _flash, _radius, _spot, _land, _time, _speed];
             };
-        } forEach [10, 14, 18];
+        } forEach [_hard, _hard * 0.75, _hard * 0.5];
     } forEach _spots;
 } forEach ((_flashes select [0, 1]) + (_frags select [0, 1]));
 
@@ -100,7 +110,7 @@ if (_plan isEqualTo []) exitWith {
     };
     false
 };
-_plan params ["_mag", "_muzzle", "_flash", "_radius", "_spot", "_land", "_time"];
+_plan params ["_mag", "_muzzle", "_flash", "_radius", "_spot", "_land", "_time", "_speed"];
 
 [_unit, _u] call FUNC(stand);
 // Out of a lean first: its pose would cut the throw off.
@@ -123,9 +133,10 @@ if (_i != -1) then {
 // (Counted from now: nobody else in the team or at this contact starts one meanwhile.)
 group _unit setVariable [QGVAR(nadeT), _now];
 GVAR(sideNades) pushBack [_side, getPosASL _unit, _now];
-private _live = [_side, _spot, _radius, _now + 3.5, objNull, false];
+private _live = [_side, _spot, _radius, _now + 3.5, objNull, false]; // (nadeAhead)
 GVAR(liveNades) pushBack _live;
 _u set ["throwUntil", _now + 3];
+_unit setVariable [QGVAR(lastThrow), [_spot, _now]];
 _u set ["throwPlan", [_land, _time, _live]];
 _u set ["pauseUntil", (_u getOrDefault ["pauseUntil", 0]) max (_now + 2.2)];
 _unit setDir (_unit getDir _spot);
@@ -137,7 +148,7 @@ _unit enableAI "ANIM";
     params ["_unit", "_muzzle"];
     if (alive _unit) then {_unit forceWeaponFire [_muzzle, _muzzle]};
 }, [_unit, _muzzle], 0.4] call CBA_fnc_waitAndExecute;
-["nade", ["%1 (%2) throws a %3 (%4), %5: at %6, %7 m away, keeping %8 m clear", _unit, groupId group _unit, ["frag", "flashbang"] select _flash, _mag, _what, _spot apply {round _x}, round (_unit distance (ASLToAGL _spot)), _radius]] call FUNC(debugLog);
+["nade", ["%1 (%2) throws a %3 (%4), %5: at %6, %7 m away, %9 m/s, about %10 m of arc, keeping %8 m clear", _unit, groupId group _unit, ["frag", "flashbang"] select _flash, _mag, _what, _spot apply {round _x}, round (_unit distance (ASLToAGL _spot)), _radius, round _speed, (1.23 * _time * _time) toFixed 1]] call FUNC(debugLog);
 [{
     params ["_unit", "_live"];
     if !(_live select 5) then {["nade", ["%1: the planned grenade never left his hand", _unit]] call FUNC(debugLog)};

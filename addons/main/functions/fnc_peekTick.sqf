@@ -67,7 +67,8 @@ if (_pk isNotEqualTo []) exitWith {
             // Gun on him for a moment and the AI isn't shooting by itself: fire for it.
             if (_now - ((_info get "onT") max (_info get "lastShot")) > (_info getOrDefault ["gap", 0.6])
                 && {currentMuzzle _unit == currentWeapon _unit}
-                && {!([_unit, _aim, 0.5] call FUNC(friendsOnLine))}
+                && {isNil {_unit getVariable QGVAR(fireHeld)}}
+                && {isNull ([_unit, _aim, 0.5] call FUNC(friendsOnLine))}
             ) then {
                 _info set ["gap", 0.35 + random 0.4];
                 _info set ["pushed", (_info get "pushed") + 1];
