@@ -10,6 +10,7 @@ private _now = CBA_missionTime;
 private _gone = [];
 {
     private _lift = _y;
+    private _id = _x;
     // The module (or the lift's own logic) was deleted: the lift goes too.
     if (isNull (_lift get "owner")) then {_gone pushBack _x; continue};
     if !(_lift get "on") then {continue};
@@ -22,9 +23,15 @@ private _gone = [];
         if (!alive _e || {(_e getVariable [QGVAR(busy), -1e9]) > _now}) then {continue};
         if ((_e getVariable [QEGVAR(main,teleportUntil), -1e9]) > _now) then {continue};
         if (_e isKindOf "CAManBase" && {!isNull objectParent _e}) then {continue};
-        // Players only when Zeus (or the mission) lets them
-        if (!(_lift get "players") && {(crew _e) findIf {isPlayer _x} != -1}) then {continue};
         private _p = getPosASL _e;
+        // Just brought here by this lift (reinforcements): not until he's stepped off the pad
+        if ((_e getVariable [QGVAR(skipLift), -1]) isEqualTo _id) then {
+            if ((_p distance2D _pad) > _radius || {_now > (_e getVariable [QGVAR(skipUntil), 0])}) then {_e setVariable [QGVAR(skipLift), nil]} else {continue};
+        };
+        // Players only when Zeus (or the mission) lets them, AI only when allowed too
+        private _hasPlayer = (crew _e) findIf {isPlayer _x} != -1;
+        if (_hasPlayer && {!(_lift get "players")}) then {continue};
+        if (!_hasPlayer && {!(_lift get "ai")}) then {continue};
         if ((_p distance2D _pad) > _radius || {((_p select 2) - (_pad select 2)) > 2.5} || {((_p select 2) - (_pad select 2)) < -1}) then {continue};
         private _time = _lift get "time";
         _e setVariable [QGVAR(busy), _now + _time + 12];

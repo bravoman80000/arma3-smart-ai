@@ -28,6 +28,15 @@ if (isServer) then {
         [_id] call FUNC(refresh);
         [format ["Grav lift: players %1", ["can't use it", "can use it"] select (_lift get "players")]] call EFUNC(main,feedback);
     }] call CBA_fnc_addEventHandler;
+    // A Zeus lets AI use a lift, or not (routes through it and being carried)
+    [QGVAR(toggleAI), {
+        params ["_id"];
+        private _lift = GVAR(lifts) getOrDefault [_id, createHashMap];
+        if (count _lift == 0) exitWith {};
+        _lift set ["ai", !(_lift get "ai")];
+        [_id] call FUNC(refresh);
+        [format ["Grav lift: AI %1", ["can't use it", "can use it"] select (_lift get "ai")]] call EFUNC(main,feedback);
+    }] call CBA_fnc_addEventHandler;
     [QGVAR(reinforce), LINKFUNC(reinforce)] call CBA_fnc_addEventHandler;
     // A Zeus switches the lift nearest a spot on or off
     [QGVAR(toggleNear), {
@@ -111,6 +120,13 @@ GVAR(fnc_nearestInfo) = {
     [QGVAR(togglePlayers), [_id]] call CBA_fnc_serverEvent;
 }, ICON] call zen_custom_modules_fnc_register;
 
+[CATEGORY, "Grav Lift: Toggle State (AI)", {
+    params ["_position"];
+    private _id = [[_position, 0] call EFUNC(zeus,clickPos)] call GVAR(fnc_nearestInfo);
+    if (_id < 0) exitWith {[objNull, "Place this on a grav lift (its beam or its exit)"] call BIS_fnc_showCuratorFeedbackMessage};
+    [QGVAR(toggleAI), [_id]] call CBA_fnc_serverEvent;
+}, ICON] call zen_custom_modules_fnc_register;
+
 [CATEGORY, "Grav Lift: Send down Reinforcements", {
     params ["_position"];
     private _id = [[_position, 0] call EFUNC(zeus,clickPos)] call GVAR(fnc_nearestInfo);
@@ -122,11 +138,11 @@ GVAR(fnc_nearestInfo) = {
 addMissionEventHandler ["Draw3D", {
     if (isNull findDisplay 312) exitWith {};
     {
-        _x params ["_id", "_pad", "_exit", "_on", "_players"];
+        _x params ["_id", "_pad", "_exit", "_on", "_players", "", "", ["_ai", true]];
         private _at = ASLToAGL (_pad vectorAdd [0, 0, 2.2]);
         if ((positionCameraToWorld [0, 0, 0]) distance _at > 300) then {continue};
         drawIcon3D ["\a3\ui_f\data\igui\cfg\simpletasks\types\upload_ca.paa", [[0.75, 0.45, 1, 1], [0.5, 0.5, 0.5, 1]] select !_on, _at, 0.8, 0.8, 0,
-            format ["Grav lift%1: players %2", ["", " (off)"] select !_on, ["can't use", "can use"] select _players], 2, 0.035, "PuristaMedium"];
+            format ["Grav lift%1: players %2, AI %3", ["", " (off)"] select !_on, ["no", "yes"] select _players, ["no", "yes"] select _ai], 2, 0.035, "PuristaMedium"];
     } forEach (missionNamespace getVariable [QGVAR(info), []]);
 }];
 
@@ -152,6 +168,8 @@ GVAR(ctxInfo) = _fnc_info;
     [QGVAR(ctxReinforce), "Send down Reinforcements...", {[call GVAR(ctxLift)] call FUNC(reinforceDialog)}, {true}],
     [QGVAR(ctxAllow), "Let players use it", {[QGVAR(togglePlayers), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {!((call GVAR(ctxInfo)) param [4, true])}],
     [QGVAR(ctxBlock), "Stop players using it", {[QGVAR(togglePlayers), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {(call GVAR(ctxInfo)) param [4, false]}],
+    [QGVAR(ctxAllowAI), "Let AI use it", {[QGVAR(toggleAI), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {!((call GVAR(ctxInfo)) param [7, true])}],
+    [QGVAR(ctxBlockAI), "Stop AI using it", {[QGVAR(toggleAI), [call GVAR(ctxLift)]] call CBA_fnc_serverEvent}, {(call GVAR(ctxInfo)) param [7, false]}],
     [QGVAR(ctxOnOff), "Switch on / off", {[QGVAR(toggleNear), [[_position] call EFUNC(zeus,clickPos)]] call CBA_fnc_serverEvent}, {true}],
     [QGVAR(ctxRemove), "Remove", {[QGVAR(removeNear), [[_position] call EFUNC(zeus,clickPos)]] call CBA_fnc_serverEvent}, {true}]
 ];

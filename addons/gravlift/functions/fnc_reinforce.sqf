@@ -40,6 +40,7 @@ private _delay = 0;
     if (_classes isEqualTo []) then {continue};
     private _grp = createGroup [_side, true];
     _grp setVariable [QGVAR(pending), count _classes];
+    _grp setVariable [QGVAR(liftId), _id];
     {
         private _n = _forEachIndex;
         [{
@@ -47,6 +48,9 @@ private _delay = 0;
             // A little spread so they don't land on each other's heads
             private _a = _n * 137.5;
             private _land = _low vectorAdd [sin _a * _radius * 0.45 * (sqrt ((_n + 1) / (_count max 1))), cos _a * _radius * 0.45 * (sqrt ((_n + 1) / (_count max 1))), 0];
+            // Onto the pad's real surface (a prop or deck), whatever is right there
+            private _hits = lineIntersectsSurfaces [_land vectorAdd [0, 0, 2.5], _land vectorAdd [0, 0, -3], objNull, objNull, true, 1, "GEOM", "VIEW"];
+            if (_hits isNotEqualTo []) then {_land set [2, ((_hits select 0) select 0) select 2]};
             private _top = _land vectorAdd [0, 0, _tall];
             private _unit = _grp createUnit [_class, ASLToAGL _top, [], 0, "CAN_COLLIDE"];
             _unit setPosASL _top;
@@ -55,6 +59,9 @@ private _delay = 0;
             _unit disableAI "PATH";
             private _time = (_tall / 8) max 2 min 10;
             _unit setVariable [QGVAR(busy), CBA_missionTime + _time + 6];
+            // The lift leaves him alone until he has stepped off its pad (or 60 s)
+            _unit setVariable [QGVAR(skipLift), _grp getVariable QGVAR(liftId)];
+            _unit setVariable [QGVAR(skipUntil), CBA_missionTime + _time + 60];
             _unit setVariable [QEGVAR(main,teleportUntil), CBA_missionTime + _time + 3, true];
             {_x addCuratorEditableObjects [[_unit], true]} forEach allCurators;
             [[_unit, _time, false], FUNC(carryFx)] remoteExec ["call", 0];
@@ -104,7 +111,7 @@ private _delay = 0;
                         default {[_radius + 6, _outDir] call _fnc_floor};
                     };
                     private _wp = _grp addWaypoint [_wpPos, 0];
-                    _wp setWaypointType (["HOLD", "SAD", "MOVE"] select (["HOLD", "SAD", "MOVE"] find _order max 0));
+                    _wp setWaypointType (["HOLD", "SAD", "MOVE"] select ((["HOLD", "SAD", "MOVE"] find _order) max 0));
                     if (_order == "MOVE") then {_wp setWaypointSpeed "FULL"};
                     _grp setCurrentWaypoint _wp;
                     {_x doFollow leader _grp} forEach units _grp;

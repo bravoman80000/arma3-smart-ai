@@ -153,6 +153,7 @@ if (_tubes isNotEqualTo [] || {_rings isNotEqualTo []}) then {
         {
             _x params ["_o", "_c", "_w"];
             _o setDir ((_t * _w) % 360);
+            _o setObjectScale _r; // (turning resets the scale)
         } forEach _tubes;
         {
             _x params ["_o", "_base", "_h", "_ph", "_rising"];
