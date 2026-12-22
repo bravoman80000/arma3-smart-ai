@@ -228,6 +228,9 @@ private _where = switch (true) do {
 
 switch (_job) do {
     case "ASSAULT": {
+        if ((_see || {_now - (_t get "lastSee") < 8}) && {[_team, _P, _see] call FUNC(teamNade)}) exitWith {
+            _team setVariable [QGVAR(intentLabel), format ["Assault team (%1): grenade%2", _n, _where]];
+        };
         if (_see && {(_leader distance _en) < 15}) exitWith {
             // Close and in sight: fight from here.
             call _fnc_stop;

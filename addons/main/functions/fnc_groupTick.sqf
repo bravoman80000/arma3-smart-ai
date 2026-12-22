@@ -218,7 +218,10 @@ private _fighting = [];
 // Corner peeks while holding a spot.
 {
     private _uu = _x getVariable QGVAR(state);
-    if (_still || {(_uu getOrDefault ["peek", []]) isNotEqualTo []}) then {[_x, _uu, _still] call FUNC(peekTick)};
+    if (_still || {(_uu getOrDefault ["peek", []]) isNotEqualTo []} || {(_uu getOrDefault ["edge", []]) isNotEqualTo []}) then {
+        // (Walking up to a corner: nothing else moves him meanwhile.)
+        if ([_x, _uu, _still, _dt] call FUNC(peekTick)) then {_fighting pushBackUnique _x};
+    };
 } forEach _units;
 
 private _lu = _leader getVariable QGVAR(state);

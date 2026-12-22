@@ -265,7 +265,7 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 
 [
     QGVAR(peeks), "CHECKBOX",
-    ["Peek around corners", "Men holding a spot with an enemy known close by (60 m) but out of sight lean out to the side (side-peek stance), or step out and lean for a wider corner, fire, and lean back in."],
+    ["Peek around corners", "Men holding a spot with an enemy known close by (60 m) walk up to a corner or edge next to them, lean out on the side that shows him, aim and fire, and lean back in. On the move they lean around sharp corners and into doorways first. Only where there's a real edge to lean around."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
@@ -277,13 +277,13 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 
 [
     QGVAR(grenades), "CHECKBOX",
-    ["Grenades into rooms", "With an enemy known just inside a room, the man at the door throws a flashbang (ACE M84) or else a frag in first, if he carries one. Never with friendlies near the enemy."],
+    ["Grenades into rooms", "The man at a door throws a flashbang (ACE M84) or else a frag in first if an enemy is known just inside, and assault teams throw at enemies ahead who went out of sight or bunched up. Only with a clear path and no friendlies in the way or near the spot, and nobody walks in until it has gone off."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(grenadeLimit), "CHECKBOX",
-    ["Grenade limit", "The game's own AI throws every grenade it has in close fights. Walked men only carry the grenades they may throw: one throw per team every 45 s and one per side at the same contact every 20 s; each keeps his last grenade for a breach (stacking up and clearing is free). Held-back grenades come back when allowed, on death (for looting) and when let go."],
+    ["Grenade limit", "The game's own AI throws grenades with friendlies in the way. Walked men don't carry frags or flashbangs except for a throw TrueNavMesh has checked: one per team every 45 s, one per side at the same contact every 20 s, and one per door they stack up on. Held-back grenades come back on death (for looting) and when a man is let go. Off: the game's own AI throws as it likes."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 

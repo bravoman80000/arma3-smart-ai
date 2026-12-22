@@ -126,11 +126,27 @@ switch (_phase) do {
             // First man in the stack throws a grenade in first, if an enemy is known inside.
             private _first = _entrants param [0, objNull];
             private _fu = _first getVariable QGVAR(state);
-            if (!isNil "_fu" && {[_first, _fu, _door] call FUNC(throwGrenade)}) then {_e set ["nextSend", _now + 2.5]};
+            if (!isNil "_fu" && {[_first, _fu, _door] call FUNC(throwGrenade)}) then {
+                // Nobody goes in until it has gone off (8 s at most).
+                _e set ["nade", ((_fu getOrDefault ["throwPlan", []]) param [2, []])];
+                _e set ["nadeEnd", _now + 8];
+            };
         };
         "Stacking up"
     };
     case "GO": {
+        private _nade = _e getOrDefault ["nade", []];
+        if (_nade isNotEqualTo []) then {
+            // (Gone off, or never left his hand.)
+            private _gone = [_now > (_nade select 3), isNull (_nade select 4)] select (_nade select 5);
+            if (!_gone && {_now < (_e get "nadeEnd")}) then {
+                _e set ["t", _now];
+                _e set ["nextSend", _now + 0.3];
+            } else {
+                _e set ["nade", []];
+                ["breach", ["%1: grenade %2, going in", groupId _group, ["never left his hand", "has gone off"] select (_nade select 5)]] call FUNC(debugLog);
+            };
+        };
         // Send the next man in
         private _sent = _e get "sent";
         if (_sent < count _entrants && {_now >= (_e get "nextSend")}) then {

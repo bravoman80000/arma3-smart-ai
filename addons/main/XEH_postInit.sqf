@@ -11,6 +11,19 @@ addMissionEventHandler ["EntityKilled", {
     if (local _unit) then {[_unit] call FUNC(nadesBack)};
     if (isNull _instigator) then {_instigator = _killer};
     private _side = side group _unit;
+    // Debug log: was a grenade (anyone's) next to him shortly before?
+    if (GVAR(debug)) then {
+        GVAR(stats) set ["killed", (GVAR(stats) getOrDefault ["killed", 0]) + 1];
+        (_unit getVariable [QGVAR(blast), [-1e9]]) params ["_t", ["_who", ""], ["_whoSide", sideUnknown], ["_mag", ""], ["_d", 0], ["_open", false], ["_own", false]];
+        if (CBA_missionTime - _t < 20) then {
+            ["nadekill", ["%1 (%2) died %3 s after a %4 thrown by %5 (%6) went off %7 m away%8: %9", _unit, _side, (CBA_missionTime - _t) toFixed 1, _mag, _who, _whoSide,
+                _d toFixed 1, [", behind a wall", ""] select _open, ["ENEMY grenade", "FRIENDLY grenade", "HIS OWN grenade"] select (if (_own) then {2} else {parseNumber ((_whoSide getFriend _side) >= 0.6)})]] call FUNC(debugLog);
+        } else {
+            if (!isNull _instigator && {_instigator != _unit} && {_instigator isKindOf "CAManBase"} && {(_side getFriend side group _instigator) >= 0.6}) then {
+                ["friendlyfire", ["%1 (%2) killed by his own side's %3, %4 m away", _unit, _side, _instigator, round (_unit distance _instigator)]] call FUNC(debugLog);
+            };
+        };
+    };
     private _kpos = [];
     if (!isNull _instigator && {_instigator != _unit} && {(_side getFriend side group _instigator) < 0.6}) then {
         _kpos = getPosASL _instigator;
@@ -18,6 +31,34 @@ addMissionEventHandler ["EntityKilled", {
     };
     GVAR(deaths) pushBack [getPosASL _unit, CBA_missionTime, _side, _kpos];
 }];
+
+// Debug log: every hand grenade, walked man or not, and who's close when it goes off.
+["CAManBase", "Fired", {
+    params ["_unit", "_weapon", "", "", "", "_mag", "_projectile"];
+    if (_weapon != "Throw" || {!GVAR(debug)} || {!local _unit} || {isNull _projectile} || {isNil QGVAR(nadeMags)} || {!((toLowerANSI _mag) in GVAR(nadeMags))}) exitWith {};
+    if (isNil {_unit getVariable QGVAR(state)}) then {["nade", ["%1 (%2) threw a %3: not walked by TrueNavMesh", _unit, groupId group _unit, _mag]] call FUNC(debugLog)};
+    GVAR(flying) = GVAR(flying) select {!isNull (_x select 0)};
+    GVAR(flying) pushBack [_projectile, _unit, side group _unit, _mag];
+    _projectile addEventHandler ["Explode", {
+        params ["_projectile", "_pos"];
+        private _i = GVAR(flying) findIf {(_x select 0) isEqualTo _projectile};
+        if (_i == -1) exitWith {};
+        (GVAR(flying) deleteAt _i) params ["", "_who", "_side", "_mag"];
+        private _friends = 0;
+        private _enemies = 0;
+        {
+            private _d = (aimPos _x) distance _pos;
+            if (alive _x && {_d < 20}) then {
+                private _open = ([_pos vectorAdd [0, 0, 0.3], aimPos _x] call FUNC(rayHits)) isEqualTo [];
+                _x setVariable [QGVAR(blast), [CBA_missionTime, str _who, _side, _mag, _d, _open, _x == _who]];
+                if (_open && {_d < 12}) then {
+                    if ((_side getFriend side group _x) >= 0.6) then {_friends = _friends + 1} else {_enemies = _enemies + 1};
+                };
+            };
+        } forEach ((ASLToAGL _pos) nearEntities ["CAManBase", 20]);
+        ["nade", ["%1 of %2 (%3) went off at %4: within 12 m and in the open %5 friendly, %6 enemy", _mag, _who, _side, _pos apply {round _x}, _friends, _enemies]] call FUNC(debugLog);
+    }];
+}, true, [], true] call CBA_fnc_addClassEventHandler;
 
 // Orders for groups this machine runs; others are passed to the machine that runs them.
 [QGVAR(order), {
@@ -30,7 +71,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
-    diag_log "[TrueNavMesh] Build: review fixes (21 Dec 2026). Search this log for #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #nade #waypoint #frozen #wall #lean";
+    diag_log "[TrueNavMesh] Build: grenades and leaning (22 Dec 2026). Search this log for #nade #nadekill #friendlyfire #lean #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
     diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, leave Webknight alone %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(skipWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
@@ -63,7 +104,7 @@ addMissionEventHandler ["EntityKilled", {
 [LINKFUNC(intentTick), 1] call CBA_fnc_addPerFrameHandler;
 // Squad brain: teams with jobs (replaces reach the fight while on).
 [LINKFUNC(brainTick), 0.25] call CBA_fnc_addPerFrameHandler;
-// Grenade limit (the game's own AI throws everything it has in close fights).
+// Grenade limit (walked men only throw what TrueNavMesh has checked).
 [{[] call FUNC(nadeTick)}, 1] call CBA_fnc_addPerFrameHandler;
 // Vehicles, and props Zeus places during the mission, cut walk networks.
 [LINKFUNC(blockTick), 2] call CBA_fnc_addPerFrameHandler;
