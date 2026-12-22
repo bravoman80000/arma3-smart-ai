@@ -16,7 +16,7 @@ params ["_group", "_state", "_dt"];
 // Members: new AI joining the group become smart too.
 private _units = [];
 {
-    if (alive _x && {!isPlayer _x} && {local _x}) then {
+    if (alive _x && {local _x} && {!([_x] call FUNC(handsOff))}) then {
         if (isNil {_x getVariable QGVAR(state)}) then {[_x] call FUNC(prepareUnit)};
         _units pushBack _x;
     };
@@ -88,7 +88,7 @@ if ((_state getOrDefault ["coverOn", false]) isNotEqualTo _still) then {
             _x setVariable [QGVAR(coverAnchor), nil];
             if (!_wantEngine) then {_x disableAI "PATH"};
         };
-        if (alive _x && {!isPlayer _x}) then {
+        if (alive _x && {!([_x] call FUNC(handsOff))}) then {
             if (_still) then {
                 _x enableAI "COVER";
                 _x enableAI "SUPPRESSION";
@@ -126,8 +126,10 @@ if (!_wantEngine && {_now >= (_state getOrDefault ["nextStance", 0])}) then {
             // Cover moves: pathing on while he stands, so the game's cover behaviour can
             // move him a little. Back he comes if he goes too far, up or down, or off the mesh.
             private _anchor = _x getVariable QGVAR(coverAnchor);
-            // (Not the leader: a stop order would cut him off from his own AI's moves, see autoTick.)
-            if (_still && {GVAR(coverMoves)} && {_x != _leader} && {(_uu getOrDefault ["mode", ""]) == "STAND"} && {!(_uu getOrDefault ["planning", false])}
+            // (Not the leader: a stop order would cut him off from his own AI's moves, see autoTick.
+            // Not Webknight's units: with pathing on, their own scripts send them straight at the
+            // enemy, into the walls between.)
+            if (_still && {GVAR(coverMoves)} && {_x != _leader} && {isNil {_x getVariable "WBK_AI_AttachedHandlers"}} && {isNil {_x getVariable "WBK_CovieAI"}} && {(_uu getOrDefault ["mode", ""]) == "STAND"} && {!(_uu getOrDefault ["planning", false])}
                 && {(_uu getOrDefault ["peek", []]) isEqualTo []} && {_now >= (_x getVariable [QGVAR(coverCool), 0])}
             ) then {
                 private _p = getPosASL _x;

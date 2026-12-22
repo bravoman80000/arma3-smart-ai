@@ -110,7 +110,7 @@ private _budget = 8;
     if ((_st get "task") != "HOLD" || {_st getOrDefault ["stayPut", false]}) then {continue};
     // (Still has waypoints to walk: teamed up once it has done them.)
     if ((currentWaypoint _group) < (count waypoints _group) && {count waypoints _group > 1}) then {continue};
-    if ((units _group) findIf {isPlayer _x} != -1 || {_group getVariable [QGVAR(breachSquad), false]}) then {continue};
+    if ((units _group) findIf {[_x] call FUNC(handsOff)} != -1 || {_group getVariable [QGVAR(breachSquad), false]}) then {continue};
     if (!isNil {_group getVariable QGVAR(intentParent)} || {!isNil {_group getVariable QGVAR(parent)}}) then {continue};
     private _men = (units _group) select {alive _x && {isNull objectParent _x}};
     if (_men isEqualTo []) then {continue};

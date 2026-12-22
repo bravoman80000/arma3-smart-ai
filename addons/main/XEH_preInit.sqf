@@ -36,6 +36,7 @@ GVAR(teams) = [];                 // squad brain teams run by this machine (brai
 GVAR(sideNades) = [];             // [[side, pos, time], ...] grenade throws (nadeTick)
 GVAR(liveNades) = [];             // friendly grenades that haven't gone off yet (nadeAhead)
 GVAR(flying) = [];                // [[grenade, thrower, side, magazine, aimed at], ...] in the air (debug log)
+GVAR(controlled) = [];            // [[man a Zeus controls, group he led], ...] (controlTick)
 GVAR(stats) = createHashMap;      // debug log tag -> lines so far (debugLog)
 GVAR(clutter) = createHashMap;    // class -> props not counted as placed (debug log, blockTick)
 GVAR(fireSlice) = 0;              // which third of the men's lines of fire is checked next (fireLineTick)

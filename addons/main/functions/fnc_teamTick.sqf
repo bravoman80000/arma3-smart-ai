@@ -210,7 +210,7 @@ if (_job in ["ASSAULT", "OVERWATCH"] && {_n < GVAR(teamSize)} && {_now >= (_t ge
     {
         private _g = group _x;
         private _gt = _g getVariable QGVAR(team);
-        if (_n < GVAR(teamSize) && {_g != _team} && {alive _x} && {!isPlayer _x} && {isNull objectParent _x} && {side _g == side _team}
+        if (_n < GVAR(teamSize) && {_g != _team} && {alive _x} && {!([_x] call FUNC(handsOff))} && {isNull objectParent _x} && {side _g == side _team}
             && {!isNil "_gt"} && {(_gt get "job") == "IDLE"} && {({alive _x} count units _g) == 1}
             && {abs (((getPosASL _x) select 2) - (_me select 2)) < 2}
             && {([eyePos _leader, eyePos _x] call FUNC(rayHits)) isEqualTo []}

@@ -18,16 +18,7 @@ if (_to < 0 && {GVAR(hcClients) isNotEqualTo []} && {_area get "ready"}) then {
 private _targets = [GVAR(netClients), [_to]] select (_to >= 0);
 if (_targets isEqualTo [] || {!(_area get "ready")}) exitWith {};
 
-// Lines as flat [from, to, type]; two-way links are sent once.
-private _lines = [];
+([_area get "pos", _area get "edges"] call FUNC(netLines)) params ["_pos", "_lines"];
 {
-    private _i = _forEachIndex;
-    {
-        _x params ["_j", "", "_type"];
-        if (_j > _i || {_type in [EDGE_CLIMB, EDGE_DROP, EDGE_JUMP, EDGE_LIFT]}) then {_lines append [_i, _j, _type]};
-    } forEach _x;
-} forEach (_area get "edges");
-
-{
-    [QGVAR(netData), [_area get "id", _area get "pos", _lines], _x] call CBA_fnc_ownerEvent;
+    [QGVAR(netData), [_area get "id", _pos, _lines], _x] call CBA_fnc_ownerEvent;
 } forEach _targets;

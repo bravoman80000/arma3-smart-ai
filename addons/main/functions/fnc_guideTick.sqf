@@ -48,7 +48,7 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     if (_forEachIndex % 5 != GVAR(guideSlice)) then {continue};
     private _unit = _x;
     if (!isNull objectParent _unit) then {_unit setVariable [QGVAR(fallSafe), nil]; continue};
-    if (!alive _unit || {isPlayer _unit} || {!local _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
+    if (!alive _unit || {[_unit] call FUNC(handsOff)} || {!local _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
     private _group = group _unit;
     if ((units _group) findIf {isPlayer _x} != -1) then {continue};
     private _me = getPosASL _unit;

@@ -7,15 +7,16 @@
  * Arguments:
  * 0: From ASL (on the floor) <ARRAY>
  * 1: To ASL (on the floor) <ARRAY>
+ * 2: Check him at more heights (walk network scans, see fits) <BOOL> (default: false)
  *
  * Return Value:
  * Clear <BOOL>
  */
-params ["_a", "_b"];
+params ["_a", "_b", ["_fine", false]];
 
 private _len = _a distance2D _b;
 if (_len < 0.05) exitWith {abs ((_b select 2) - (_a select 2)) < GVAR(maxStep)};
-if (([_a, _b] call FUNC(fits)) isNotEqualTo []) exitWith {false};
+if (([_a, _b, true, false, _fine] call FUNC(fits)) isNotEqualTo []) exitWith {false};
 
 // Floor all along: sample about every 0.7 m.
 private _steps = ceil (_len / 0.7);

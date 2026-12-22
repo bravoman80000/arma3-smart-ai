@@ -35,7 +35,7 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
     // Men who left every walk network start afresh when they come back.
     {_x setVariable [QGVAR(lastGood), nil]} forEach (_was - GVAR(wallGuardUnits));
     {
-        _x setVariable [QGVAR(wallGuardAlways), !isPlayer _x];
+        _x setVariable [QGVAR(wallGuardAlways), !([_x] call FUNC(handsOff))];
     } forEach GVAR(wallGuardUnits);
 };
 
@@ -83,6 +83,7 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
     };
     private _through = _guard && {
         [_last vectorAdd [0, 0, 0.6], _p vectorAdd [0, 0, 0.6]] call _fnc_enters
+        || {[_last vectorAdd [0, 0, 0.9], _p vectorAdd [0, 0, 0.9]] call _fnc_enters}
         || {[_last vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 1.2]] call _fnc_enters}
         || {(_p select 2) < (_last select 2) - 0.3 && {(([_last vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, 0.2], 3] call FUNC(rayHits)) findIf {((_x select 1) select 2) > 0.5}) != -1}}
     };
@@ -156,7 +157,7 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
         private _total = (_unit getVariable [QGVAR(wallTotal), 0]) + 1;
         _unit setVariable [QGVAR(wallTotal), _total];
         private _moved = false;
-        if (count _hits >= 4 && {local _unit} && {!isPlayer _unit}) then {
+        if (count _hits >= 4 && {local _unit} && {!([_unit] call FUNC(handsOff))}) then {
             private _area = [[_last]] call FUNC(findArea);
             private _cells = _area getOrDefault ["cells", createHashMap];
             private _cands = [];
@@ -176,6 +177,14 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
             } forEach _cands;
             if (_moved) then {
                 _unit setVariable [QGVAR(wallHits), []];
+                // On a cover move of the game's own: that's what walks him into it. No more of
+                // those for half a minute.
+                if (!isNil {_unit getVariable QGVAR(coverAnchor)}) then {
+                    _unit disableAI "PATH";
+                    doStop _unit;
+                    _unit setVariable [QGVAR(coverAnchor), nil];
+                    _unit setVariable [QGVAR(coverCool), CBA_missionTime + 30];
+                };
                 private _u = _unit getVariable QGVAR(state);
                 private _st = (group _unit) getVariable QGVAR(state);
                 if (!isNil "_u" && {!isNil "_st"} && {!("entry" in _st)}) then {

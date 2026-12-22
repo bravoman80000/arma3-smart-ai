@@ -37,7 +37,9 @@ Teams with no job stand by and now and then take a position covering a doorway. 
 
 **Grenades.** The game's own AI throws with friendlies in the way, so walked men don't carry frags or flashbangs: TrueNavMesh plans each throw. Only assault teams (at an enemy who went out of sight, or enemies bunched up) and the first man at a door throw. Throws are flat, direct tosses (higher only over something low in the way). A throw needs a clear path through the air, nobody friendly near that path, and nobody friendly in the blast, about to walk into it, or on the way there. Friendlies then stay out until it goes off. At most one per team every 45 s, one per side at the same contact every 20 s, and one per door. Held-back grenades come back on death, when a man is let go, and when he joins a player's squad.
 
-**Room for a man.** Every point and link is checked at knee, chest and head height and at shoulder width, so low, narrow or inward-leaning spots get no network. Spots up to 6 m apart with a straight walk between them are linked too, so there is more than one way along a hallway. Networks baked before 22 Dec 2026 need a rebake for this.
+**Zeus remote control.** While a Zeus remote controls a man (the game's module or ZEN), TrueNavMesh leaves him alone. If he leads a group, the next man leads it meanwhile, and he gets both his place and the walking back afterwards.
+
+**Room for a man.** Every point and link is checked from knee to chest height and at head height, at shoulder width, so low, narrow or inward-leaning spots get no network. Spots up to 6 m apart with a straight walk between them are linked too, so there is more than one way along a hallway. Networks baked before 22 Dec 2026 need a rebake for this.
 
 **Making way.** Men standing in the way of a group on the move step aside and go back once it has passed. Assault teams also ask teams that come toward them.
 
@@ -190,6 +192,7 @@ With *Debug log* on (the default), lines about these carry a tag you can search 
 | `#sight` | view checks started afresh after a door opened |
 | `#lastknown` | where a team thinks the enemy is, and how far off that is |
 | `#wall` | wall guard |
+| `#control` | men a Zeus starts or stops remote controlling |
 
 ## Scripting
 
