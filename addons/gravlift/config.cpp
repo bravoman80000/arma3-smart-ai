@@ -35,6 +35,10 @@ class CfgSounds {
 class CfgVehicles {
     class GVAR(hum) {
         scope = 1;
+        scopeCurator = 0;
+        side = 7;
+        vehicleClass = "Sounds";
+        displayName = "Grav lift hum";
         sound = QGVAR(hum);
     };
 
