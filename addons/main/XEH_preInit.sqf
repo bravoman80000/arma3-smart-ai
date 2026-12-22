@@ -23,6 +23,9 @@ GVAR(intentGroups) = [];          // groups reaching a fight (intentTick)
 GVAR(intentQueue) = [];           // groups waiting their turn to think (intentTick)
 GVAR(doorNades) = createHashMap;  // doorway -> no more grenades through it until (throwGrenade)
 GVAR(animOk) = createHashMap;     // animation name -> exists for that skeleton (moveAnim, leanOut)
+// Leaning is switched off: the men lean, but hardly ever see or shoot anyone from it. No
+// setting, so one saved earlier can't switch it back on.
+GVAR(peeks) = false;
 GVAR(leanReach) = createHashMap;  // stance and side -> how far the head really moves in that lean (peekTick)
 GVAR(weaponKind) = createHashMap; // weapon class -> 0 close, 1 either, 2 from above (intentTick)
 GVAR(blockers) = [];              // vehicles and placed props cutting walk networks (blockTick)

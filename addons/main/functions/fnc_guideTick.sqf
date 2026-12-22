@@ -9,7 +9,9 @@
  *
  * Also the fall guard: an AI man who drops through a floor or out of a structure's hull
  * (scripted strafes and dodges, like Webknight's, can push AI through thin walls) and
- * lands where there's no walk network is put back where he last stood on one.
+ * lands where there's no walk network is put back where he last stood on one. Walking off
+ * the network (out of an entrance, down a slope) isn't a fall; dropping fast is, also when
+ * he'd been off it for a while (on a hull's outside, say).
  */
 // Men whose pathing TrueNavMesh switched off get it back once it has no say over them any
 // more: those held by the cap, and walked men now in a group that isn't walked (a player's
@@ -45,7 +47,8 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
 {
     if (_forEachIndex % 5 != GVAR(guideSlice)) then {continue};
     private _unit = _x;
-    if (!alive _unit || {isPlayer _unit} || {!isNull objectParent _unit} || {!local _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
+    if (!isNull objectParent _unit) then {_unit setVariable [QGVAR(fallSafe), nil]; continue};
+    if (!alive _unit || {isPlayer _unit} || {!local _unit} || {!(_unit isKindOf "CAManBase")}) then {continue};
     private _group = group _unit;
     if ((units _group) findIf {isPlayer _x} != -1) then {continue};
     private _me = getPosASL _unit;
@@ -55,16 +58,40 @@ private _capSide = floor (GVAR(takeOverMax) / (_sides max 1));
     // Fall guard
     if (GVAR(catchFalls) && {!(_unit getVariable [QGVAR(acting), false])}) then {
         private _safe = _unit getVariable [QGVAR(fallSafe), []];
-        if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < 4}
+        private _before = _unit getVariable [QGVAR(fallLast), [_me select 2, _now]]; // height, time
+        _unit setVariable [QGVAR(fallLast), [_me select 2, _now]];
+        private _fast = ((velocity _unit) select 2) < -4 || {(_before select 0) - (_me select 2) > 3 * ((_now - (_before select 1)) max 0.3)};
+        if (_safe isNotEqualTo [] && {(_me select 2) < ((_safe select 0) select 2) - 2.5} && {_now - (_safe select 1) < ([4, 60] select _fast)}
             && {_now - (_unit getVariable [QGVAR(zeusMoved), -1e9]) > 3}
         ) then {
             private _a = [[_me]] call FUNC(findArea);
             if (count _a == 0 || {([_a, _me, 3] call FUNC(nearestNode)) < 0}) then {
+                private _to = _safe select 0;
+                // Again within 10 s: that spot is no good (at a gap, or outside the hull).
+                // Onto the network's own floor close by instead.
+                private _again = _now - (_unit getVariable [QGVAR(fallBack), -1e9]) < 10;
+                _unit setVariable [QGVAR(fallBack), _now];
+                if (_again) then {
+                    private _cells = ([[_to]] call FUNC(findArea)) getOrDefault ["cells", createHashMap];
+                    private _cands = [];
+                    for "_dx" from -4 to 4 do {
+                        for "_dy" from -4 to 4 do {
+                            {
+                                private _q = _x select [0, 3];
+                                private _d = _q distance2D _to;
+                                if (abs ((_q select 2) - (_to select 2)) < 1.2 && {_d > 1}) then {_cands pushBack [_d, _q]};
+                            } forEach (_cells getOrDefault [[floor (_to select 0) + _dx, floor (_to select 1) + _dy], []]);
+                        };
+                    };
+                    _cands sort true;
+                    if (_cands isNotEqualTo []) then {_to = (_cands select 0) select 1} else {_again = false};
+                };
                 _unit setVelocity [0, 0, 0];
-                _unit setPosASL (_safe select 0);
-                _unit setVariable [QGVAR(lastGood), _safe select 0];
-                _me = _safe select 0;
-                diag_log format ["[TrueNavMesh] %1 fell out of a walk network: put back", _unit];
+                _unit setPosASL _to;
+                _unit setVariable [QGVAR(lastGood), _to];
+                _unit setVariable [QGVAR(fallLast), nil];
+                diag_log format ["[TrueNavMesh] %1 (%2) fell out of a walk network at %3, %4 s after he was last on it: %5", _unit, typeOf _unit, _me apply {round _x}, (_now - (_safe select 1)) toFixed 1, ["put back", "again, moved to the network's floor close by"] select _again];
+                _me = _to;
             };
         };
         if (isTouchingGround _unit && {abs ((velocity _unit) select 2) < 1}) then {

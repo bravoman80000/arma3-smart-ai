@@ -143,7 +143,7 @@ if (!alive _en || {(_leader knowsAbout _en) < 0.1}) then {
     private _P0 = _t get "P";
     private _nx = ((_leader targets [true, GVAR(reachRange)]) select {alive _x}) apply {
         private _kp = [_leader, _x] call FUNC(knownPos);
-        [[_kp distance _P0, 1e9] select (_kp isEqualTo []), _x]
+        [if (_kp isEqualTo []) then {1e9} else {_kp distance _P0}, _x]
     };
     _nx = _nx select {(_x select 0) < 30};
     _nx sort true;
