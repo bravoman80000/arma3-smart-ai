@@ -6,7 +6,7 @@
  *
  * The look, bottom to top:
  *  - Beam: a see-through glowing purple tube (the mod's own model, in stacked pieces that
- *    slowly turn against each other so its streaks shimmer), bright rings of light
+ *    turn slowly together so the streaks line up with no seams), bright rings of light
  *    flowing along it, and heat shimmer inside. Without the mod (or with the "Solid grav
  *    lift beam" setting off) a purple haze column stands in for the tube.
  *  - Sparks: Halo-style glowing specks drifting along the beam.
@@ -52,21 +52,26 @@ private _fnc_column = {
 
     if (_doBeam) then {
         if (_solid) then {
-            // Tube pieces (the model is 1 m across and 2 m tall at scale 1)
-            private _seg = 2 * _r;
-            for "_k" from 0 to ((ceil (_height / _seg)) - 1) do {
-                private _c = _base vectorAdd [0, 0, _seg * (_k + 0.5)];
-                private _t = createSimpleObject ["\z\sai\addons\gravlift\data\tube.p3d", _c, true];
+            // As few tube pieces as possible (each is its own see-through object, and where
+            // two meet the game can draw them in the wrong order). The models are 1 m
+            // across and 2, 8, 32 or 128 m tall at scale 1.
+            private _z = 0;
+            while {_z < _height - 0.05} do {
+                private _left = _height - _z;
+                private _h = 2;
+                {if (_x * _r <= _left + 0.01) exitWith {_h = _x}} forEach [128, 32, 8];
+                private _c = _base vectorAdd [0, 0, _z + _h * _r / 2];
+                private _t = createSimpleObject [format ["\z\sai\addons\gravlift\data\tube%1.p3d", ["", _h] select (_h > 2)], _c, true];
                 _t setObjectScale _r;
-                _t setDir (random 360);
                 _objs pushBack _t;
-                _tubes pushBack [_t, _c, [14, -10] select (_k % 2 == 1)];
+                _tubes pushBack [_t, _c, 12];
+                _z = _z + _h * _r;
             };
             // Rings of light flowing along it, about one every 2.5 m
             private _n = 2 max (round (_height / 2.5)) min 24;
             for "_k" from 0 to (_n - 1) do {
                 private _ring = createSimpleObject ["\z\sai\addons\gravlift\data\ring.p3d", _base, true];
-                _ring setObjectScale (_r * 1.02);
+                _ring setObjectScale (_r * 1.15);
                 _objs pushBack _ring;
                 _rings pushBack [_ring, _base, _height, _k / _n, _rising];
             };
@@ -160,7 +165,8 @@ if (_tubes isNotEqualTo [] || {_rings isNotEqualTo []}) then {
             private _k = ((_t * 2.2 / _h) + _ph) % 1;
             if (!_rising) then {_k = 1 - _k};
             private _edge = ((_k min (1 - _k)) / 0.12) min 1;
-            _o setObjectScale ((_r * (0.55 + 0.47 * _edge)) max 0.05);
+            // Always a little outside the tube, so the two never cut through each other
+            _o setObjectScale ((_r * (1.08 + 0.1 * _edge)) max 0.05);
             _o setPosASL (_base vectorAdd [0, 0, _h * _k]);
         } forEach _rings;
     }, 0, [_tubes, _rings, _radius]] call CBA_fnc_addPerFrameHandler;

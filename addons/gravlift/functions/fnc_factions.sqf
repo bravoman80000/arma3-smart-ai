@@ -1,7 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: TrueNavMesh
- * Zeus: every faction with men Zeus can place, and its infantry groups (CfgGroups).
+ * Zeus: every faction with men that can be placed (in Zeus or the editor: some mods,
+ * like Webknight's, only mark their men for one of the two), and its infantry groups.
  * Worked out once, then kept.
  *
  * Return Value:
@@ -16,7 +17,11 @@ private _men = createHashMap; // faction -> classes
         private _f = getText (_x >> "faction");
         if (_f != "") then {(_men getOrDefault [_f, [], true]) pushBack _c};
     };
-} forEach ("getNumber (_x >> 'scope') == 2 && {getNumber (_x >> 'scopeCurator') == 2}" configClasses (configFile >> "CfgVehicles"));
+} forEach ("getNumber (_x >> 'scope') == 2 || {getNumber (_x >> 'scopeCurator') == 2}" configClasses (configFile >> "CfgVehicles"));
+// Each faction's men by name, for picking them one by one
+{
+    _men set [_x, [_y apply {[getText (configFile >> "CfgVehicles" >> _x >> "displayName"), _x]}, [], {toLower (_x select 0)}] call BIS_fnc_sortBy apply {_x select 1}];
+} forEach _men;
 
 // Infantry groups, by the folder named after the faction under each side
 private _groups = createHashMap;

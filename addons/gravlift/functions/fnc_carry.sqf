@@ -5,8 +5,9 @@
  *
  * He's attached to an invisible helper that the lift moves, so nothing fights the ride:
  * not the ground or the prop he stood on, not his animations, not other mods' physics.
- * Going up: he floats up the beam (as far as there's headroom), the screen fades, and
- * he's at the exit. Going down: he lifts off the pad, the screen fades, and he floats
+ * Going up: he floats straight up from where he stood in the beam (as far as there's
+ * headroom), the screen fades, and he's at the exit. A player can look around and
+ * shoot on the way, and drift around inside the beam with the move keys. Going down: he lifts off the pad, the screen fades, and he floats
  * down onto the exit.
  *
  * Arguments:
@@ -15,8 +16,9 @@
  * 2: Exit ASL <ARRAY>
  * 3: Facing at the exit <NUMBER>
  * 4: Lift time (s) <NUMBER>
+ * 5: Beam radius (m) <NUMBER>
  */
-params ["_e", "_pad", "_exit", "_dir", "_time"];
+params ["_e", "_pad", "_exit", "_dir", "_time", ["_radius", 2]];
 if (!local _e || {!alive _e}) exitWith {};
 
 private _up = (_exit select 2) > (_pad select 2);
@@ -29,7 +31,7 @@ private _fnc_room = {
     if (_hits isEqualTo []) then {_max} else {(((_hits select 0) select 0) select 2) - (_p select 2) - 2.3 max 0 min _max}
 };
 private _floorZ = (_start select 2) max (_pad select 2);
-private _base = [_pad select 0, _pad select 1, _floorZ];
+private _base = [_start select 0, _start select 1, _floorZ];
 // Going up: float as far up the beam as there is room (up to the exit's height)
 private _rise = if (_up) then {[_base, 150 min ((_exit select 2) - _floorZ - 1) max 0] call _fnc_room} else {0.8};
 private _drop = if (_up) then {0} else {[_exit, 6 min ((_pad select 2) - (_exit select 2))] call _fnc_room};
@@ -54,7 +56,9 @@ if (_me) then {
 
 [{
     params ["_args", "_handle"];
-    _args params ["_e", "_helper", "_exit", "_dir", "_me", "_pp", "_start", "_base", "_rise", "_drop", "_upTime", "_downTime", "_t0", "_state"];
+    _args params ["_e", "_helper", "_exit", "_dir", "_me", "_pp", "_start", "_base", "_rise", "_drop", "_upTime", "_downTime", "_t0", "_state", "_pad", "_r", "_tLast"];
+    private _dt = (diag_tickTime - _tLast) min 0.1;
+    _args set [16, diag_tickTime];
     private _t = CBA_missionTime - _t0;
     private _fnc_end = {
         [_handle] call CBA_fnc_removePerFrameHandler;
@@ -70,14 +74,28 @@ if (_me) then {
     if (!alive _e || {isNull _helper}) exitWith {call _fnc_end; if (_me) then {cutText ["", "BLACK IN", 0.5]}};
 
     if ((_state select 0) == 0) then {
-        // In the beam: pulled to its middle, floating up.
+        // In the beam: floating straight up from where he stood.
         private _k = (_t / _upTime) min 1;
-        private _c = ((_t / 0.8) min 1);
-        _helper setPosASL [
-            (_start select 0) + ((_base select 0) - (_start select 0)) * _c,
-            (_start select 1) + ((_base select 1) - (_start select 1)) * _c,
-            (_base select 2) + 0.1 + _rise * (_k * _k * (3 - 2 * _k))
-        ];
+        if (_me) then {
+            // The move keys drift him around inside the beam (relative to where he faces).
+            private _fwd = (inputAction "MoveForward") - (inputAction "MoveBack") min 1 max -1;
+            private _side = (inputAction "TurnRight") - (inputAction "TurnLeft") min 1 max -1;
+            if (_fwd != 0 || {_side != 0}) then {
+                private _a = getDir _helper;
+                private _step = 2.5 * _dt;
+                private _xy = [
+                    (_base select 0) + _step * (_fwd * sin _a + _side * cos _a),
+                    (_base select 1) + _step * (_fwd * cos _a - _side * sin _a),
+                    _base select 2
+                ];
+                // Stays inside the beam
+                private _off = _xy vectorDiff [_pad select 0, _pad select 1, _base select 2];
+                if (vectorMagnitude _off > _r) then {_xy = [_pad select 0, _pad select 1, _base select 2] vectorAdd (_off vectorMultiply (_r / vectorMagnitude _off))};
+                _base set [0, _xy select 0];
+                _base set [1, _xy select 1];
+            };
+        };
+        _helper setPosASL [_base select 0, _base select 1, (_base select 2) + 0.1 + _rise * (_k * _k * (3 - 2 * _k))];
         if (_me && {!(_state select 1)} && {_t > _upTime - 0.5}) then {
             _state set [1, true];
             cutText ["", "BLACK OUT", 0.45];
@@ -111,4 +129,4 @@ if (_me) then {
             call _fnc_end;
         };
     };
-}, 0, [_e, _helper, _exit, _dir, _me, _pp, _start, _base, _rise, _drop, _upTime, _downTime, CBA_missionTime, [0, false]]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_e, _helper, _exit, _dir, _me, _pp, _start, _base, _rise, _drop, _upTime, _downTime, CBA_missionTime, [0, false], _pad, _radius max 0.5, diag_tickTime]] call CBA_fnc_addPerFrameHandler;
