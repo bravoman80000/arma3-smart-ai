@@ -14,8 +14,8 @@
  *  - Jobs, handed out as contacts come and go: about 40% of the teams near a contact
  *    ASSAULT (move on the enemy), 30% OVERWATCH (follow an assault team about a room
  *    behind, covering), the rest HOLD (spots in their own ground watching his way in).
- *    Shares are settings. With no job a team stands by and now and then takes a hold
- *    position by a doorway nearby (one team at a time per side).
+ *    Shares are settings. With no job a team takes a defensive position nearby (one
+ *    team after the other per side) and stands by there.
  */
 if (!GVAR(squadBrain) || {count GVAR(areas) == 0}) exitWith {
     {[_x, "squad brain off", true] call FUNC(teamDisband)} forEach +GVAR(teams);

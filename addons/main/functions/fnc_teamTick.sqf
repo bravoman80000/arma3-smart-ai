@@ -124,8 +124,7 @@ private _fnc_idle = {
 
 // ---------- Standing by ----------
 if (_job == "IDLE") exitWith {
-    // One team per side at a time goes to a hold position by a doorway close by, then the
-    // next; each stays there a while before it may move again.
+    // One team per side after the other goes to a defensive position close by, and stays.
     private _next = missionNamespace getVariable [QGVAR(nextSettle), createHashMap];
     GVAR(nextSettle) = _next;
     private _settled = _t get "settled";
