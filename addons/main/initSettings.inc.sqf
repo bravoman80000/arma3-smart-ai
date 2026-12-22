@@ -264,12 +264,6 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(peeks), "CHECKBOX",
-    ["Peek around corners", "Men holding a spot with an enemy known close by (60 m) walk up to a corner or edge next to them, lean out on the side that shows him, aim and fire, and lean back in. On the move they lean around sharp corners and into doorways first. Only where there's a real edge to lean around."],
-    _category, true, 1
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(autoBreach), "CHECKBOX",
     ["Stack up at doors on the way to a fight", "Groups of two or more TrueNavMesh walks stack up at each door on their way to a fight and go in one by one to the room's corners (like breaching squads do). Men on their own stop at the door and look in first."],
     _category, true, 1
@@ -315,7 +309,7 @@ _category = [SETTINGS_CATEGORY, "Walk networks"];
 
 [
     QGVAR(takeOverMax), "SLIDER",
-    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, teams, cover and leans inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client), split evenly between the sides with AI in walk networks (150: one side 150, three sides 50 each). Men over the cap hold where they are and still fight. AI in players' squads and garrisoned AI (pathing off) are left alone."],
+    ["Most men walked at once", "Every AI group (vanilla or LAMBS) whose leader is inside a walk network is walked by TrueNavMesh: its movement, teams, cover inside structures. Out of every network for 8 s, it's the game's own AI again. This caps how many men are walked at the same time, per machine (server or headless client), split evenly between the sides with AI in walk networks (150: one side 150, three sides 50 each). Men over the cap hold where they are and still fight. AI in players' squads and garrisoned AI (pathing off) are left alone."],
     _category, [5, 300, 150, 0], 1
 ] call CBA_fnc_addSetting;
 

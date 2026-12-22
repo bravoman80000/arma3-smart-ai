@@ -10,13 +10,19 @@
  *    hammer or punch launches its target).
  * Climbs, vaults, drops and ladders TrueNavMesh does itself are left alone.
  * If such a move crossed a wall, floor or ceiling, the man is put back where he was.
- * Moves that stay on his side of the walls are left alone.
+ * Moves that stay on his side of the walls are left alone, and a man who slides into a wall
+ * at a flat angle keeps his move, on his side of it. Webknight units fighting with their
+ * own AI, and anyone thrown, have to fit with their shoulders too.
  *
  * Arguments:
  * 0: PFH arguments <ARRAY>
  * 1: PFH handle <NUMBER>
  */
 if (!GVAR(wallGuard) || {count GVAR(areas) == 0}) exitWith {};
+
+// How long since the last look: more than a tenth of a second when the frame rate is low.
+private _dt = ((CBA_missionTime - (missionNamespace getVariable [QGVAR(wallGuardLast), CBA_missionTime])) max 0.1) min 1;
+GVAR(wallGuardLast) = CBA_missionTime;
 
 // Who's inside a walk network (every half second).
 if (diag_tickTime > GVAR(wallGuardNext)) then {
@@ -35,15 +41,17 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
 
 {
     private _unit = _x;
-    if (!alive _unit || {!isNull objectParent _unit}) then {continue};
+    if (!alive _unit) then {continue};
+    // In a vehicle, or carried or dragged: moved by something else.
+    if (!isNull objectParent _unit || {!isNull attachedTo _unit}) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     if (_unit getVariable [QGVAR(acting), false]) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     // Carried by a grav lift (or another teleport): not a wall crossing.
     if ((_unit getVariable [QGVAR(teleportUntil), -1e9]) > CBA_missionTime) then {_unit setVariable [QGVAR(lastGood), nil]; continue};
     private _p = getPosASL _unit;
     private _last = _unit getVariable [QGVAR(lastGood), []];
-    // A jump of metres in a tenth of a second is a teleport (Zeus moving him, a script):
-    // where he is now counts.
-    if (_last isEqualTo [] || {(_p distance _last) > 3} || {CBA_missionTime - (_unit getVariable [QGVAR(zeusMoved), -1e9]) < 2}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};
+    // Faster than any lunge or throw (35 m/s) is a teleport (a script): where he is now
+    // counts. Zeus moving him and grav lifts always do.
+    if (_last isEqualTo [] || {(_p distance _last) > (3 max (35 * _dt))} || {CBA_missionTime - (_unit getVariable [QGVAR(zeusMoved), -1e9]) < 2}) then {_unit setVariable [QGVAR(lastGood), _p]; continue};
     if ((_p distance _last) < 0.05) then {continue};
     private _guard = (_unit getVariable [QGVAR(wallGuardAlways), false])
         || {vectorMagnitude velocity _unit > 7}
@@ -55,18 +63,87 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
     // a wall (not a step, ramp or threshold). Leaving a surface, or rubbing along a wall his
     // position is already touching, isn't going through it. (Counting those put men back
     // over and over, many times a second: they walked a step, were put back, stopped...)
+    // Glancing hits (a strafe or dodge at a flat angle) count once he's really past the
+    // surface: see below.
     private _dir = vectorNormalized (_p vectorDiff _last);
+    private _glancing = []; // [normal, how far past the surface]
     private _fnc_enters = {
         params ["_a", "_b"];
-        (([_a, _b, 3] call FUNC(rayHits)) findIf {
-            private _nrm = _x select 1;
-            abs (_nrm select 2) < 0.5 && {(_nrm vectorDotProduct _dir) < -0.3}
-        }) != -1
+        private _enters = false;
+        {
+            _x params ["_at", "_nrm"];
+            private _dot = _nrm vectorDotProduct _dir;
+            if (abs (_nrm select 2) < 0.5 && {_dot < -0.02}) then {
+                if (_dot < -0.3) then {_enters = true} else {
+                    _glancing pushBack [_nrm, (_at vectorDiff _b) vectorDotProduct _nrm];
+                };
+            };
+        } forEach ([_a, _b, 3] call FUNC(rayHits));
+        _enters
     };
     private _through = _guard && {
         [_last vectorAdd [0, 0, 0.6], _p vectorAdd [0, 0, 0.6]] call _fnc_enters
         || {[_last vectorAdd [0, 0, 1.2], _p vectorAdd [0, 0, 1.2]] call _fnc_enters}
         || {(_p select 2) < (_last select 2) - 0.3 && {(([_last vectorAdd [0, 0, 0.2], _p vectorAdd [0, 0, 0.2], 3] call FUNC(rayHits)) findIf {((_x select 1) select 2) > 0.5}) != -1}}
+    };
+    // Not through a wall head-on, but maybe sliding into one: he keeps his move, on the right
+    // side of the surface. Followed from a point in front of it, so going in a few
+    // centimetres at a time adds up too.
+    if (_guard && {!_through}) then {
+        private _to = []; // where he should be
+        private _shove = false; // move him there now
+        if (_glancing isNotEqualTo []) then {
+            _to = _p;
+            {
+                _x params ["_nrm", "_past"];
+                private _flat = vectorNormalized [_nrm select 0, _nrm select 1, 0];
+                _to = _to vectorAdd (_flat vectorMultiply ((_past max 0) + 0.03));
+                if (_past > 0.08) then {_shove = true};
+            } forEach (_glancing select [0, 1]);
+        } else {
+            // Webknight's own strafes, dodges and lunges, and anyone thrown: his shoulders have
+            // to pass as well (Elites are wide). One shoulder caught, on a door frame say: a
+            // small step to the other side instead.
+            private _u = _unit getVariable [QGVAR(state), createHashMap];
+            if ((_u getOrDefault ["mode", ""]) == "WBK" || {vectorMagnitude velocity _unit > 7}) then {
+                private _move = [_dir select 0, _dir select 1, 0];
+                if (vectorMagnitude _move < 0.3) exitWith {};
+                private _side = (vectorNormalized [_dir select 1, -(_dir select 0), 0]) vectorMultiply 0.3;
+                private _caught = [_side, _side vectorMultiply -1] select {
+                    private _off = _x;
+                    [0.6, 1.2] findIf {
+                        private _o = _off vectorAdd [0, 0, _x];
+                        // (Only if there's no wall between him and his shoulder to begin with.)
+                        ([_last vectorAdd _o, _p vectorAdd _o, 3] call FUNC(rayHits)) findIf {
+                            private _nrm = _x select 1;
+                            abs (_nrm select 2) < 0.5 && {(_nrm vectorDotProduct _dir) < -0.3}
+                        } != -1
+                        && {([_last vectorAdd [0, 0, _x], _last vectorAdd _o, 1] call FUNC(rayHits)) isEqualTo []}
+                    } != -1
+                };
+                if (_caught isNotEqualTo []) then {
+                    _shove = true;
+                    _to = if (count _caught == 1) then {_last vectorAdd ((_caught select 0) vectorMultiply -0.4)} else {_last};
+                };
+            };
+        };
+        if (_to isNotEqualTo []) then {
+            // Never through something else.
+            private _blocked = [0.6, 1.2] findIf {
+                (([_last vectorAdd [0, 0, _x], _to vectorAdd [0, 0, _x], 3] call FUNC(rayHits)) findIf {abs ((_x select 1) select 2) < 0.5}) != -1
+            } != -1;
+            if (_blocked) then {_to = [_p, _last] select _shove};
+            _unit setVariable [QGVAR(lastGood), _to];
+            if (_shove) then {
+                if (local _unit) then {_unit setPosASL _to} else {[_unit, _to] remoteExec ["setPosASL", _unit]};
+                private _slides = (_unit getVariable [QGVAR(wallSlides), 0]) + 1;
+                _unit setVariable [QGVAR(wallSlides), _slides];
+                if (_slides <= 3 || {_slides % 20 == 0}) then {
+                    ["wall", ["%1 (%2) slid into a wall at %3 (%4 times so far): kept on his side", _unit, typeOf _unit, _last apply {round _x}, _slides]] call FUNC(debugLog);
+                };
+            };
+            continue;
+        };
     };
     if (_through) then {
         // Pushing into the same wall again and again: put him back a little further off it,
@@ -129,7 +206,7 @@ if (diag_tickTime > GVAR(wallGuardNext)) then {
             [_unit, _back] remoteExec ["setPosASL", _unit];
         };
         if (_moved || {_total <= 3} || {_total % 10 == 0}) then {
-            ["wall", ["%1 went into a wall at %2 (%3 times so far): %4", _unit, _last apply {round _x}, _total, ["put back", "kept at it, moved to the network's floor close by"] select _moved]] call FUNC(debugLog);
+            ["wall", ["%1 (%2) went into a wall at %3 (%4 times so far): %5", _unit, typeOf _unit, _last apply {round _x}, _total, ["put back", "kept at it, moved to the network's floor close by"] select _moved]] call FUNC(debugLog);
         };
     } else {
         _unit setVariable [QGVAR(lastGood), _p];

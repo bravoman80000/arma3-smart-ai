@@ -110,7 +110,7 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
         // route goes on the other side).
         // (Not when he throws a grenade in first.)
         private _threw = [_unit, _u, _tp] call FUNC(throwGrenade);
-        if (_doorAlert && {!_threw}) then {
+        if (GVAR(peeks) && {_doorAlert} && {!_threw}) then {
             _u set ["pauseUntil", _now + _wait + 0.8];
             // The room's near corners, a bit past the door: the side the route goes first.
             private _me0 = getPosASL _unit;
