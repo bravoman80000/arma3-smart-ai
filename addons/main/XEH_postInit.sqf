@@ -49,7 +49,7 @@ addMissionEventHandler ["EntityKilled", {
 
 // Debug log: what's running, once at start and then every minute.
 [{
-    diag_log "[TrueNavMesh] Build: stepping aside, full body checks, extra links, grav lifts (22 Dec 2026). Search this log for #aside #lift #holdfire #nade #nadekill #friendlyfire #lean #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
+    diag_log "[TrueNavMesh] Build: stepping aside, full body checks, extra links, grav lifts, wall guard back (22 Dec 2026). Search this log for #aside #lift #holdfire #nade #nadekill #friendlyfire #lean #clutter #placed #jam #reach #offmesh #sight #lastknown #breach #spots #waypoint #frozen #wall";
     diag_log format ["[TrueNavMesh] Started on %1 (server %2, HC %3). Settings: walked men cap %4, leave Webknight alone %5, ownSpotting %6, reachFight %7, debug %8",
         profileName, isServer, !hasInterface && {!isServer}, GVAR(takeOverMax), GVAR(skipWebknight), GVAR(ownSpotting),
         missionNamespace getVariable [QGVAR(reachFight), "n/a"], GVAR(debug)];
