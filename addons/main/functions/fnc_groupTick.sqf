@@ -213,6 +213,7 @@ if (_wantEngine) exitWith {
 };
 
 // Who is fighting right now
+private _t0 = diag_tickTime;
 private _fighting = [];
 {
     private _u = _x getVariable QGVAR(state);
@@ -231,6 +232,8 @@ private _fighting = [];
         if ([_x, _uu, _still, _dt] call FUNC(peekTick)) then {_fighting pushBackUnique _x};
     };
 } forEach _units;
+
+["engage", _t0] call FUNC(perfAdd);
 
 private _lu = _leader getVariable QGVAR(state);
 private _task = _state get "task";
@@ -447,7 +450,14 @@ if (((_lu get "mode") == "STAND" || {"aside" in _lu}) && {count _units > 1} && {
         private _area = GVAR(areas) getOrDefault [_state getOrDefault ["areaId", -1], createHashMap];
         if (count _area == 0) then {_area = [[getPosASL _leader]] call FUNC(findArea)};
         private _team = _group getVariable [QGVAR(team), createHashMap];
-        private _teamP = [[], _team getOrDefault ["P", []]] select ((_state get "task") == "HOLD" && {(_team getOrDefault ["job", "IDLE"]) != "IDLE"});
+        // (Standing by at a hold position: facing what it covers.)
+        private _teamP = [];
+        if ((_state get "task") == "HOLD") then {
+            if ((_team getOrDefault ["job", "IDLE"]) != "IDLE") then {_teamP = _team getOrDefault ["P", []]} else {
+                if (((_team getOrDefault ["holdPos", [0, 0, -1e6]]) distance (getPosASL _leader)) < 3) then {_teamP = _team getOrDefault ["holdLook", []]};
+            };
+        };
+        _state set ["watchP", _teamP];
         private _slots = switch (true) do {
             case ((_state get "task") == "DEFEND"): {(_state getOrDefault ["defSlots", []]) select [0, count _units - 1]};
             // Squad brain team with a job: a spot each facing the enemy's way in, a few
@@ -485,6 +495,7 @@ if (((_lu get "mode") == "STAND" || {"aside" in _lu}) && {count _units > 1} && {
 };
 
 // Followers
+_t0 = diag_tickTime;
 private _k = 0;
 {
     if (_x != _leader && {_x != ((_state getOrDefault ["breach", createHashMap]) getOrDefault ["breacher", objNull])}) then {
@@ -494,6 +505,7 @@ private _k = 0;
         };
     };
 } forEach _units;
+["followers", _t0] call FUNC(perfAdd);
 
 // Reaching the fight (intentTick) or a squad brain team: its label says how.
 private _il = _group getVariable [QGVAR(intentLabel), ""];

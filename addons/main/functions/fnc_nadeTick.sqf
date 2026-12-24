@@ -15,20 +15,30 @@
 params [["_only", objNull]];
 
 if (isNil QGVAR(nadeMags)) then {
-    // Grenade magazines (frags and flashbangs) of the Throw weapon: [flashbang, muzzle, blast radius,
-    // all muzzles that take it].
+    // Every hand grenade in the game and the mods loaded: magazines of the Throw weapon that
+    // blow up or stun (no smoke, chemlights, flares or mines). [flashbang, muzzle, blast radius,
+    // all muzzles that take it, fuse].
     GVAR(nadeMags) = createHashMap;
     {
         private _muzzle = _x;
         {
             private _m = toLowerANSI _x;
             private _ammo = configFile >> "CfgAmmo" >> getText (configFile >> "CfgMagazines" >> _x >> "ammo");
-            private _flash = "m84" in _m || {"flash" in _m} || {"stun" in _m};
-            if (_flash || {getNumber (_ammo >> "indirectHit") > 4}) then {
+            private _names = _m + " " + toLowerANSI getText (configFile >> "CfgMagazines" >> _x >> "displayName") + " " + toLowerANSI configName _ammo;
+            private _kind = toLowerANSI getText (_ammo >> "simulation");
+            private _flash = getNumber (_ammo >> "ace_grenades_flashbang") == 1
+                || {["flashbang", "flash bang", "m84", "zarya"] findIf {_x in _names} != -1}
+                // (A concussion grenade can also be the kind that kills.)
+                || {getNumber (_ammo >> "indirectHit") <= 4 && {["stun", "concussion"] findIf {_x in _names} != -1 || {"flash" in _names && {!("light" in _names)}}}};
+            private _mine = "smoke" in _kind || {_kind in ["shotmine", "shotboundingmine", "shotdirectionalbomb", "shottimebomb", "shotilluminating", "shotnvgmarker"]};
+            if (!_mine && {isClass _ammo} && {_flash || {getNumber (_ammo >> "indirectHit") > 4}}) then {
                 private _had = GVAR(nadeMags) getOrDefault [_m, []];
                 if (_had isNotEqualTo []) exitWith {(_had select 3) pushBackUnique _muzzle};
-                GVAR(nadeMags) set [_m, [_flash, _muzzle, getNumber (_ammo >> "indirectHitRange"), [_muzzle]]];
-                ["nade", ["type %1: %2, blast radius %3 m, fuse %4 s", _x, ["frag", "flashbang"] select _flash, getNumber (_ammo >> "indirectHitRange"), getNumber (_ammo >> "explosionTime")]] call FUNC(debugLog);
+                // (No sensible fuse in its config: a script or an impact sets it off.)
+                private _fuse = getNumber (_ammo >> "explosionTime");
+                if (_fuse <= 0 || {_fuse > 12}) then {_fuse = 5};
+                GVAR(nadeMags) set [_m, [_flash, _muzzle, getNumber (_ammo >> "indirectHitRange"), [_muzzle], _fuse]];
+                ["nade", ["type %1: %2, blast radius %3 m, fuse %4 s", _x, ["frag", "flashbang"] select _flash, getNumber (_ammo >> "indirectHitRange"), _fuse]] call FUNC(debugLog);
             };
         } forEach getArray (configFile >> "CfgWeapons" >> "Throw" >> _muzzle >> "magazines");
     } forEach getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles");

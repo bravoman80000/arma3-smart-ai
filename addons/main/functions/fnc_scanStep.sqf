@@ -193,9 +193,20 @@ while {_phase != "DONE" && {diag_tickTime - _t0 < _budget}} do {
                 private _claimed = _claims isNotEqualTo [] && {
                     private _dMe = _p distance2D _myC;
                     _claims findIf {
-                        _x params ["_o", "_r", "_z0", "_z1"];
+                        _x params ["_o", "_r", "_z0", "_z1", ["_box", []]];
                         private _d = _p distance2D _o;
-                        _d < _r && {(_p select 2) >= _z0} && {(_p select 2) <= _z1} && {_dMe - _d > 1.5}
+                        _d < _r && {(_p select 2) >= _z0} && {(_p select 2) <= _z1} && {_dMe - _d > 1.5} && {
+                            // (Really inside its box or oval, not only the circle round it:
+                            // else a corner is left to it that it never meshes.)
+                            _box isEqualTo [] || {
+                                _box params ["_ba", "_bb", "_bdir", "_brect"];
+                                private _wx = (_p select 0) - (_o select 0);
+                                private _wy = (_p select 1) - (_o select 1);
+                                private _lx = _wx * cos _bdir - _wy * sin _bdir;
+                                private _ly = _wx * sin _bdir + _wy * cos _bdir;
+                                [((_lx / _ba) ^ 2) + ((_ly / _bb) ^ 2) <= 1, abs _lx <= _ba && {abs _ly <= _bb}] select _brect
+                            }
+                        }
                     } != -1
                 };
                 if (_claimed) then {_area set ["claimed", (_area getOrDefault ["claimed", 0]) + 1]};

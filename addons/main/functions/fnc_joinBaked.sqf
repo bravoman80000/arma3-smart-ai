@@ -89,6 +89,11 @@ while {_changed} do {
         _main set ["radius", _r];
         _main set ["parts", _parts];
 
+        // Spots both networks have for the same bit of floor become one.
+        private _merged = [_pos, _edges, _info, _cells, _part] call FUNC(mergeSpots);
+        _main set ["reachCache", []];
+        _main set ["losCache", createHashMap];
+
         // Stitch the seams: spots of different parts close together, walkable in a straight line.
         private _grid = createHashMap;
         {
@@ -119,6 +124,12 @@ while {_changed} do {
             private _made = 0;
             {
                 _x params ["_d", "_j"];
+                // (Not beside a way that's as good as straight already: it only doubles it.)
+                private _has = (_edges select _i) findIf {
+                    _x params ["_m", "_c1", "_t1"];
+                    _t1 == EDGE_WALK && {_m == _j || {_c1 < _d && {(_edges select _m) findIf {(_x select 0) == _j && {(_x select 2) == EDGE_WALK} && {_c1 + (_x select 1) <= _d * 1.1}} != -1}}}
+                } != -1;
+                if (_has) then {continue};
                 if (_forEachIndex < 10 && {_made < 4} && {[_p, _pos select _j, true] call FUNC(canWalk)}) then {
                     (_edges select _i) pushBack [_j, _d, EDGE_WALK, [], []];
                     (_edges select _j) pushBack [_i, _d, EDGE_WALK, [], []];
@@ -132,6 +143,6 @@ while {_changed} do {
         // Ladders whose top and bottom were in two different networks
         [_main] call FUNC(linkLadders);
         [_main] call FUNC(sendNetwork);
-        diag_log format ["[TrueNavMesh] Joined %1 networks into one (%2 spots, %3 seam links)", count _group, count _pos, _links];
+        diag_log format ["[TrueNavMesh] Joined %1 networks into one (%2 spots, %3 seam links, %4 doubled spots merged)", count _group, count _pos, _links, _merged];
     };
 } forEach _groups;

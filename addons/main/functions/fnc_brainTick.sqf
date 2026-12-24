@@ -14,8 +14,8 @@
  *  - Jobs, handed out as contacts come and go: about 40% of the teams near a contact
  *    ASSAULT (move on the enemy), 30% OVERWATCH (follow an assault team about a room
  *    behind, covering), the rest HOLD (spots in their own ground watching his way in).
- *    Shares are settings. With no job a team stands by and now and then takes a hold
- *    position by a doorway nearby (one team at a time per side).
+ *    Shares are settings. With no job a team takes a defensive position nearby (one
+ *    team after the other per side) and stands by there.
  */
 if (!GVAR(squadBrain) || {count GVAR(areas) == 0}) exitWith {
     {[_x, "squad brain off", true] call FUNC(teamDisband)} forEach +GVAR(teams);
@@ -36,7 +36,7 @@ if (GVAR(brainSlice) == 1 && {_now >= (missionNamespace getVariable [QGVAR(nextT
         private _unit = _x;
         if (!alive _unit || {!(_unit isKindOf "CAManBase")} || {!isNull objectParent _unit}) then {continue};
         private _p = getPosASL _unit;
-        private _area = [[_p]] call FUNC(findArea);
+        private _area = [_unit] call FUNC(areaOf);
         if (count _area == 0) then {continue};
         private _terr = _area getOrDefault ["terr", createHashMap];
         _area set ["terr", _terr];

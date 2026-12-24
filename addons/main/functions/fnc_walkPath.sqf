@@ -108,8 +108,18 @@ if (_type == EDGE_DOOR && {!(_u getOrDefault ["prep", false])}) exitWith {
         _u set ["pauseUntil", _now + _wait];
         // With enemies about: lean into the doorway to slice the room (toward the way the
         // route goes on the other side).
-        // (Not when he throws a grenade in first.)
-        private _threw = [_unit, _u, _tp] call FUNC(throwGrenade);
+        // (Not when he throws a grenade in first: that's once the door has opened. Men stacked
+        // up do that together, see entryTick.)
+        private _meD = getPosASL _unit;
+        private _mid = (_meD vectorAdd _tp) vectorMultiply 0.5;
+        _mid set [2, _tp select 2];
+        private _threw = !("entry" in (group _unit getVariable [QGVAR(state), createHashMap])) && {[_unit, _u, _mid, _meD getDir _tp, true] call FUNC(throwGrenade)};
+        if (_threw) then {
+            [{
+                params ["_unit", "_u"];
+                if (alive _unit && {local _unit} && {!isNil {_unit getVariable QGVAR(state)}} && {CBA_missionTime < (_u getOrDefault ["pauseUntil", 0])}) then {_this call FUNC(throwGrenade)};
+            }, [_unit, _u, _mid, _meD getDir _tp], 1] call CBA_fnc_waitAndExecute;
+        };
         if (GVAR(peeks) && {_doorAlert} && {!_threw}) then {
             _u set ["pauseUntil", _now + _wait + 0.8];
             // The room's near corners, a bit past the door: the side the route goes first.

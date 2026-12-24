@@ -271,13 +271,13 @@ _category = [SETTINGS_CATEGORY, "Combat"];
 
 [
     QGVAR(grenades), "CHECKBOX",
-    ["Grenades into rooms", "The man at a door throws a flashbang (ACE M84) or else a frag in first if an enemy is known just inside, and assault teams throw at enemies ahead who went out of sight or bunched up. Only with a clear path and no friendlies in the way or near the spot, and nobody walks in until it has gone off."],
+    ["Grenades into rooms", "The man at a door throws a flashbang or else a frag in first if an enemy is known inside, and assault teams throw at enemies ahead who went out of sight or bunched up. Works with the hand grenades of any mod that the men carry. TrueNavMesh does the throw itself: only with a clear path and no friendlies in the way or near the spot (another team there falls back first), and nobody walks in until it has gone off."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 
 [
     QGVAR(grenadeLimit), "CHECKBOX",
-    ["Grenade limit", "The game's own AI throws grenades with friendlies in the way. Walked men don't carry frags or flashbangs except for a throw TrueNavMesh has checked: one per team every 45 s, one per side at the same contact every 20 s, and one per door they stack up on. Held-back grenades come back on death (for looting) and when a man is let go. Off: the game's own AI throws as it likes."],
+    ["Grenade limit", "The game's own AI throws grenades with friendlies in the way. Walked men don't carry frags or flashbangs except for a throw TrueNavMesh has checked: a frag per team every 45 s and per side at the same contact every 20 s, a flashbang every 20 s and 10 s, and one per door they stack up on. Held-back grenades come back on death (for looting) and when a man is let go. Off: the game's own AI throws as it likes."],
     _category, true, 1
 ] call CBA_fnc_addSetting;
 

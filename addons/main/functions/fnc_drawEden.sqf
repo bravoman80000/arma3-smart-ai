@@ -30,26 +30,28 @@ private _cam = getPosASL get3DENCamera;
             format ["Walk Network%1", ["  (not baked)", "  (baked)"] select _baked], 2, 0.035, "RobotoCondensed", "center"];
 
         // The baked network near the camera (Tools > Show / hide TrueNavMesh walk networks)
-        private _prev = [];
+        private _prev = createHashMap;
         if (_baked && {missionNamespace getVariable [QGVAR(edenShowNet), true]}) then {
             // Rebuilt from the stored text when it changes or the logic is moved
             private _key = [count _text, _o, getDir _logic];
             private _cache = _logic getVariable [QGVAR(previewKey), []];
             if (_cache isNotEqualTo _key) then {
                 _logic setVariable [QGVAR(previewKey), _key];
-                _logic setVariable [QGVAR(preview), [_logic, _text] call FUNC(previewBaked)];
+                private _made = [_logic, _text] call FUNC(previewBaked);
+                private _colors = [[0.2, 1, 0.2, 0.7], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1], [0.6, 0.2, 1, 1]];
+                _logic setVariable [QGVAR(preview), if (_made isEqualTo []) then {createHashMap} else {[_made select 0, _made select 1, _colors] call FUNC(lineBuckets)}];
+                _logic setVariable [QGVAR(previewAt), []];
             };
-            _prev = _logic getVariable [QGVAR(preview), []];
+            _prev = _logic getVariable [QGVAR(preview), createHashMap];
         };
-        if (_prev isNotEqualTo [] && {_o distance _cam < _r + 150}) then {
-            _prev params ["_pos", "_lines"];
-            private _colors = [[0.2, 1, 0.2, 0.7], [1, 0.85, 0, 1], [0, 1, 1, 1], [0.25, 0.45, 1, 1], [1, 0.2, 1, 1], [1, 1, 1, 1], [1, 0.5, 0, 1]];
-            for "_k" from 0 to (count _lines - 1) step 3 do {
-                private _a = _pos select (_lines select _k);
-                if (_a distance _cam < 60) then {
-                    drawLine3D [ASLToAGL (_a vectorAdd [0, 0, 0.1]), ASLToAGL ((_pos select (_lines select (_k + 1))) vectorAdd [0, 0, 0.1]), _colors select (_lines select (_k + 2))];
-                };
+        if (count _prev > 0 && {_o distance _cam < _r + 150}) then {
+            // (Worked out again once the camera has moved a few metres.)
+            private _at = _logic getVariable [QGVAR(previewAt), []];
+            if (_at isEqualTo [] || {(_at distance _cam) > 4}) then {
+                _logic setVariable [QGVAR(previewAt), _cam];
+                _logic setVariable [QGVAR(previewLines), [[_prev], _cam, 60, 1500] call FUNC(nearLines)];
             };
+            {drawLine3D _x} forEach (_logic getVariable [QGVAR(previewLines), []]);
         };
     };
 } forEach (missionNamespace getVariable [QGVAR(edenLogics), []]);
