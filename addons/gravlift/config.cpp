@@ -24,7 +24,7 @@ class GVAR(RscReinforcements): zen_modules_RscSpawnReinforcements {
 // Looping hum of a lift beam (local sound source made on each player's machine)
 class CfgSFX {
     class GVAR(hum) {
-        sound0[] = {QPATHTOF(sounds\hum.ogg), 1, 1, 45, 1, 0, 0, 0};
+        sound0[] = {QPATHTOF(sounds\hum.ogg), 1, 1, 90, 1, 0, 0, 0};
         sounds[] = {"sound0"};
         empty[] = {"", 0, 0, 0, 0, 0, 0, 0};
     };
@@ -34,7 +34,7 @@ class CfgSFX {
 class CfgSounds {
     class GVAR(whoosh) {
         name = QGVAR(whoosh);
-        sound[] = {QPATHTOF(sounds\whoosh.ogg), 1.6, 1, 60};
+        sound[] = {QPATHTOF(sounds\whoosh.ogg), 1.6, 1, 120};
         titles[] = {};
     };
 };

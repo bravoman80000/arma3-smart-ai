@@ -6,10 +6,8 @@
  * He's attached to an invisible helper that the lift moves, so nothing fights the ride:
  * not the ground or the prop he stood on, not his animations, not other mods' physics.
  * Going up: he floats straight up from where he stood in the beam (as far as there's
- * headroom), the screen fades, and he's at the exit. A player can look around and
- * shoot on the way, and drift around inside the beam with the move keys (never through
- * walls, ledges or ceilings: a drift that would hit one, or leave him less headroom than
- * the ride needs, doesn't happen). Going down: he lifts off the pad, the screen fades, and he floats
+ * headroom), the screen fades, and he's at the exit. He can't move on the way (he
+ * rides the helper), only look around with free look. Going down: he lifts off the pad, the screen fades, and he floats
  * down onto the exit.
  *
  * Arguments:
@@ -59,9 +57,7 @@ if (_me) then {
 
 [{
     params ["_args", "_handle"];
-    _args params ["_e", "_helper", "_exit", "_dir", "_me", "_pp", "_start", "_base", "_rise", "_drop", "_upTime", "_downTime", "_t0", "_state", "_pad", "_r", "_tLast", "_fnc_room", "_maxRise"];
-    private _dt = (diag_tickTime - _tLast) min 0.1;
-    _args set [16, diag_tickTime];
+    _args params ["_e", "_helper", "_exit", "_dir", "_me", "_pp", "_start", "_base", "_rise", "_drop", "_upTime", "_downTime", "_t0", "_state"];
     private _t = CBA_missionTime - _t0;
     private _fnc_end = {
         [_handle] call CBA_fnc_removePerFrameHandler;
@@ -79,38 +75,6 @@ if (_me) then {
     if ((_state select 0) == 0) then {
         // In the beam: floating straight up from where he stood.
         private _k = (_t / _upTime) min 1;
-        if (_me) then {
-            // The move keys drift him around inside the beam (relative to where he faces).
-            private _fwd = (inputAction "MoveForward") - (inputAction "MoveBack") min 1 max -1;
-            private _side = (inputAction "TurnRight") - (inputAction "TurnLeft") min 1 max -1;
-            if (_fwd != 0 || {_side != 0}) then {
-                private _a = getDir _helper;
-                private _step = 2.5 * _dt;
-                private _xy = [
-                    (_base select 0) + _step * (_fwd * sin _a + _side * cos _a),
-                    (_base select 1) + _step * (_fwd * cos _a - _side * sin _a),
-                    _base select 2
-                ];
-                // Stays inside the beam
-                private _off = _xy vectorDiff [_pad select 0, _pad select 1, _base select 2];
-                if (vectorMagnitude _off > _r) then {_xy = [_pad select 0, _pad select 1, _base select 2] vectorAdd (_off vectorMultiply (_r / vectorMagnitude _off))};
-                // Not into walls, ledges or ceilings: blocked sideways at feet, waist or head,
-                // or less headroom there than this ride needs, and he stays where he is.
-                private _here = getPosASL _helper;
-                private _there = [_xy select 0, _xy select 1, _here select 2];
-                private _dirV = vectorNormalized (_there vectorDiff _here);
-                private _blocked = [0.3, 1.0, 1.7] findIf {
-                    lineIntersectsSurfaces [_here vectorAdd [0, 0, _x], _there vectorAdd [0, 0, _x] vectorAdd (_dirV vectorMultiply 0.35), _e, _helper, true, 1, "GEOM", "NONE"] isNotEqualTo []
-                } != -1;
-                if (!_blocked && {_rise > 0.5}) then {
-                    _blocked = ([_xy, _maxRise] call _fnc_room) < _rise - 0.3;
-                };
-                if (!_blocked) then {
-                    _base set [0, _xy select 0];
-                    _base set [1, _xy select 1];
-                };
-            };
-        };
         _helper setPosASL [_base select 0, _base select 1, (_base select 2) + 0.1 + _rise * (_k * _k * (3 - 2 * _k))];
         if (_me && {!(_state select 1)} && {_t > _upTime - 0.5}) then {
             _state set [1, true];
@@ -145,4 +109,4 @@ if (_me) then {
             call _fnc_end;
         };
     };
-}, 0, [_e, _helper, _exit, _dir, _me, _pp, _start, _base, _rise, _drop, _upTime, _downTime, CBA_missionTime, [0, false], _pad, _radius max 0.5, diag_tickTime, _fnc_room, _maxRise]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_e, _helper, _exit, _dir, _me, _pp, _start, _base, _rise, _drop, _upTime, _downTime, CBA_missionTime, [0, false]]] call CBA_fnc_addPerFrameHandler;

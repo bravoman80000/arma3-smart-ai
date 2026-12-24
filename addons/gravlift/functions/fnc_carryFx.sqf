@@ -19,6 +19,6 @@ _light setLightBrightness 0.6;
 _light setLightDayLight true;
 _light attachTo [_e, [0, 0, 1]];
 if (isClass (configFile >> "CfgSounds" >> "sai_gravlift_whoosh")) then {
-    _e say3D ["sai_gravlift_whoosh", 60, [0.9, 1.1] select _up];
+    _e say3D ["sai_gravlift_whoosh", 120, [0.9, 1.1] select _up];
 };
 [{deleteVehicle _this}, _light, ([0.8, _time] select _up) + 2] call CBA_fnc_waitAndExecute;
