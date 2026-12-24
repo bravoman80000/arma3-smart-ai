@@ -152,7 +152,7 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 ## Grav lifts
 
-Halo-style grav lifts: a see-through glowing purple tube with rings of light flowing along it, heat shimmer and Halo-style sparkles, that carries whoever stands in it to an exit somewhere else, such as up into a ship's belly. A player is taken after 3 seconds in the beam (time to move around first), floats straight up from where he stands, can look around and shoot on the way, and can drift inside the beam with the move keys. **Players can't use a lift unless Zeus (or the mission) allows it**; AI always can (untick *AI may use it* to stop them). Players don't need the mod to ride a lift or see it: without the mod they see a purple haze column in place of the tube, and no hum.
+Halo-style grav lifts: a see-through glowing purple tube with Halo CE-style streaks rushing up it, that carries whoever stands in it to an exit somewhere else, such as up into a ship's belly. A player is taken after 3 seconds in the beam (time to move around first), floats straight up from where he stands, can look around and shoot on the way, and can drift inside the beam with the move keys. **Players can't use a lift unless Zeus (or the mission) allows it**; AI always can (untick *AI may use it* to stop them). Players don't need the mod to ride a lift or see it: without the mod they see a purple haze column in place of the tube, and no hum.
 
 - **Exit above the beam:** they float up the beam (all the way, up to just under a ceiling or hull), the screen fades, and they're standing at the exit. Beams go up to 150 m.
 - **Exit below the beam:** they step on the pad, the screen fades, and they float down onto the exit. A beam shows coming down onto the exit.

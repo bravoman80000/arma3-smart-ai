@@ -68,7 +68,7 @@ if (isNil "zen_custom_modules_fnc_register" || {isNil QEFUNC(zeus,clickPos)}) ex
             ["SLIDER", ["Lift time (s)", "How long they float before arriving."], [0.5, 10, 3, 1]],
             ["CHECKBOX", ["Carries vehicles too", "Ground vehicles driven into the beam are lifted as well."], false],
             ["CHECKBOX", ["Players can use it", "Off: the lift ignores players (AI still use it). Switch it later with Grav Lift: Toggle State."], false],
-            ["CHECKBOX", ["Beam", "The see-through purple tube with rings of light flowing along it, and heat shimmer (a purple haze for players without the mod)."], true],
+            ["CHECKBOX", ["Beam", "The see-through purple tube with a soft glow at its bottom (a purple haze for players without the mod)."], true],
             ["CHECKBOX", ["Sparks", "Sparks moving along the beam. Good over a beam prop of your own."], true],
             ["CHECKBOX", ["Lights", "Purple light around the beam."], true],
             ["CHECKBOX", ["Hum", "Sound of the beam (players with the mod only)."], true],

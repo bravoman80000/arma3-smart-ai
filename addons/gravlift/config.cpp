@@ -115,7 +115,7 @@ class CfgVehicles {
             class GVAR(haze): Checkbox {
                 property = QGVAR(haze);
                 displayName = "Effect: beam";
-                tooltip = "The see-through purple tube with rings of light flowing along it, and heat shimmer inside (a purple haze for players without the mod).";
+                tooltip = "The see-through purple tube with a soft glow at its bottom (a purple haze for players without the mod).";
                 typeName = "BOOL";
                 defaultValue = "true";
                 expression = "_this setVariable ['%s', _value];";
