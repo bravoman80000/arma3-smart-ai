@@ -7,7 +7,7 @@
  * not the ground or the prop he stood on, not his animations, not other mods' physics.
  * Going up: he floats straight up from where he stood in the beam (as far as there's
  * headroom), the screen fades, and he's at the exit. He can't move on the way (he
- * rides the helper), only look around with free look. Going down: he lifts off the pad, the screen fades, and he floats
+ * rides the helper); the mouse turns the helper, so he can look around. Going down: he lifts off the pad, the screen fades, and he floats
  * down onto the exit.
  *
  * Arguments:
@@ -76,6 +76,17 @@ if (_me) then {
         // In the beam: floating straight up from where he stood.
         private _k = (_t / _upTime) min 1;
         _helper setPosASL [_base select 0, _base select 1, (_base select 2) + 0.1 + _rise * (_k * _k * (3 - 2 * _k))];
+        if (_me) then {
+            // Looking around: being attached locks which way he faces, so the mouse turns
+            // the platform he rides instead (he turns with it). Experimental: the mouse
+            // amounts are logged once a second (#lift look) to tune the speed.
+            private _turn = (inputAction "AimRight") - (inputAction "AimLeft") + (inputAction "AimHeadRight") - (inputAction "AimHeadLeft");
+            if (_turn != 0) then {_helper setDir ((getDir _helper) + ((_turn * 60) max -12 min 12))};
+            if (_turn != 0 && {diag_tickTime > (_state param [2, 0])}) then {
+                _state set [2, diag_tickTime + 1];
+                diag_log format ["[TrueNavMesh] #lift look: mouse turn %1 -> %2 deg this frame", _turn, (_turn * 60) max -12 min 12];
+            };
+        };
         if (_me && {!(_state select 1)} && {_t > _upTime - 0.5}) then {
             _state set [1, true];
             cutText ["", "BLACK OUT", 0.45];
