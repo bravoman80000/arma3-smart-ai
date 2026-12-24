@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {QGVAR(module), QGVAR(exit), QGVAR(hum)};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"sai_main"};
+        requiredAddons[] = {"sai_main", "zen_modules"};
         author = "Jacob's unit";
         VERSION_CONFIG;
     };
@@ -14,10 +14,17 @@ class CfgPatches {
 
 #include "CfgEventHandlers.hpp"
 
+// "Send down Reinforcements": ZEN's Spawn Reinforcements window, set up by our own code
+// (the vehicle parts are hidden; see fnc_reinforceGui).
+class zen_modules_RscSpawnReinforcements;
+class GVAR(RscReinforcements): zen_modules_RscSpawnReinforcements {
+    onLoad = QUOTE(_this call FUNC(reinforceGui));
+};
+
 // Looping hum of a lift beam (local sound source made on each player's machine)
 class CfgSFX {
     class GVAR(hum) {
-        sound0[] = {QPATHTOF(sounds\hum.ogg), 1, 1, 45, 1, 0, 0, 0};
+        sound0[] = {QPATHTOF(sounds\hum.ogg), 1, 1, 90, 1, 0, 0, 0};
         sounds[] = {"sound0"};
         empty[] = {"", 0, 0, 0, 0, 0, 0, 0};
     };
@@ -27,7 +34,7 @@ class CfgSFX {
 class CfgSounds {
     class GVAR(whoosh) {
         name = QGVAR(whoosh);
-        sound[] = {QPATHTOF(sounds\whoosh.ogg), 1.6, 1, 60};
+        sound[] = {QPATHTOF(sounds\whoosh.ogg), 1.6, 1, 120};
         titles[] = {};
     };
 };
@@ -35,6 +42,10 @@ class CfgSounds {
 class CfgVehicles {
     class GVAR(hum) {
         scope = 1;
+        scopeCurator = 0;
+        side = 7;
+        vehicleClass = "Sounds";
+        displayName = "Grav lift hum";
         sound = QGVAR(hum);
     };
 
@@ -93,10 +104,18 @@ class CfgVehicles {
                 defaultValue = "true";
                 expression = "_this setVariable ['%s', _value];";
             };
+            class GVAR(players): Checkbox {
+                property = QGVAR(players);
+                displayName = "Players can use it";
+                tooltip = "Off: the lift ignores players (AI still use it). Zeus can switch this in the mission with the Grav Lift: Toggle State module.";
+                typeName = "BOOL";
+                defaultValue = "false";
+                expression = "_this setVariable ['%s', _value];";
+            };
             class GVAR(haze): Checkbox {
                 property = QGVAR(haze);
-                displayName = "Effect: haze";
-                tooltip = "The purple column of the beam. Switch it off if you use a beam prop of your own.";
+                displayName = "Effect: beam";
+                tooltip = "The see-through purple tube with a soft glow at its bottom (a purple haze for players without the mod).";
                 typeName = "BOOL";
                 defaultValue = "true";
                 expression = "_this setVariable ['%s', _value];";
@@ -128,7 +147,7 @@ class CfgVehicles {
             class GVAR(height): Edit {
                 property = QGVAR(height);
                 displayName = "Beam height (m)";
-                tooltip = "How tall the effects are, to match a beam prop. 0 = up to the exit. 30 m at most.";
+                tooltip = "How tall the effects are, to match a beam prop. 0 = up to the exit. 150 m at most.";
                 typeName = "NUMBER";
                 defaultValue = "0";
                 expression = "_this setVariable ['%s', _value];";
@@ -182,9 +201,9 @@ class CfgVehicles {
 class Cfg3DEN {
     class EventHandlers {
         class ADDON {
-            onMissionSave = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
-            onMissionAutosave = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
-            onMissionPreview = QUOTE(with missionNamespace do {call FUNC(edenHeights)});
+            init = QUOTE(with missionNamespace do {call FUNC(edenInit)});
+            onMissionLoad = QUOTE(with missionNamespace do {call FUNC(edenInit)});
+            onMissionNew = QUOTE(with missionNamespace do {call FUNC(edenInit)});
         };
     };
 };

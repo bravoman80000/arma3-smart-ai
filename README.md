@@ -152,19 +152,23 @@ sai_main_skeletons set ["CfgMovesSomething", createHashMapFromArray [
 
 ## Grav lifts
 
-Halo-style grav lifts: a glowing purple beam that carries anyone standing in it (players, AI, and vehicles if you allow it) to an exit somewhere else, such as up into a ship's belly. Players don't need the mod to use or see a lift; the server sends them the beam and the motion. The hum and whoosh sounds only play for players who have the mod.
+Halo-style grav lifts: a see-through glowing purple tube with Halo CE-style streaks rushing up it, that carries whoever stands in it to an exit somewhere else, such as up into a ship's belly. A player is taken after 3 seconds in the beam (time to move around first), floats straight up from where he stands; he can turn to look around with the mouse on the way up (experimental) but not move. **Players can't use a lift unless Zeus (or the mission) allows it**; AI always can (untick *AI may use it* to stop them). Players don't need the mod to ride a lift or see it: without the mod they see a purple haze column in place of the tube, and no hum.
 
-- **Exit above the beam:** they float up the beam, the screen fades, and they're standing at the exit.
+- **Exit above the beam:** they float up the beam (all the way, up to just under a ceiling or hull), the screen fades, and they're standing at the exit. Beams go up to 150 m.
 - **Exit below the beam:** they step on the pad, the screen fades, and they float down onto the exit. A beam shows coming down onto the exit.
 - For both ways, place two lifts. Keep each lift's pad a few metres away from the other lift's exit, or people bounce straight back.
 
-**Eden:** Systems > Modules > TrueNavMesh > **Grav Lift** where the beam starts (radius, lift time, vehicles, AI may use it), and a **Grav Lift Exit** where people come out, facing the way they should face. Sync the lift to the exit. Both work inside floating compositions: their height is saved with the mission.
+**Eden:** Systems > Modules > TrueNavMesh > **Grav Lift** where the beam starts (radius, lift time, players can use it, vehicles, AI may use it, which effects show, beam height), and a **Grav Lift Exit** where people come out, facing the way they should face. Sync the lift to the exit. Both work inside floating compositions: their height is saved with the mission.
 
-**Zeus:** module **TrueNavMesh > Grav Lift** where the beam starts, set radius and time, then left-click where people come out. **Grav Lift on / off** and **Remove Grav Lift** act on the nearest lift (beam or exit within 15 m).
+**Zeus modules** (TrueNavMesh): **Grav Lift** (place where the beam starts, set it up, then left-click where people come out), and, placed on a lift's beam or exit: **Grav Lift: Toggle State (players)**, **Grav Lift: Toggle State (AI)**, **Grav Lift: Send down Reinforcements**, **Grav Lift on / off**, **Remove Grav Lift**. In the Zeus view each lift is labelled with whether players can use it. Easiest: **right-click on or near a lift > Grav lift** for the same choices (Send down Reinforcements, let / stop players, let / stop AI, on / off, remove).
 
-**Look:** haze, sparks, lights and hum can each be switched off, and the beam given a height, for example to put only the sparks over a beam prop of your own.
+**Send down Reinforcements** opens ZEN's own Spawn Reinforcements window without the vehicle parts (so grav lifts need ZEN): pick the side, double-click premade groups or single men into the current group, then what they do once down (hold by the beam, seek and destroy nearby, or move to a spot you click), how many such groups, and their behaviour. They appear at the top of the beam one after another and float down it. As each man lands he's switched on at once: he knows every enemy his side has already spotted (so he can engage far targets straight away), steps off the pad, and from then on is normal AI (vanilla, LAMBS, Webknight...), walked through walk networks like anyone else.
 
-**AI:** when a lift is the way to where a walked unit is going (another deck of the same walk network, another network, or open ground), TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. A plain way on foot wins when it's shorter. Untick *AI may use it* to keep the AI off a lift.
+**Look:** beam, sparks, lights and hum can each be switched off, and the beam given a height, for example to put only the sparks over a beam prop of your own.
+
+**AI:** when a lift is the way to where a walked unit is going (another deck of the same walk network, another network, or open ground), TrueNavMesh routes it through the lift: it walks to the pad, waits to be carried, and carries on from the exit. A plain way on foot wins when it's shorter. Untick *AI may use it* (or Zeus: Stop AI using it) to keep the AI off a lift: they neither route through it nor get carried by it.
+
+Setting (each player's own): *Solid grav lift beam*. Off shows the haze column instead of the tube.
 
 ## Settings
 

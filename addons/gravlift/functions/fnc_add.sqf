@@ -15,12 +15,25 @@
  * 7: Object the lift belongs to: when it's deleted, the lift goes too <OBJECT> (default: objNull)
  * 8: Effects shown: [haze, sparks, lights, hum] <ARRAY> (default: all)
  * 9: Beam height (m), 0 = up to the exit <NUMBER> (default: 0)
+ * 10: Players can use it <BOOL> (default: false)
  *
  * Return Value:
  * Lift id <NUMBER>
  */
-params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_ai", true], ["_owner", objNull], ["_fx", [true, true, true, true]], ["_height", 0]];
+params ["_pad", "_exit", ["_dir", 0], ["_radius", 2], ["_time", 3], ["_vehicles", false], ["_ai", true], ["_owner", objNull], ["_fx", [true, true, true, true]], ["_height", 0], ["_players", false]];
 if (!isServer) exitWith {-1};
+
+// Onto the real surface there (a pad prop, a deck), not the terrain or air near it
+private _fnc_snap = {
+    params ["_p"];
+    private _hits = lineIntersectsSurfaces [_p vectorAdd [0, 0, 2.5], _p vectorAdd [0, 0, -3], objNull, objNull, true, 1, "GEOM", "VIEW"];
+    if (_hits isEqualTo []) then {_p} else {
+        private _z = ((_hits select 0) select 0) select 2;
+        [_p select 0, _p select 1, _z max ((getTerrainHeightASL _p) min _z)]
+    }
+};
+_pad = [_pad] call _fnc_snap;
+_exit = [_exit] call _fnc_snap;
 
 private _id = GVAR(nextId);
 GVAR(nextId) = _id + 1;
@@ -33,7 +46,7 @@ if (isNull _owner) then {
 };
 private _lift = createHashMapFromArray [
     ["id", _id], ["pad", _pad], ["exit", _exit], ["dir", _dir], ["radius", _radius], ["time", _time],
-    ["vehicles", _vehicles], ["ai", _ai], ["on", true], ["owner", _owner], ["fx", _fx], ["height", _height]
+    ["vehicles", _vehicles], ["ai", _ai], ["on", true], ["owner", _owner], ["fx", _fx], ["height", _height], ["players", _players]
 ];
 GVAR(lifts) set [_id, _lift];
 [_id] call FUNC(refresh);
